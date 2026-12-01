@@ -293,8 +293,8 @@ a {
   font-family: var(--font-serif);
   letter-spacing: -0.015em;
   line-height: 1.25;
-  margin-top: 1.8em;
-  margin-bottom: 0.6em;
+  margin-top: 1.55em;
+  margin-bottom: 0.45em;
   color: var(--ink);
 }
 
@@ -321,9 +321,75 @@ a {
 }
 
 .verso-prose p {
-  margin: 1rem 0;
+  margin: 0.85rem 0;
   position: relative;
   transition: background 180ms ease, border-color 180ms ease;
+}
+
+.verso-prose ul,
+.verso-prose ol {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+
+.verso-prose li > p {
+  margin: 0.35rem 0;
+}
+
+.verso-prose blockquote {
+  margin: 0.9rem 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--border-strong);
+  background: var(--code-bg);
+  border-radius: 0 8px 8px 0;
+  color: var(--ink-muted);
+}
+
+.verso-prose blockquote > p:first-child {
+  margin-top: 0;
+}
+
+.verso-prose blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+.verso-prose table.tabular {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.verso-prose table.tabular th,
+.verso-prose table.tabular td {
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.verso-prose table.tabular thead th {
+  background: var(--code-bg);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.verso-prose table.tabular p {
+  margin: 0;
+}
+
+/* Unified Verso multi-command code containers (.example & .eval-steps) */
+.verso-prose .example,
+.verso-prose .eval-steps {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 16px;
+  margin: 0.95rem 0;
+  overflow-x: auto;
 }
 
 .verso-prose pre,
@@ -337,8 +403,60 @@ a {
   border-radius: 10px;
   padding: 12px 14px;
   overflow-x: auto;
-  margin: 1rem 0;
+  margin: 0.9rem 0;
   white-space: pre;
+}
+
+/* Inside unified .example / .eval-steps cards, flow lines contiguously without gaps */
+.verso-prose .example > code.hl.lean.block,
+.verso-prose .eval-steps > code.hl.lean.block {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  overflow-x: visible;
+}
+
+.verso-prose code.hl.lean.block:empty {
+  display: none;
+}
+
+.verso-prose .eval-steps > code.hl.lean.block + code.hl.lean.block {
+  margin-top: 4px;
+}
+
+.verso-prose .eval-steps > code.hl.lean.block + code.hl.lean.block::before {
+  content: "⟹  ";
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+/* Compact Verso Lean compiler output blocks (#check, #eval, warnings, errors) */
+.verso-prose pre.hl.lean.lean-output {
+  background: color-mix(in srgb, var(--accent-bg) 55%, var(--code-bg));
+  border: none;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  padding: 5px 11px;
+  margin: 4px 0 10px 0.5rem;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--ink-muted);
+}
+
+.verso-prose .example > pre.hl.lean.lean-output:last-child {
+  margin-bottom: 0;
+}
+
+.verso-prose pre.hl.lean.lean-output.warning {
+  border-left-color: #d97706;
+  background: rgba(217, 119, 6, 0.08);
+}
+
+.verso-prose pre.hl.lean.lean-output.error {
+  border-left-color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
 }
 
 .verso-prose code {
@@ -353,6 +471,17 @@ a {
 .verso-prose code.hl.lean.block code {
   background: transparent;
   padding: 0;
+}
+
+.verso-prose .hl.lean a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.verso-prose .hl.lean a:hover {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
 }
 
 .verso-prose .hl.lean .keyword {
@@ -373,7 +502,8 @@ a {
   font-style: italic;
 }
 
-/* Verso embeds hidden fallback hover-info / proof-state popups inside code tokens */
+/* Verso embeds hidden setup code & fallback hover-info / proof-state popups inside code tokens */
+.verso-prose .hidden,
 .verso-prose .hover-info,
 .verso-prose .tactic-state,
 .verso-prose .tactic-toggle,
@@ -605,6 +735,11 @@ a {
   .verso-prose p[data-lad-anchor] {
     margin-left: -8px;
     margin-right: -8px;
+  }
+  .verso-prose table.tabular {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
   }
   .studio-grid {
     grid-template-columns: 1fr;

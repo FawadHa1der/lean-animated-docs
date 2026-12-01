@@ -359,19 +359,6 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 /* ---------- Playback Controls ---------- */
-.lad-progress-track {
-  height: 3px;
-  background: var(--lad-surface-2);
-  width: 100%;
-  overflow: hidden;
-}
-
-.lad-progress-fill {
-  height: 100%;
-  background: var(--lad-accent);
-  transition: width 120ms linear;
-}
-
 .lad-controls {
   display: flex;
   align-items: center;
@@ -403,19 +390,29 @@ export const PLAYER_STYLES = /* css */ `
   border-radius: 999px;
   background: var(--lad-border-strong);
   cursor: pointer;
-  transition: width 180ms ease, background 180ms ease;
+  transition: width 180ms ease, background 180ms ease, opacity 180ms ease;
+}
+
+.lad-step-dot:hover {
+  background: var(--lad-ink-muted);
+}
+
+.lad-step-dot[data-state="done"] {
+  background: color-mix(in srgb, var(--lad-accent) 42%, var(--lad-border-strong));
 }
 
 .lad-step-dot[aria-current="step"] {
-  width: 22px;
+  width: 20px;
   background: var(--lad-accent);
 }
 
 .lad-step-counter {
   font-size: 11.5px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--lad-ink-subtle);
-  margin-left: 2px;
+  margin-left: 4px;
+  white-space: nowrap;
 }
 
 /* ========================================================================

@@ -59,42 +59,41 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(autoPlay && !prefersReducedMotion);
   const [speedIdx, setSpeedIdx] = useState(1);
-  const [progress, setProgress] = useState(0);
 
   const speed = SPEEDS[speedIdx] ?? 1;
 
   // Reset playback when switching paragraph or persona
   useEffect(() => {
     setStepIndex(0);
-    setProgress(0);
     setIsPlaying(autoPlay && !prefersReducedMotion);
   }, [explanation.id, persona, autoPlay, prefersReducedMotion]);
 
   const steps = resolved?.asset.kind === "scene" ? resolved.asset.steps : [];
-  const currentStep = steps[Math.min(stepIndex, Math.max(steps.length - 1, 0))];
+  const lastStepIndex = Math.max(steps.length - 1, 0);
+  const clampedStepIndex = Math.min(stepIndex, lastStepIndex);
+  const currentStep = steps[clampedStepIndex];
+  const isAtEnd = steps.length > 1 && clampedStepIndex >= lastStepIndex;
 
   useEffect(() => {
     if (!isPlaying || steps.length <= 1 || !currentStep) {
       return;
     }
+    if (clampedStepIndex >= lastStepIndex) {
+      setIsPlaying(false);
+      return;
+    }
 
     const totalMs = Math.max(800, Math.round(currentStep.durationMs / speed));
-    const tickMs = 80;
-    let elapsed = 0;
-
-    const timer = window.setInterval(() => {
-      elapsed += tickMs;
-      const pct = Math.min(100, (elapsed / totalMs) * 100);
-      setProgress(pct);
-      if (elapsed >= totalMs) {
-        setStepIndex((prev) => (prev + 1) % steps.length);
-        setProgress(0);
-        elapsed = 0;
+    const timer = window.setTimeout(() => {
+      const next = clampedStepIndex + 1;
+      setStepIndex(next);
+      if (next >= lastStepIndex) {
+        setIsPlaying(false);
       }
-    }, tickMs);
+    }, totalMs);
 
-    return () => window.clearInterval(timer);
-  }, [isPlaying, stepIndex, steps.length, currentStep, speed]);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, clampedStepIndex, lastStepIndex, steps.length, currentStep, speed]);
 
   if (!resolved) {
     return null;
@@ -106,7 +105,17 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
     if (steps.length === 0) return;
     const wrapped = ((next % steps.length) + steps.length) % steps.length;
     setStepIndex(wrapped);
-    setProgress(0);
+  };
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (isAtEnd) {
+      setStepIndex(0);
+    }
+    setIsPlaying(true);
   };
 
   return (
@@ -121,14 +130,14 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
         if (e.key === "ArrowRight") {
           e.preventDefault();
           setIsPlaying(false);
-          goStep(stepIndex + 1);
+          goStep(clampedStepIndex + 1);
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
           setIsPlaying(false);
-          goStep(stepIndex - 1);
+          goStep(clampedStepIndex - 1);
         } else if (e.key === " ") {
           e.preventDefault();
-          setIsPlaying((p) => !p);
+          handleTogglePlay();
         }
       }}
     >
@@ -253,87 +262,87 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
       </div>
 
       {asset.kind === "scene" && steps.length > 1 && (
-        <>
-          <div className="lad-progress-track" aria-hidden="true">
-            <div
-              className="lad-progress-fill"
-              style={{
-                width: isPlaying
-                  ? `${((stepIndex + progress / 100) / steps.length) * 100}%`
-                  : `${((stepIndex + 1) / steps.length) * 100}%`
+        <div className="lad-controls">
+          <div className="lad-controls-left">
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                goStep(clampedStepIndex - 1);
               }}
-            />
+              aria-label="Previous step"
+              data-testid="lad-prev-step"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={handleTogglePlay}
+              aria-label={
+                isPlaying
+                  ? "Pause animation"
+                  : isAtEnd
+                    ? "Replay animation"
+                    : "Play animation"
+              }
+              data-testid="lad-play-pause"
+            >
+              {isPlaying ? "Pause" : isAtEnd ? "Replay" : "Play"}
+            </button>
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                goStep(clampedStepIndex + 1);
+              }}
+              aria-label="Next step"
+              data-testid="lad-next-step"
+            >
+              →
+            </button>
           </div>
 
-          <div className="lad-controls">
-            <div className="lad-controls-left">
+          <div className="lad-step-dots" role="group" aria-label="Animation steps">
+            {steps.map((s, idx) => (
               <button
+                key={s.id}
                 type="button"
-                className="lad-icon-btn"
+                className="lad-step-dot"
+                data-state={
+                  idx < clampedStepIndex
+                    ? "done"
+                    : idx === clampedStepIndex
+                      ? "active"
+                      : "upcoming"
+                }
+                aria-label={`Step ${idx + 1} of ${steps.length}`}
+                aria-current={idx === clampedStepIndex ? "step" : undefined}
                 onClick={() => {
                   setIsPlaying(false);
-                  goStep(stepIndex - 1);
+                  goStep(idx);
                 }}
-                aria-label="Previous step"
-                data-testid="lad-prev-step"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                className="lad-icon-btn"
-                onClick={() => setIsPlaying((p) => !p)}
-                aria-label={isPlaying ? "Pause animation" : "Play animation"}
-                data-testid="lad-play-pause"
-              >
-                {isPlaying ? "Pause" : "Play"}
-              </button>
-              <button
-                type="button"
-                className="lad-icon-btn"
-                onClick={() => {
-                  setIsPlaying(false);
-                  goStep(stepIndex + 1);
-                }}
-                aria-label="Next step"
-                data-testid="lad-next-step"
-              >
-                →
-              </button>
-            </div>
-
-            <div className="lad-step-dots" role="group" aria-label="Animation steps">
-              {steps.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="lad-step-dot"
-                  aria-label={`Step ${idx + 1} of ${steps.length}`}
-                  aria-current={idx === stepIndex ? "step" : undefined}
-                  onClick={() => {
-                    setIsPlaying(false);
-                    goStep(idx);
-                  }}
-                />
-              ))}
-              <span className="lad-step-counter">
-                {stepIndex + 1}/{steps.length}
-              </span>
-            </div>
-
-            <div className="lad-controls-right">
-              <button
-                type="button"
-                className="lad-icon-btn"
-                onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-                title="Cycle playback speed"
-                data-testid="lad-speed-btn"
-              >
-                {speed}x
-              </button>
-            </div>
+              />
+            ))}
+            <span className="lad-step-counter">
+              Step {clampedStepIndex + 1}/{steps.length}
+            </span>
           </div>
-        </>
+
+          <div className="lad-controls-right">
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+              title="Cycle playback speed"
+              data-testid="lad-speed-btn"
+            >
+              {speed}x
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );
