@@ -21,6 +21,15 @@ async function findChromiumBinary(): Promise<string> {
       }
     }
   } catch {
+    // try Playwright's managed Chromium next (e.g. GitHub Actions)
+  }
+  try {
+    const pwExe = chromium.executablePath();
+    if (pwExe) {
+      await fs.access(pwExe);
+      return pwExe;
+    }
+  } catch {
     // fallback below
   }
   return "/usr/bin/google-chrome";

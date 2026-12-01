@@ -1,0 +1,284 @@
+name: CI, Preview & Production Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - chore/env-setup
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: "Deployment target (production or preview)"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - production
+          - preview
+
+permissions:
+  contents: read
+  pull-requests: write
+  deployments: write
+
+concurrency:
+  group: ci-deploy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Build, Test, Lean 4 & E2E
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages, Web App & Chrome MV3 Extension
+        run: pnpm build
+
+      - name: Run Vitest unit, schema & anchoring tests
+        run: pnpm test
+
+      - name: Cache elan / Lean 4 toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-stable-${{ runner.os }}-v1
+
+      - name: Install Lean 4 (elan) & verify embedded Lean snippets
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -fsSL https://elan.lean-lang.org/elan-init.sh \
+              | sh -s -- -y --default-toolchain stable --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          pnpm check:lean
+
+      - name: Verify live TPIL4 & FPIL upstream paragraph anchors
+        run: pnpm check:anchors
+
+      - name: Install Chromium for Playwright E2E & Chrome MV3 extension test
+        run: pnpm exec playwright-core install chromium --with-deps
+
+      - name: Run Playwright E2E & live Chrome MV3 extension suite
+        env:
+          LAD_SCREENSHOT_DIR: artifacts-out/e2e-screenshots
+        run: pnpm test:e2e
+
+      - name: Upload built web bundle for deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 5
+
+      - name: Upload built Chrome MV3 extension bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-extension-mv3
+          path: apps/extension/dist
+          retention-days: 14
+
+      - name: Upload E2E screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: artifacts-out/e2e-screenshots
+          if-no-files-found: ignore
+          retention-days: 7
+
+  deploy-preview:
+    name: Deploy Testing Preview (Cloudflare)
+    needs: test
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.action != 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.deploy_target == 'preview')
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download built web bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+
+      - name: Deploy Cloudflare Worker Preview
+        id: deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            PREVIEW_NAME="pr-${{ github.event.pull_request.number }}"
+          else
+            PREVIEW_NAME="manual-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "Deploying Cloudflare Preview '${PREVIEW_NAME}'..."
+          OUTPUT="$(npx --yes wrangler@latest preview --name "${PREVIEW_NAME}" --json)"
+          printf '%s\n' "$OUTPUT"
+          PREVIEW_URL="$(printf '%s' "$OUTPUT" | jq -er '.preview.urls[0] // .url // empty')"
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "Could not parse preview URL from wrangler output" >&2
+            exit 1
+          fi
+          echo "url=${PREVIEW_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke-test deployed Preview URL
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          echo "Probing ${PREVIEW_URL} ..."
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 "$PREVIEW_URL" \
+            | grep -q "Lean Animated Docs"
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 \
+            "${PREVIEW_URL%/}/synced-books/tpil4--dependent-type-theory.json" \
+            | jq -e '.meta.book == "tpil4"' > /dev/null
+          echo "Preview smoke tests passed!"
+
+      - name: Comment Preview URL on Pull Request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          BODY="$(printf '%s\n' \
+            '### Cloudflare Testing Preview Ready' \
+            "- **Live Preview URL:** ${PREVIEW_URL}" \
+            '- **Checks Passed:** Build, Vitest, Lean 4 snippets, Live TPIL4/FPIL anchors, Playwright E2E + Chrome MV3 extension' \
+            '- **Smoke Test:** Verified `/` and synced Verso JSON assets return HTTP 200')"
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --body "$BODY" \
+            --edit-last --create-if-none
+
+      - name: Write Preview summary
+        run: |
+          echo "### Cloudflare Preview Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL:** ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup-preview:
+    name: Cleanup Closed PR Preview
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Delete closed PR Preview
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@latest preview delete \
+            --name "pr-${{ github.event.pull_request.number }}" \
+            --skip-confirmation || true
+
+  deploy-production:
+    name: Deploy Production (Cloudflare)
+    needs: test
+    if: >-
+      (github.event_name == 'push' &&
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/chore/env-setup')) ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.deploy_target == 'production')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download built web bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+
+      - name: Deploy to Cloudflare Workers Production
+        id: deploy
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          LOG_FILE="$(mktemp)"
+          npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
+          PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          if [ -n "$PROD_URL" ]; then
+            echo "url=${PROD_URL}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Smoke-test Production URL
+        if: steps.deploy.outputs.url != ''
+        env:
+          PROD_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          echo "Probing production ${PROD_URL} ..."
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 "$PROD_URL" \
+            | grep -q "Lean Animated Docs"
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 \
+            "${PROD_URL%/}/synced-books/tpil4--dependent-type-theory.json" \
+            | jq -e '.meta.book == "tpil4"' > /dev/null
+          echo "Production smoke tests passed!"
+
+      - name: Write Production summary
+        run: |
+          echo "### Cloudflare Production Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL:** ${{ steps.deploy.outputs.url || 'Check Cloudflare dashboard Workers & Pages -> lean-animated-docs' }}" >> "$GITHUB_STEP_SUMMARY"

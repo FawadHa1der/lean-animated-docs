@@ -45,3 +45,11 @@ pnpm test:e2e         # Playwright E2E tests (desktop, mobile, + live Chrome MV3
 2. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
 3. Select `apps/extension/dist`.
 4. Visit any flagship chapter on `leanprover.github.io/theorem_proving_in_lean4/` or `lean-lang.org/functional_programming_in_lean/`.
+
+## CI/CD & Cloudflare Deployment
+
+Configured in `.github/workflows/ci-deploy.yml`, `.github/workflows/anchor-monitor.yml`, and `apps/web/wrangler.jsonc` using repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`:
+
+- **Pull Requests (Testing & Preview)**: Runs `pnpm build`, `pnpm test`, `pnpm check:lean`, `pnpm check:anchors`, and `pnpm test:e2e`, deploys an isolated Cloudflare Worker Preview (`pr-<number>`), smoke-tests `/` and synced chapter JSON, and comments the live preview URL on the PR. Closing a PR automatically cleans up its preview.
+- **Default Branch (`main` / `chore/env-setup`) & Manual Dispatch (Production)**: Runs the full test gate, deploys `apps/web/dist` to Cloudflare Workers Static Assets (`lean-animated-docs`), smoke-tests the live production URL, and uploads the built Chrome MV3 extension (`chrome-extension-mv3`) as a workflow artifact.
+- **Weekly Anchor Monitor**: Verifies live TPIL4/FPIL paragraph anchors and Lean 4 snippet compilation every Monday.
