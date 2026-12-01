@@ -31,6 +31,7 @@ export interface StagePlayerProps {
   onClose?: () => void;
   autoPlay?: boolean;
   compact?: boolean;
+  onTryInQed64?: (code: string, label: string) => void;
 }
 
 const SPEEDS = [0.75, 1, 1.5] as const;
@@ -44,7 +45,8 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
   onTogglePin,
   onClose,
   autoPlay = true,
-  compact = false
+  compact = false,
+  onTryInQed64
 }) => {
   const resolved = useMemo(
     () => resolveVariant(explanation, persona),
@@ -213,11 +215,48 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
       >
         {asset.kind === "scene" && currentStep && (
           <React.Fragment key={`${explanation.id}-${personaUsed}-${currentStep.id}`}>
+            {steps.length > 1 && (
+              <div className="lad-step-ribbon">
+                <span className="lad-step-ribbon-badge">
+                  Step {clampedStepIndex + 1} of {steps.length}
+                </span>
+                <span className="lad-step-ribbon-hint">
+                  {isAtEnd
+                    ? "Done — click Replay or any dot"
+                    : isPlaying
+                      ? "Playing step by step"
+                      : "Paused — use ← → or dots"}
+                </span>
+              </div>
+            )}
             <VisualRenderer visual={currentStep.visual} />
-            {currentStep.highlightCode && (
-              <pre className="lad-code-chip" data-testid="lad-code-chip">
-                {currentStep.highlightCode}
-              </pre>
+            {(currentStep.highlightCode || currentStep.leanCheck) && (
+              <div className="lad-code-bar">
+                <div className="lad-code-bar-head">
+                  <span className="lad-code-bar-label">In Lean 4</span>
+                  {onTryInQed64 && (currentStep.leanCheck || currentStep.highlightCode) && (
+                    <button
+                      type="button"
+                      className="lad-qed-mini-btn"
+                      onClick={() => {
+                        const snippet = (currentStep.leanCheck ?? currentStep.highlightCode ?? "").trim();
+                        const titleText = explanation.conceptTag.replace(/`/g, "");
+                        onTryInQed64(
+                          `-- ${titleText} (Step ${clampedStepIndex + 1}/${steps.length})\n${snippet}\n`,
+                          titleText
+                        );
+                      }}
+                      title="Open and typecheck this Lean 4 snippet live in QED64"
+                      data-testid="lad-try-qed64-btn"
+                    >
+                      ∎ Try in QED64
+                    </button>
+                  )}
+                </div>
+                <pre className="lad-code-chip" data-testid="lad-code-chip">
+                  {currentStep.highlightCode ?? currentStep.leanCheck}
+                </pre>
+              </div>
             )}
           </React.Fragment>
         )}

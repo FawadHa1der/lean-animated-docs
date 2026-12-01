@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   isInsideVersoTooltipToken,
   resolveAnchors,
+  resolveVariant,
   type BookPageMeta,
   type ParagraphExplanation,
   type PersonaId,
@@ -11,6 +12,7 @@ import {
 } from "@lad/core";
 import { BOOK_PAGES, getExplanationsForPage } from "@lad/content";
 import { CompanionStage, StagePlayer } from "@lad/player";
+import { Qed64SideView } from "./Qed64SideView.js";
 
 interface SyncedBookPayload {
   meta: BookPageMeta;
@@ -18,11 +20,59 @@ interface SyncedBookPayload {
   mainHtml: string;
 }
 
+type SideViewMode = "animations" | "qed64" | "split";
+
 function pageSlug(book: string, pagePath: string): string {
   return `${book}--${pagePath
     .replace(/\/+$/, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .toLowerCase()}`;
+}
+
+function buildConceptLeanSnippet(
+  exp: ParagraphExplanation | null,
+  persona: PersonaId
+): { code: string; label: string } | null {
+  if (!exp) return null;
+  const resolved = resolveVariant(exp, persona);
+  const label = exp.conceptTag.replace(/`/g, "");
+  if (!resolved || resolved.asset.kind !== "scene") return null;
+
+  const checks: string[] = [];
+  for (const step of resolved.asset.steps) {
+    const raw = (step.leanCheck ?? "").trim();
+    if (raw && !checks.includes(raw)) {
+      checks.push(raw);
+    }
+  }
+  const body =
+    checks.length > 0
+      ? checks.join("\n\n")
+      : (resolved.asset.steps[0]?.highlightCode ?? "#check Nat").trim();
+  return {
+    label,
+    code: `-- ${label} (${exp.anchor.book.toUpperCase()})\n${body}\n`
+  };
+}
+
+function extractCleanLeanFromProseBlock(blockEl: HTMLElement): string {
+  const clone = blockEl.cloneNode(true) as HTMLElement;
+  const removeSelectors = [
+    ".hidden",
+    ".hover-info",
+    ".tactic-state",
+    ".tactic-toggle",
+    ".copy-button",
+    ".lean-output",
+    ".lad-prose-qed-btn"
+  ];
+  for (const sel of removeSelectors) {
+    clone.querySelectorAll(sel).forEach((el) => el.remove());
+  }
+  return (clone.textContent ?? "")
+    .replace(/\u00a0/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /**
@@ -64,6 +114,19 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [mobileInlineId, setMobileInlineId] = useState<string | null>(null);
   const [mobileSlotEl, setMobileSlotEl] = useState<HTMLDivElement | null>(null);
+  const [sideMode, setSideMode] = useState<SideViewMode>("animations");
+  const [qed64Launched, setQed64Launched] = useState<boolean>(false);
+  const [qed64Wide, setQed64Wide] = useState<boolean>(false);
+  const [queuedSnippet, setQueuedSnippet] = useState<{
+    code: string;
+    label: string;
+    nonce: number;
+  }>({
+    code: "-- Lean 4.36 Playground (QED64)\n#check (42 : Nat)\n#check (true : Bool)\n#eval 2 + 2\n",
+    label: "Expressions & Types",
+    nonce: 0
+  });
+
   const [isMobileLayout, setIsMobileLayout] = useState<boolean>(() =>
     typeof window !== "undefined" && window.matchMedia
       ? window.matchMedia("(max-width: 1120px)").matches
@@ -92,6 +155,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     [selectedPage]
   );
 
+  const handleTryInQed64 = useCallback((code: string, label: string) => {
+    setQueuedSnippet((prev) => ({
+      code,
+      label,
+      nonce: prev.nonce + 1
+    }));
+    setSideMode((prev) => (prev === "split" ? "split" : "qed64"));
+  }, []);
+
   // Fetch synced chapter HTML
   useEffect(() => {
     let cancelled = false;
@@ -100,7 +172,20 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     setPinnedId(null);
     setMobileInlineId(null);
     setMobileSlotEl(null);
-    setActiveId(pageExplanations[0]?.id ?? null);
+    const firstExp = pageExplanations[0] ?? null;
+    setActiveId(firstExp?.id ?? null);
+
+    // Pre-populate queued snippet with first concept of chapter if QED64 isn't booted yet
+    if (!qed64Launched && firstExp) {
+      const initial = buildConceptLeanSnippet(firstExp, persona);
+      if (initial) {
+        setQueuedSnippet((prev) => ({
+          code: initial.code,
+          label: initial.label,
+          nonce: prev.nonce
+        }));
+      }
+    }
 
     const slug = pageSlug(selectedPage.book, selectedPage.pagePath);
     fetch(`/synced-books/${slug}.json`)
@@ -124,7 +209,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     };
   }, [selectedPage, pageExplanations]);
 
-  // Anchor explanations onto mounted Verso prose DOM & bind hover-intent + beacons + scroll-spy
+  // Anchor explanations onto mounted Verso prose DOM & bind hover-intent + beacons + scroll-spy + Try in QED64 buttons
   useEffect(() => {
     const container = proseRef.current;
     if (!container || !payload) return;
@@ -212,6 +297,46 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       });
     }
 
+    // Inject subtle "∎ Try in QED64" buttons on tutorial Lean example blocks
+    const codeTargets: HTMLElement[] = [];
+    container.querySelectorAll<HTMLElement>(".example").forEach((el) => {
+      codeTargets.push(el);
+    });
+    container
+      .querySelectorAll<HTMLElement>("code.hl.lean.block")
+      .forEach((el) => {
+        if (!el.closest(".example, .eval-steps, .hidden")) {
+          codeTargets.push(el);
+        }
+      });
+
+    codeTargets.forEach((blockEl, idx) => {
+      const extracted = extractCleanLeanFromProseBlock(blockEl);
+      if (!extracted || extracted.length < 4) return;
+
+      blockEl.classList.add("has-qed-action");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lad-prose-qed-btn";
+      btn.textContent = "∎ Try in QED64";
+      btn.title = "Open and run this Lean 4 example in QED64 side view";
+      const onClick = (e: MouseEvent) => {
+        e.stopPropagation();
+        handleTryInQed64(
+          `-- ${selectedPage.title} · Example ${idx + 1}\n${extracted}\n`,
+          `${selectedPage.chapterLabel} · Example ${idx + 1}`
+        );
+      };
+      btn.addEventListener("click", onClick);
+      blockEl.appendChild(btn);
+
+      cleanups.push(() => {
+        btn.removeEventListener("click", onClick);
+        btn.remove();
+        blockEl.classList.remove("has-qed-action");
+      });
+    });
+
     anchorsRef.current = map;
 
     // Scroll-Spy IntersectionObserver for Follow-Reading mode
@@ -245,7 +370,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       cleanups.forEach((fn) => fn());
       anchorsRef.current.clear();
     };
-  }, [payload, pageExplanations, selectedPage]);
+  }, [payload, pageExplanations, selectedPage, handleTryInQed64]);
 
   // Sync active/pinned visual state onto paragraph elements
   useEffect(() => {
@@ -264,6 +389,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const activeExplanation: ParagraphExplanation | null =
     pageExplanations.find((e) => e.id === activeId) ?? null;
 
+  const activeConceptSnippet = useMemo(
+    () => buildConceptLeanSnippet(activeExplanation, persona),
+    [activeExplanation, persona]
+  );
+
   const mobileExplanation: ParagraphExplanation | null =
     pageExplanations.find((e) => e.id === mobileInlineId) ?? null;
 
@@ -276,6 +406,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     const match = anchorsRef.current.get(exp.id);
     match?.element.scrollIntoView({ behavior: "smooth", block: "center" });
   };
+
+  const showingQed64 = sideMode === "qed64" || sideMode === "split";
+  const layoutClass = `reader-layout ${
+    showingQed64 ? (qed64Wide ? "is-qed-wide" : "is-qed-open") : ""
+  } ${sideMode === "split" ? "is-split-mode" : ""}`;
 
   return (
     <div>
@@ -328,7 +463,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         </div>
       </div>
 
-      <div className="reader-layout">
+      <div className={layoutClass}>
         <article className="reader-prose-card">
           {loadError && <p style={{ color: "crimson" }}>{loadError}</p>}
           {!payload && !loadError && (
@@ -350,6 +485,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 onPersonaChange={onPersonaChange}
                 theme={theme}
                 compact
+                onTryInQed64={handleTryInQed64}
                 onClose={() => {
                   setMobileInlineId(null);
                   setMobileSlotEl(null);
@@ -361,22 +497,78 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
         {!isMobileLayout && (
           <div className="reader-stage-col">
-            <CompanionStage
-              explanations={pageExplanations}
-              activeExplanation={activeExplanation}
-              pinnedId={pinnedId}
-              persona={persona}
-              triggerMode={triggerMode}
-              theme={theme}
-              onPersonaChange={onPersonaChange}
-              onTriggerModeChange={onTriggerModeChange}
-              onSelectExplanation={handleSelectExplanation}
-              onTogglePin={() => {
-                if (!activeExplanation) return;
-                setPinnedId((prev) =>
-                  prev === activeExplanation.id ? null : activeExplanation.id
-                );
-              }}
+            <div
+              className="sideview-tabs"
+              role="tablist"
+              aria-label="Companion side view"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideMode === "animations"}
+                className="sideview-tab"
+                onClick={() => setSideMode("animations")}
+                data-testid="sideview-tab-animations"
+              >
+                ✦ Animations
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideMode === "qed64"}
+                className="sideview-tab"
+                onClick={() => setSideMode("qed64")}
+                data-testid="sideview-tab-qed64"
+              >
+                ∎ QED64 Live Lean
+                {qed64Launched && (
+                  <span className="sideview-live-dot" aria-label="running" />
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sideMode === "split"}
+                className="sideview-tab"
+                onClick={() => setSideMode("split")}
+                title="Show animation and QED64 Lean 4 editor together"
+                data-testid="sideview-tab-split"
+              >
+                ◫ Both
+              </button>
+            </div>
+
+            {sideMode !== "qed64" && (
+              <CompanionStage
+                explanations={pageExplanations}
+                activeExplanation={activeExplanation}
+                pinnedId={pinnedId}
+                persona={persona}
+                triggerMode={triggerMode}
+                theme={theme}
+                onPersonaChange={onPersonaChange}
+                onTriggerModeChange={onTriggerModeChange}
+                onSelectExplanation={handleSelectExplanation}
+                onTryInQed64={handleTryInQed64}
+                onTogglePin={() => {
+                  if (!activeExplanation) return;
+                  setPinnedId((prev) =>
+                    prev === activeExplanation.id ? null : activeExplanation.id
+                  );
+                }}
+              />
+            )}
+
+            <Qed64SideView
+              visible={showingQed64}
+              launched={qed64Launched}
+              onLaunch={() => setQed64Launched(true)}
+              onUnload={() => setQed64Launched(false)}
+              queuedSnippet={queuedSnippet}
+              activeConceptSnippet={activeConceptSnippet}
+              wide={qed64Wide}
+              onToggleWide={() => setQed64Wide((w) => !w)}
+              compactHeight={sideMode === "split"}
             />
           </div>
         )}
