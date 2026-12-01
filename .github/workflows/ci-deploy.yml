@@ -6,7 +6,7 @@ on:
       - main
       - chore/env-setup
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
     inputs:
       deploy_target:
@@ -33,6 +33,7 @@ env:
 jobs:
   test:
     name: Build, Test, Lean 4 & E2E
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -128,6 +129,7 @@ jobs:
     needs: test
     if: >-
       (github.event_name == 'pull_request' &&
+       github.event.action != 'closed' &&
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'workflow_dispatch' &&
        inputs.deploy_target == 'preview')
@@ -164,43 +166,44 @@ jobs:
             exit 1
           fi
 
-          # Safe non-secret preflight check to inspect accessible Workers & Pages scope
-          PAGES_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects")"
-          WORKERS_RESP="$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
-          WORKERS_STATUS="$(printf '%s' "$WORKERS_RESP" | tail -n 1)"
-          WORKERS_BODY="$(printf '%s' "$WORKERS_RESP" | sed '$d')"
-          ACCESSIBLE_WORKERS="$(printf '%s' "$WORKERS_BODY" | jq -r '(.result // []) | map(.id) | join(", ")' 2>/dev/null || true)"
-          echo "Cloudflare preflight -> pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}, existing_workers=[${ACCESSIBLE_WORKERS}]"
-
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             ALIAS_NAME="pr-${{ github.event.pull_request.number }}"
           else
             ALIAS_NAME="preview-${GITHUB_RUN_NUMBER}"
           fi
+          WORKER_NAME="${CF_PROJECT_NAME}-${ALIAS_NAME}"
 
-          LOG_FILE="$(mktemp)"
-          if [ "$WORKERS_STATUS" = "200" ]; then
-            echo "Uploading Worker preview version (alias=${ALIAS_NAME}) for '${CF_PROJECT_NAME}'..."
-            if npx --yes wrangler@latest versions upload --preview-alias "${ALIAS_NAME}" 2>&1 | tee "$LOG_FILE"; then
-              PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
-            else
-              echo "versions upload failed; trying isolated Worker deploy (${CF_PROJECT_NAME}-${ALIAS_NAME})..."
-              npx --yes wrangler@latest deploy --name "${CF_PROJECT_NAME}-${ALIAS_NAME}" 2>&1 | tee "$LOG_FILE"
-              PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
-            fi
-          elif [ "$PAGES_STATUS" = "200" ]; then
-            echo "Deploying Testing Preview to Cloudflare Pages (${CF_PROJECT_NAME}, branch=${ALIAS_NAME})..."
-            npx --yes wrangler@latest pages project create "${CF_PROJECT_NAME}" --production-branch=main 2>&1 || true
-            npx --yes wrangler@latest pages deploy dist \
-              --project-name="${CF_PROJECT_NAME}" \
-              --branch="${ALIAS_NAME}" \
-              --commit-dirty=true 2>&1 | tee "$LOG_FILE"
-            PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.pages\.dev' "$LOG_FILE" | head -n 1 || true)"
-          else
-            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Workers (HTTP ${WORKERS_STATUS}) or Pages (HTTP ${PAGES_STATUS})."
+          # Check whether Worker exists yet; if not, initialize via official Upload Worker API
+          # (avoids Wrangler 4.157+ pre-upload GET /deployments 403 on brand-new Workers Free scripts).
+          WORKERS_RESP="$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
+          WORKERS_STATUS="$(printf '%s' "$WORKERS_RESP" | tail -n 1)"
+          WORKERS_BODY="$(printf '%s' "$WORKERS_RESP" | sed '$d')"
+
+          if [ "$WORKERS_STATUS" != "200" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN cannot list Workers (HTTP ${WORKERS_STATUS}). Ensure Account -> Workers Scripts: Edit permission is granted."
             exit 1
           fi
 
+          if ! printf '%s' "$WORKERS_BODY" | jq -e --arg n "$WORKER_NAME" '(.result // []) | any(.id == $n)' >/dev/null 2>&1; then
+            echo "Bootstrapping new Worker '${WORKER_NAME}' via Cloudflare Workers Script Upload API..."
+            BOOT_RESP="$(curl -s -w '\n%{http_code}' -X PUT \
+              "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${WORKER_NAME}" \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              -F 'metadata={"main_module":"index.mjs","compatibility_date":"2026-12-01"};type=application/json' \
+              -F 'index.mjs=export default { fetch() { return new Response("Bootstrapping Lean Animated Docs..."); } };type=application/javascript+module')"
+            BOOT_STATUS="$(printf '%s' "$BOOT_RESP" | tail -n 1)"
+            BOOT_BODY="$(printf '%s' "$BOOT_RESP" | sed '$d')"
+            echo "Worker bootstrap HTTP status: ${BOOT_STATUS}"
+            if [ "$BOOT_STATUS" != "200" ]; then
+              echo "$BOOT_BODY"
+              echo "::error::Failed to bootstrap Worker '${WORKER_NAME}' (HTTP ${BOOT_STATUS}). Check that CLOUDFLARE_API_TOKEN has Account -> Workers Scripts: Edit permission."
+              exit 1
+            fi
+          fi
+
+          LOG_FILE="$(mktemp)"
+          npx --yes wrangler@latest deploy --name "${WORKER_NAME}" 2>&1 | tee "$LOG_FILE"
+          PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
           if [ -z "$PREVIEW_URL" ]; then
             echo "::error::Could not parse deployed preview URL from Wrangler output."
             exit 1
@@ -240,6 +243,33 @@ jobs:
           echo "### Cloudflare Testing Preview Deployed" >> "$GITHUB_STEP_SUMMARY"
           echo "- **URL:** ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
 
+  cleanup-preview:
+    name: Cleanup Closed PR Preview
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Delete closed PR Preview Worker
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@latest delete \
+            --name "${CF_PROJECT_NAME}-pr-${{ github.event.pull_request.number }}" \
+            --force || true
+
   deploy-production:
     name: Deploy Production (Cloudflare)
     needs: test
@@ -268,7 +298,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
 
-      - name: Deploy Production to Cloudflare
+      - name: Deploy Production to Cloudflare Workers
         id: deploy
         working-directory: apps/web
         env:
@@ -281,34 +311,42 @@ jobs:
             exit 1
           fi
 
-          PAGES_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects")"
-          WORKERS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
-          echo "Cloudflare API preflight -> pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}"
+          WORKERS_RESP="$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
+          WORKERS_STATUS="$(printf '%s' "$WORKERS_RESP" | tail -n 1)"
+          WORKERS_BODY="$(printf '%s' "$WORKERS_RESP" | sed '$d')"
 
-          LOG_FILE="$(mktemp)"
-          if [ "$WORKERS_STATUS" = "200" ]; then
-            echo "Deploying Production to Cloudflare Workers (${CF_PROJECT_NAME})..."
-            npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
-            PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
-          elif [ "$PAGES_STATUS" = "200" ]; then
-            echo "Deploying Production to Cloudflare Pages (${CF_PROJECT_NAME})..."
-            npx --yes wrangler@latest pages project create "${CF_PROJECT_NAME}" --production-branch=main 2>&1 || true
-            npx --yes wrangler@latest pages deploy dist \
-              --project-name="${CF_PROJECT_NAME}" \
-              --branch=main \
-              --commit-dirty=true 2>&1 | tee "$LOG_FILE"
-            PROD_URL="https://${CF_PROJECT_NAME}.pages.dev"
-          else
-            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Workers (HTTP ${WORKERS_STATUS}) or Pages (HTTP ${PAGES_STATUS}) for CLOUDFLARE_ACCOUNT_ID."
+          if [ "$WORKERS_STATUS" != "200" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN cannot list Workers (HTTP ${WORKERS_STATUS}). Ensure Account -> Workers Scripts: Edit permission is granted."
             exit 1
           fi
 
-          if [ -n "$PROD_URL" ]; then
-            echo "url=${PROD_URL}" >> "$GITHUB_OUTPUT"
+          if ! printf '%s' "$WORKERS_BODY" | jq -e --arg n "$CF_PROJECT_NAME" '(.result // []) | any(.id == $n)' >/dev/null 2>&1; then
+            echo "Bootstrapping production Worker '${CF_PROJECT_NAME}' via Cloudflare Workers Script Upload API..."
+            BOOT_RESP="$(curl -s -w '\n%{http_code}' -X PUT \
+              "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${CF_PROJECT_NAME}" \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              -F 'metadata={"main_module":"index.mjs","compatibility_date":"2026-12-01"};type=application/json' \
+              -F 'index.mjs=export default { fetch() { return new Response("Bootstrapping Lean Animated Docs..."); } };type=application/javascript+module')"
+            BOOT_STATUS="$(printf '%s' "$BOOT_RESP" | tail -n 1)"
+            BOOT_BODY="$(printf '%s' "$BOOT_RESP" | sed '$d')"
+            echo "Worker bootstrap HTTP status: ${BOOT_STATUS}"
+            if [ "$BOOT_STATUS" != "200" ]; then
+              echo "$BOOT_BODY"
+              echo "::error::Failed to bootstrap production Worker '${CF_PROJECT_NAME}' (HTTP ${BOOT_STATUS})."
+              exit 1
+            fi
           fi
 
+          LOG_FILE="$(mktemp)"
+          npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
+          PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          if [ -z "$PROD_URL" ]; then
+            echo "::error::Could not parse deployed production URL from Wrangler output."
+            exit 1
+          fi
+          echo "url=${PROD_URL}" >> "$GITHUB_OUTPUT"
+
       - name: Smoke-test Production URL
-        if: steps.deploy.outputs.url != ''
         env:
           PROD_URL: ${{ steps.deploy.outputs.url }}
         run: |
