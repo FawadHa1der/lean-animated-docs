@@ -164,34 +164,40 @@ jobs:
             exit 1
           fi
 
-          # Safe non-secret preflight check to detect token capability (Pages vs Workers)
-          TOKEN_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" https://api.cloudflare.com/client/v4/user/tokens/verify)"
+          # Safe non-secret preflight check to inspect accessible Workers & Pages scope
           PAGES_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects")"
-          WORKERS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
-          echo "Cloudflare API preflight -> token_verify=${TOKEN_STATUS}, pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}"
+          WORKERS_RESP="$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
+          WORKERS_STATUS="$(printf '%s' "$WORKERS_RESP" | tail -n 1)"
+          WORKERS_BODY="$(printf '%s' "$WORKERS_RESP" | sed '$d')"
+          ACCESSIBLE_WORKERS="$(printf '%s' "$WORKERS_BODY" | jq -r '(.result // []) | map(.id) | join(", ")' 2>/dev/null || true)"
+          echo "Cloudflare preflight -> pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}, existing_workers=[${ACCESSIBLE_WORKERS}]"
 
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BRANCH_NAME="pr-${{ github.event.pull_request.number }}"
+            ALIAS_NAME="pr-${{ github.event.pull_request.number }}"
           else
-            BRANCH_NAME="preview-${GITHUB_RUN_NUMBER}"
+            ALIAS_NAME="preview-${GITHUB_RUN_NUMBER}"
           fi
 
           LOG_FILE="$(mktemp)"
-          if [ "$PAGES_STATUS" = "200" ]; then
-            echo "Deploying Testing Preview to Cloudflare Pages (${CF_PROJECT_NAME}, branch=${BRANCH_NAME})..."
+          if [ "$WORKERS_STATUS" = "200" ]; then
+            echo "Uploading Worker preview version (alias=${ALIAS_NAME}) for '${CF_PROJECT_NAME}'..."
+            if npx --yes wrangler@latest versions upload --preview-alias "${ALIAS_NAME}" 2>&1 | tee "$LOG_FILE"; then
+              PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+            else
+              echo "versions upload failed; trying isolated Worker deploy (${CF_PROJECT_NAME}-${ALIAS_NAME})..."
+              npx --yes wrangler@latest deploy --name "${CF_PROJECT_NAME}-${ALIAS_NAME}" 2>&1 | tee "$LOG_FILE"
+              PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+            fi
+          elif [ "$PAGES_STATUS" = "200" ]; then
+            echo "Deploying Testing Preview to Cloudflare Pages (${CF_PROJECT_NAME}, branch=${ALIAS_NAME})..."
             npx --yes wrangler@latest pages project create "${CF_PROJECT_NAME}" --production-branch=main 2>&1 || true
             npx --yes wrangler@latest pages deploy dist \
               --project-name="${CF_PROJECT_NAME}" \
-              --branch="${BRANCH_NAME}" \
+              --branch="${ALIAS_NAME}" \
               --commit-dirty=true 2>&1 | tee "$LOG_FILE"
             PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.pages\.dev' "$LOG_FILE" | head -n 1 || true)"
-          elif [ "$WORKERS_STATUS" = "200" ]; then
-            WORKER_NAME="${CF_PROJECT_NAME}-${BRANCH_NAME}"
-            echo "Deploying Testing Preview to Cloudflare Workers (${WORKER_NAME})..."
-            npx --yes wrangler@latest deploy --name "${WORKER_NAME}" 2>&1 | tee "$LOG_FILE"
-            PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
           else
-            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Pages (HTTP ${PAGES_STATUS}) or Workers (HTTP ${WORKERS_STATUS}) for CLOUDFLARE_ACCOUNT_ID. Please ensure the token has Account -> Cloudflare Pages: Edit (or Workers Scripts: Edit) permission for this account."
+            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Workers (HTTP ${WORKERS_STATUS}) or Pages (HTTP ${PAGES_STATUS})."
             exit 1
           fi
 
@@ -280,7 +286,11 @@ jobs:
           echo "Cloudflare API preflight -> pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}"
 
           LOG_FILE="$(mktemp)"
-          if [ "$PAGES_STATUS" = "200" ]; then
+          if [ "$WORKERS_STATUS" = "200" ]; then
+            echo "Deploying Production to Cloudflare Workers (${CF_PROJECT_NAME})..."
+            npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
+            PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          elif [ "$PAGES_STATUS" = "200" ]; then
             echo "Deploying Production to Cloudflare Pages (${CF_PROJECT_NAME})..."
             npx --yes wrangler@latest pages project create "${CF_PROJECT_NAME}" --production-branch=main 2>&1 || true
             npx --yes wrangler@latest pages deploy dist \
@@ -288,12 +298,8 @@ jobs:
               --branch=main \
               --commit-dirty=true 2>&1 | tee "$LOG_FILE"
             PROD_URL="https://${CF_PROJECT_NAME}.pages.dev"
-          elif [ "$WORKERS_STATUS" = "200" ]; then
-            echo "Deploying Production to Cloudflare Workers (${CF_PROJECT_NAME})..."
-            npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
-            PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
           else
-            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Pages (HTTP ${PAGES_STATUS}) or Workers (HTTP ${WORKERS_STATUS}) for CLOUDFLARE_ACCOUNT_ID."
+            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Workers (HTTP ${WORKERS_STATUS}) or Pages (HTTP ${PAGES_STATUS}) for CLOUDFLARE_ACCOUNT_ID."
             exit 1
           fi
 
