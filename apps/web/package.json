@@ -1,0 +1,25 @@
+{
+  "name": "@lad/web",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 5173 --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "cf:preview": "npx --yes wrangler@latest pages deploy dist --project-name=lean-animated-docs --branch=preview",
+    "cf:deploy": "npx --yes wrangler@latest pages deploy dist --project-name=lean-animated-docs --branch=main"
+  },
+  "dependencies": {
+    "@lad/content": "workspace:*",
+    "@lad/core": "workspace:*",
+    "@lad/player": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.1.0"
+  }
+}

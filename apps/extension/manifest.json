@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Lean Animated Docs",
+  "version": "0.1.0",
+  "description": "Interactive multi-persona animated explanations for Theorem Proving in Lean 4 and Functional Programming in Lean.",
+  "permissions": ["storage", "sidePanel"],
+  "host_permissions": [
+    "https://leanprover.github.io/theorem_proving_in_lean4/*",
+    "https://lean-lang.org/functional_programming_in_lean/*",
+    "https://leanprover.github.io/functional_programming_in_lean/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Lean Animated Docs",
+    "default_popup": "popup.html"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://leanprover.github.io/theorem_proving_in_lean4/*",
+        "https://lean-lang.org/functional_programming_in_lean/*",
+        "https://leanprover.github.io/functional_programming_in_lean/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
