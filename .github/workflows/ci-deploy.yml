@@ -190,7 +190,7 @@ jobs:
               --project-name="${CF_PROJECT_NAME}" \
               --branch="${ALIAS_NAME}" \
               --commit-dirty=true 2>&1 | tee "$LOG_FILE"
-            PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.pages\.dev' "$LOG_FILE" | head -n 1 || true)"
+            PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.pages\.dev' "$LOG_FILE" | tail -n 1 || true)"
           elif [ "$WORKERS_STATUS" = "200" ]; then
             WORKER_NAME="${CF_PROJECT_NAME}-${ALIAS_NAME}"
             if ! printf '%s' "$WORKERS_BODY" | jq -e --arg n "$WORKER_NAME" '(.result // []) | any(.id == $n)' >/dev/null 2>&1; then
@@ -228,9 +228,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "Probing ${PREVIEW_URL} ..."
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 "$PREVIEW_URL" \
+          curl --fail --show-error --silent --location --retry 15 --retry-delay 5 --retry-all-errors --max-time 20 "$PREVIEW_URL" \
             | grep -q "Lean Animated Docs"
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 \
+          curl --fail --show-error --silent --location --retry 15 --retry-delay 5 --retry-all-errors --max-time 20 \
             "${PREVIEW_URL%/}/synced-books/tpil4--dependent-type-theory.json" \
             | jq -e '.meta.book == "tpil4"' > /dev/null
           echo "Preview smoke tests passed!"
@@ -374,9 +374,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "Probing production ${PROD_URL} ..."
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 "$PROD_URL" \
+          curl --fail --show-error --silent --location --retry 15 --retry-delay 5 --retry-all-errors --max-time 20 "$PROD_URL" \
             | grep -q "Lean Animated Docs"
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 \
+          curl --fail --show-error --silent --location --retry 15 --retry-delay 5 --retry-all-errors --max-time 20 \
             "${PROD_URL%/}/synced-books/tpil4--dependent-type-theory.json" \
             | jq -e '.meta.book == "tpil4"' > /dev/null
           echo "Production smoke tests passed!"

@@ -50,6 +50,6 @@ pnpm test:e2e         # Playwright E2E tests (desktop, mobile, + live Chrome MV3
 
 Configured in `.github/workflows/ci-deploy.yml`, `.github/workflows/anchor-monitor.yml`, and `apps/web/wrangler.jsonc` using repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`:
 
-- **Pull Requests (Testing & Preview)**: Runs `pnpm build`, `pnpm test`, `pnpm check:lean`, `pnpm check:anchors`, and `pnpm test:e2e`, deploys an isolated Cloudflare Worker Preview (`pr-<number>`), smoke-tests `/` and synced chapter JSON, and comments the live preview URL on the PR. Closing a PR automatically cleans up its preview.
-- **Default Branch (`main` / `chore/env-setup`) & Manual Dispatch (Production)**: Runs the full test gate, deploys `apps/web/dist` to Cloudflare Workers Static Assets (`lean-animated-docs`), smoke-tests the live production URL, and uploads the built Chrome MV3 extension (`chrome-extension-mv3`) as a workflow artifact.
+- **Pull Requests (Testing & Preview)**: Runs `pnpm build`, `pnpm test`, `pnpm check:lean`, `pnpm check:anchors`, and `pnpm test:e2e`, deploys an isolated Cloudflare Pages preview (`https://pr-<number>.lean-animated-docs.pages.dev`), smoke-tests `/` and synced chapter JSON, and comments the live preview URL on the PR.
+- **Default Branch (`main` / `chore/env-setup`) & Manual Dispatch (Production)**: Runs the full test gate, deploys `apps/web/dist` to Cloudflare Pages (`https://lean-animated-docs.pages.dev`), smoke-tests the live production URL, and uploads the built Chrome MV3 extension (`chrome-extension-mv3`) as a workflow artifact.
 - **Weekly Anchor Monitor**: Verifies live TPIL4/FPIL paragraph anchors and Lean 4 snippet compilation every Monday.
