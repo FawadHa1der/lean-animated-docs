@@ -6,7 +6,7 @@ on:
       - main
       - chore/env-setup
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       deploy_target:
@@ -27,10 +27,12 @@ concurrency:
   group: ci-deploy-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  CF_PROJECT_NAME: lean-animated-docs
+
 jobs:
   test:
     name: Build, Test, Lean 4 & E2E
-    if: github.event_name != 'pull_request' || github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -78,8 +80,20 @@ jobs:
       - name: Verify live TPIL4 & FPIL upstream paragraph anchors
         run: pnpm check:anchors
 
+      - name: Cache Playwright Chromium browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Install Chromium for Playwright E2E & Chrome MV3 extension test
-        run: pnpm exec playwright-core install chromium --with-deps
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            pnpm exec playwright-core install chromium --with-deps
+          else
+            pnpm exec playwright-core install-deps chromium
+          fi
 
       - name: Run Playwright E2E & live Chrome MV3 extension suite
         env:
@@ -114,7 +128,6 @@ jobs:
     needs: test
     if: >-
       (github.event_name == 'pull_request' &&
-       github.event.action != 'closed' &&
        github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'workflow_dispatch' &&
        inputs.deploy_target == 'preview')
@@ -138,7 +151,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
 
-      - name: Deploy Cloudflare Testing Preview Worker
+      - name: Deploy Cloudflare Testing Preview
         id: deploy
         working-directory: apps/web
         env:
@@ -146,17 +159,44 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            WORKER_NAME="lean-animated-docs-pr-${{ github.event.pull_request.number }}"
-          else
-            WORKER_NAME="lean-animated-docs-preview"
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
+            exit 1
           fi
-          echo "Deploying Cloudflare Preview Worker '${WORKER_NAME}'..."
+
+          # Safe non-secret preflight check to detect token capability (Pages vs Workers)
+          TOKEN_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" https://api.cloudflare.com/client/v4/user/tokens/verify)"
+          PAGES_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects")"
+          WORKERS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
+          echo "Cloudflare API preflight -> token_verify=${TOKEN_STATUS}, pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}"
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BRANCH_NAME="pr-${{ github.event.pull_request.number }}"
+          else
+            BRANCH_NAME="preview-${GITHUB_RUN_NUMBER}"
+          fi
+
           LOG_FILE="$(mktemp)"
-          npx --yes wrangler@latest deploy --name "${WORKER_NAME}" 2>&1 | tee "$LOG_FILE"
-          PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          if [ "$PAGES_STATUS" = "200" ]; then
+            echo "Deploying Testing Preview to Cloudflare Pages (${CF_PROJECT_NAME}, branch=${BRANCH_NAME})..."
+            npx --yes wrangler@latest pages project create "${CF_PROJECT_NAME}" --production-branch=main 2>&1 || true
+            npx --yes wrangler@latest pages deploy dist \
+              --project-name="${CF_PROJECT_NAME}" \
+              --branch="${BRANCH_NAME}" \
+              --commit-dirty=true 2>&1 | tee "$LOG_FILE"
+            PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.pages\.dev' "$LOG_FILE" | head -n 1 || true)"
+          elif [ "$WORKERS_STATUS" = "200" ]; then
+            WORKER_NAME="${CF_PROJECT_NAME}-${BRANCH_NAME}"
+            echo "Deploying Testing Preview to Cloudflare Workers (${WORKER_NAME})..."
+            npx --yes wrangler@latest deploy --name "${WORKER_NAME}" 2>&1 | tee "$LOG_FILE"
+            PREVIEW_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          else
+            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Pages (HTTP ${PAGES_STATUS}) or Workers (HTTP ${WORKERS_STATUS}) for CLOUDFLARE_ACCOUNT_ID. Please ensure the token has Account -> Cloudflare Pages: Edit (or Workers Scripts: Edit) permission for this account."
+            exit 1
+          fi
+
           if [ -z "$PREVIEW_URL" ]; then
-            echo "Could not parse preview URL from wrangler deploy output" >&2
+            echo "::error::Could not parse deployed preview URL from Wrangler output."
             exit 1
           fi
           echo "url=${PREVIEW_URL}" >> "$GITHUB_OUTPUT"
@@ -167,9 +207,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "Probing ${PREVIEW_URL} ..."
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 "$PREVIEW_URL" \
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 "$PREVIEW_URL" \
             | grep -q "Lean Animated Docs"
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 \
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 \
             "${PREVIEW_URL%/}/synced-books/tpil4--dependent-type-theory.json" \
             | jq -e '.meta.book == "tpil4"' > /dev/null
           echo "Preview smoke tests passed!"
@@ -191,35 +231,8 @@ jobs:
 
       - name: Write Preview summary
         run: |
-          echo "### Cloudflare Preview Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Cloudflare Testing Preview Deployed" >> "$GITHUB_STEP_SUMMARY"
           echo "- **URL:** ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
-
-  cleanup-preview:
-    name: Cleanup Closed PR Preview
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Delete closed PR Preview Worker
-        working-directory: apps/web
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx --yes wrangler@latest delete \
-            --name "lean-animated-docs-pr-${{ github.event.pull_request.number }}" \
-            --force || true
 
   deploy-production:
     name: Deploy Production (Cloudflare)
@@ -249,7 +262,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
 
-      - name: Deploy to Cloudflare Workers Production
+      - name: Deploy Production to Cloudflare
         id: deploy
         working-directory: apps/web
         env:
@@ -257,9 +270,33 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
+            exit 1
+          fi
+
+          PAGES_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects")"
+          WORKERS_STATUS="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")"
+          echo "Cloudflare API preflight -> pages_api=${PAGES_STATUS}, workers_api=${WORKERS_STATUS}"
+
           LOG_FILE="$(mktemp)"
-          npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
-          PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          if [ "$PAGES_STATUS" = "200" ]; then
+            echo "Deploying Production to Cloudflare Pages (${CF_PROJECT_NAME})..."
+            npx --yes wrangler@latest pages project create "${CF_PROJECT_NAME}" --production-branch=main 2>&1 || true
+            npx --yes wrangler@latest pages deploy dist \
+              --project-name="${CF_PROJECT_NAME}" \
+              --branch=main \
+              --commit-dirty=true 2>&1 | tee "$LOG_FILE"
+            PROD_URL="https://${CF_PROJECT_NAME}.pages.dev"
+          elif [ "$WORKERS_STATUS" = "200" ]; then
+            echo "Deploying Production to Cloudflare Workers (${CF_PROJECT_NAME})..."
+            npx --yes wrangler@latest deploy 2>&1 | tee "$LOG_FILE"
+            PROD_URL="$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' "$LOG_FILE" | tail -n 1 || true)"
+          else
+            echo "::error::CLOUDFLARE_API_TOKEN cannot access Cloudflare Pages (HTTP ${PAGES_STATUS}) or Workers (HTTP ${WORKERS_STATUS}) for CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
+
           if [ -n "$PROD_URL" ]; then
             echo "url=${PROD_URL}" >> "$GITHUB_OUTPUT"
           fi
@@ -271,9 +308,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "Probing production ${PROD_URL} ..."
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 "$PROD_URL" \
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 "$PROD_URL" \
             | grep -q "Lean Animated Docs"
-          curl --fail --show-error --silent --location --retry 6 --retry-delay 3 \
+          curl --fail --show-error --silent --location --retry 6 --retry-delay 4 \
             "${PROD_URL%/}/synced-books/tpil4--dependent-type-theory.json" \
             | jq -e '.meta.book == "tpil4"' > /dev/null
           echo "Production smoke tests passed!"
@@ -281,4 +318,4 @@ jobs:
       - name: Write Production summary
         run: |
           echo "### Cloudflare Production Deployed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **URL:** ${{ steps.deploy.outputs.url || 'Check Cloudflare dashboard Workers & Pages -> lean-animated-docs' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL:** ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
