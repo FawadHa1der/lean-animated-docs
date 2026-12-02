@@ -1,0 +1,1746 @@
+{
+  "book": "tpil4",
+  "title": "Theorem Proving in Lean 4",
+  "shortTitle": "TPIL4",
+  "subtitle": "Interactive QED64 & Animated Edition",
+  "officialRootUrl": "https://leanprover.github.io/theorem_proving_in_lean4/",
+  "licenseName": "Apache 2.0",
+  "licenseUrl": "https://github.com/leanprover/theorem_proving_in_lean4/blob/master/LICENSE",
+  "attribution": "Theorem Proving in Lean 4 by Jeremy Avigad, Leonardo de Moura, Soonho Kong, and Sebastian Ullrich (Apache 2.0).",
+  "syncedAt": "2026-12-02T17:36:42.901Z",
+  "pageCount": 13,
+  "treeHash": "5240314dbc572fde",
+  "toc": [
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "num": "1.",
+      "title": "Introduction",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Introduction/",
+      "contentHash": "4b5537dbfc08ef11",
+      "sections": [
+        {
+          "id": "computers-and-theorem-proving",
+          "title": "1.1. Computers and Theorem Proving",
+          "level": 2
+        },
+        {
+          "id": "about-lean",
+          "title": "1.2. About Lean",
+          "level": 2
+        },
+        {
+          "id": "about-this-book",
+          "title": "1.3. About this Book",
+          "level": 2
+        },
+        {
+          "id": "acknowledgments",
+          "title": "1.4. Acknowledgments",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "num": "2.",
+      "title": "Dependent Type Theory",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Dependent-Type-Theory/",
+      "contentHash": "c217f756ac3e8729",
+      "sections": [
+        {
+          "id": "simple-type-theory",
+          "title": "2.1. Simple Type Theory",
+          "level": 2
+        },
+        {
+          "id": "types-as-objects",
+          "title": "2.2. Types as objects",
+          "level": 2
+        },
+        {
+          "id": "function-abstraction-and-evaluation",
+          "title": "2.3. Function Abstraction and Evaluation",
+          "level": 2
+        },
+        {
+          "id": "definitions",
+          "title": "2.4. Definitions",
+          "level": 2
+        },
+        {
+          "id": "local-definitions",
+          "title": "2.5. Local Definitions",
+          "level": 2
+        },
+        {
+          "id": "variables-and-sections",
+          "title": "2.6. Variables and Sections",
+          "level": 2
+        },
+        {
+          "id": "namespaces",
+          "title": "2.7. Namespaces",
+          "level": 2
+        },
+        {
+          "id": "what-makes-dependent-type-theory-dependent",
+          "title": "2.8. What makes dependent type theory dependent?",
+          "level": 2
+        },
+        {
+          "id": "implicit-arguments",
+          "title": "2.9. Implicit Arguments",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "num": "3.",
+      "title": "Propositions and Proofs",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Propositions-and-Proofs/",
+      "contentHash": "a74f1c7db482d1f6",
+      "sections": [
+        {
+          "id": "propositions-as-types",
+          "title": "3.1. Propositions as Types",
+          "level": 2
+        },
+        {
+          "id": "working-with-propositions-as-types",
+          "title": "3.2. Working with Propositions as Types",
+          "level": 2
+        },
+        {
+          "id": "propositional-logic",
+          "title": "3.3. Propositional Logic",
+          "level": 2
+        },
+        {
+          "id": "conjunction",
+          "title": "3.3.1. Conjunction",
+          "level": 3
+        },
+        {
+          "id": "disjunction",
+          "title": "3.3.2. Disjunction",
+          "level": 3
+        },
+        {
+          "id": "negation-and-falsity",
+          "title": "3.3.3. Negation and Falsity",
+          "level": 3
+        },
+        {
+          "id": "logical-equivalence",
+          "title": "3.3.4. Logical Equivalence",
+          "level": 3
+        },
+        {
+          "id": "introducing-auxiliary-subgoals",
+          "title": "3.4. Introducing Auxiliary Subgoals",
+          "level": 2
+        },
+        {
+          "id": "classical-logic",
+          "title": "3.5. Classical Logic",
+          "level": 2
+        },
+        {
+          "id": "examples-of-propositional-validities",
+          "title": "3.6. Examples of Propositional Validities",
+          "level": 2
+        },
+        {
+          "id": "Theorem-Proving-in-Lean-4--Propositions-and-Proofs--Exercises",
+          "title": "3.7. Exercises",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "num": "4.",
+      "title": "Quantifiers and Equality",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Quantifiers-and-Equality/",
+      "contentHash": "92a075b810342889",
+      "sections": [
+        {
+          "id": "the-universal-quantifier",
+          "title": "4.1. The Universal Quantifier",
+          "level": 2
+        },
+        {
+          "id": "equality",
+          "title": "4.2. Equality",
+          "level": 2
+        },
+        {
+          "id": "calculational-proofs",
+          "title": "4.3. Calculational Proofs",
+          "level": 2
+        },
+        {
+          "id": "the-existential-quantifier",
+          "title": "4.4. The Existential Quantifier",
+          "level": 2
+        },
+        {
+          "id": "more-on-the-proof-language",
+          "title": "4.5. More on the Proof Language",
+          "level": 2
+        },
+        {
+          "id": "Theorem-Proving-in-Lean-4--Quantifiers-and-Equality--Exercises",
+          "title": "4.6. Exercises",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "num": "5.",
+      "title": "Tactics",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Tactics/",
+      "contentHash": "1ebc3a119034547c",
+      "sections": [
+        {
+          "id": "entering-tactic-mode",
+          "title": "5.1. Entering Tactic Mode",
+          "level": 2
+        },
+        {
+          "id": "basic-tactics",
+          "title": "5.2. Basic Tactics",
+          "level": 2
+        },
+        {
+          "id": "more-tactics",
+          "title": "5.3. More Tactics",
+          "level": 2
+        },
+        {
+          "id": "structuring-tactic-proofs",
+          "title": "5.4. Structuring Tactic Proofs",
+          "level": 2
+        },
+        {
+          "id": "tactic-combinators",
+          "title": "5.5. Tactic Combinators",
+          "level": 2
+        },
+        {
+          "id": "rewriting",
+          "title": "5.6. Rewriting",
+          "level": 2
+        },
+        {
+          "id": "using-the-simplifier",
+          "title": "5.7. Using the Simplifier",
+          "level": 2
+        },
+        {
+          "id": "split-tactic",
+          "title": "5.8. Split Tactic",
+          "level": 2
+        },
+        {
+          "id": "extensible-tactics",
+          "title": "5.9. Extensible Tactics",
+          "level": 2
+        },
+        {
+          "id": "Theorem-Proving-in-Lean-4--Tactics--Exercises",
+          "title": "5.10. Exercises",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "num": "6.",
+      "title": "Interacting with Lean",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Interacting-with-Lean/",
+      "contentHash": "d1e8be5c31f27af7",
+      "sections": [
+        {
+          "id": "messages",
+          "title": "6.1. Messages",
+          "level": 2
+        },
+        {
+          "id": "importing-files",
+          "title": "6.2. Importing Files",
+          "level": 2
+        },
+        {
+          "id": "more-on-sections",
+          "title": "6.3. More on Sections",
+          "level": 2
+        },
+        {
+          "id": "more-on-namespaces",
+          "title": "6.4. More on Namespaces",
+          "level": 2
+        },
+        {
+          "id": "attributes",
+          "title": "6.5. Attributes",
+          "level": 2
+        },
+        {
+          "id": "more-on-implicit-arguments",
+          "title": "6.6. More on Implicit Arguments",
+          "level": 2
+        },
+        {
+          "id": "notation",
+          "title": "6.7. Notation",
+          "level": 2
+        },
+        {
+          "id": "notations-and-precedence",
+          "title": "6.7.1. Notations and Precedence",
+          "level": 3
+        },
+        {
+          "id": "coercions",
+          "title": "6.8. Coercions",
+          "level": 2
+        },
+        {
+          "id": "displaying-information",
+          "title": "6.9. Displaying Information",
+          "level": 2
+        },
+        {
+          "id": "setting-options",
+          "title": "6.10. Setting Options",
+          "level": 2
+        },
+        {
+          "id": "using-the-library",
+          "title": "6.11. Using the Library",
+          "level": 2
+        },
+        {
+          "id": "auto-bound-implicit-arguments",
+          "title": "6.12. Auto Bound Implicit Arguments",
+          "level": 2
+        },
+        {
+          "id": "implicit-lambdas",
+          "title": "6.13. Implicit Lambdas",
+          "level": 2
+        },
+        {
+          "id": "sugar-for-simple-functions",
+          "title": "6.14. Sugar for Simple Functions",
+          "level": 2
+        },
+        {
+          "id": "named-arguments",
+          "title": "6.15. Named Arguments",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "num": "7.",
+      "title": "Inductive Types",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Inductive-Types/",
+      "contentHash": "f3bc35584f29c779",
+      "sections": [
+        {
+          "id": "enumerated-types",
+          "title": "7.1. Enumerated Types",
+          "level": 2
+        },
+        {
+          "id": "constructors-with-arguments",
+          "title": "7.2. Constructors with Arguments",
+          "level": 2
+        },
+        {
+          "id": "inductively-defined-propositions",
+          "title": "7.3. Inductively Defined Propositions",
+          "level": 2
+        },
+        {
+          "id": "defining-the-natural-numbers",
+          "title": "7.4. Defining the Natural Numbers",
+          "level": 2
+        },
+        {
+          "id": "other-recursive-data-types",
+          "title": "7.5. Other Recursive Data Types",
+          "level": 2
+        },
+        {
+          "id": "tactics-for-inductive-types",
+          "title": "7.6. Tactics for Inductive Types",
+          "level": 2
+        },
+        {
+          "id": "inductive-families",
+          "title": "7.7. Inductive Families",
+          "level": 2
+        },
+        {
+          "id": "axiomatic-details",
+          "title": "7.8. Axiomatic Details",
+          "level": 2
+        },
+        {
+          "id": "mutual-and-nested-inductive-types",
+          "title": "7.9. Mutual and Nested Inductive Types",
+          "level": 2
+        },
+        {
+          "id": "Theorem-Proving-in-Lean-4--Inductive-Types--Exercises",
+          "title": "7.10. Exercises",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "num": "8.",
+      "title": "Induction and Recursion",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Induction-and-Recursion/",
+      "contentHash": "94c87fc5edd96f99",
+      "sections": [
+        {
+          "id": "pattern-matching",
+          "title": "8.1. Pattern Matching",
+          "level": 2
+        },
+        {
+          "id": "wildcards-and-overlapping-patterns",
+          "title": "8.2. Wildcards and Overlapping Patterns",
+          "level": 2
+        },
+        {
+          "id": "structural-recursion-and-induction",
+          "title": "8.3. Structural Recursion and Induction",
+          "level": 2
+        },
+        {
+          "id": "local-recursive-declarations",
+          "title": "8.4. Local recursive declarations",
+          "level": 2
+        },
+        {
+          "id": "well-founded-recursion-and-induction",
+          "title": "8.5. Well-Founded Recursion and Induction",
+          "level": 2
+        },
+        {
+          "id": "functional-induction",
+          "title": "8.6. Functional Induction",
+          "level": 2
+        },
+        {
+          "id": "mutual-recursion",
+          "title": "8.7. Mutual Recursion",
+          "level": 2
+        },
+        {
+          "id": "dependent-pattern-matching",
+          "title": "8.8. Dependent Pattern Matching",
+          "level": 2
+        },
+        {
+          "id": "inaccessible-patterns",
+          "title": "8.9. Inaccessible Patterns",
+          "level": 2
+        },
+        {
+          "id": "match-expressions",
+          "title": "8.10. Match Expressions",
+          "level": 2
+        },
+        {
+          "id": "Theorem-Proving-in-Lean-4--Induction-and-Recursion--Exercises",
+          "title": "8.11. Exercises",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Structures-and-Records/",
+      "slug": "structures-and-records",
+      "num": "9.",
+      "title": "Structures and Records",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Structures-and-Records/",
+      "contentHash": "c6f51c0e73e99b3d",
+      "sections": [
+        {
+          "id": "declaring-structures",
+          "title": "9.1. Declaring Structures",
+          "level": 2
+        },
+        {
+          "id": "objects",
+          "title": "9.2. Objects",
+          "level": 2
+        },
+        {
+          "id": "inheritance",
+          "title": "9.3. Inheritance",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "num": "10.",
+      "title": "Type Classes",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Type-Classes/",
+      "contentHash": "77c9a2c388a613ba",
+      "sections": [
+        {
+          "id": "chaining-instances",
+          "title": "10.1. Chaining Instances",
+          "level": 2
+        },
+        {
+          "id": "ToString",
+          "title": "10.2. ToString",
+          "level": 2
+        },
+        {
+          "id": "numerals",
+          "title": "10.3. Numerals",
+          "level": 2
+        },
+        {
+          "id": "output-parameters",
+          "title": "10.4. Output Parameters",
+          "level": 2
+        },
+        {
+          "id": "default-instances",
+          "title": "10.5. Default Instances",
+          "level": 2
+        },
+        {
+          "id": "local-instances",
+          "title": "10.6. Local Instances",
+          "level": 2
+        },
+        {
+          "id": "scoped-instances",
+          "title": "10.7. Scoped Instances",
+          "level": 2
+        },
+        {
+          "id": "decidable-propositions",
+          "title": "10.8. Decidable Propositions",
+          "level": 2
+        },
+        {
+          "id": "managing-type-class-inference",
+          "title": "10.9. Managing Type Class Inference",
+          "level": 2
+        },
+        {
+          "id": "coercions-using-type-classes",
+          "title": "10.10. Coercions using Type Classes",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "num": "11.",
+      "title": "The Conversion Tactic Mode",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/The-Conversion-Tactic-Mode/",
+      "contentHash": "3a9829e6c9722b0b",
+      "sections": [
+        {
+          "id": "basic-navigation-and-rewriting",
+          "title": "11.1. Basic navigation and rewriting",
+          "level": 2
+        },
+        {
+          "id": "pattern-matching-conv",
+          "title": "11.2. Pattern matching",
+          "level": 2
+        },
+        {
+          "id": "structuring-conversion-tactics",
+          "title": "11.3. Structuring conversion tactics",
+          "level": 2
+        },
+        {
+          "id": "other-tactics-inside-conversion-mode",
+          "title": "11.4. Other tactics inside conversion mode",
+          "level": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "num": "12.",
+      "title": "Axioms and Computation",
+      "officialUrl": "https://leanprover.github.io/theorem_proving_in_lean4/Axioms-and-Computation/",
+      "contentHash": "b62412accafd3c0a",
+      "sections": [
+        {
+          "id": "historical-and-philosophical-context",
+          "title": "12.1. Historical and Philosophical Context",
+          "level": 2
+        },
+        {
+          "id": "propositional-extensionality",
+          "title": "12.2. Propositional Extensionality",
+          "level": 2
+        },
+        {
+          "id": "function-extensionality",
+          "title": "12.3. Function Extensionality",
+          "level": 2
+        },
+        {
+          "id": "quotients",
+          "title": "12.4. Quotients",
+          "level": 2
+        },
+        {
+          "id": "choice",
+          "title": "12.5. Choice",
+          "level": 2
+        },
+        {
+          "id": "the-law-of-the-excluded-middle",
+          "title": "12.6. The Law of the Excluded Middle",
+          "level": 2
+        }
+      ],
+      "children": []
+    }
+  ],
+  "readingOrder": [
+    {
+      "pagePath": "",
+      "slug": "root",
+      "num": "",
+      "title": "Theorem Proving in Lean 4"
+    },
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "num": "1.",
+      "title": "Introduction"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "num": "2.",
+      "title": "Dependent Type Theory"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "num": "3.",
+      "title": "Propositions and Proofs"
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "num": "4.",
+      "title": "Quantifiers and Equality"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "num": "5.",
+      "title": "Tactics"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "num": "6.",
+      "title": "Interacting with Lean"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "num": "7.",
+      "title": "Inductive Types"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "num": "8.",
+      "title": "Induction and Recursion"
+    },
+    {
+      "pagePath": "Structures-and-Records/",
+      "slug": "structures-and-records",
+      "num": "9.",
+      "title": "Structures and Records"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "num": "10.",
+      "title": "Type Classes"
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "num": "11.",
+      "title": "The Conversion Tactic Mode"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "num": "12.",
+      "title": "Axioms and Computation"
+    }
+  ],
+  "searchIndex": [
+    {
+      "pagePath": "",
+      "slug": "root",
+      "sectionId": "",
+      "pageTitle": "Theorem Proving in Lean 4",
+      "sectionTitle": "Theorem Proving in Lean 4",
+      "num": "",
+      "excerpt": "with contributions from the Lean Community This version of the text assumes you’re using Lean 4 (specifically 4.33.0). See the Quickstart section of the Lean documentation to install Lean. The first version of this book "
+    },
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "sectionId": "",
+      "pageTitle": "Introduction",
+      "sectionTitle": "Introduction",
+      "num": "1.",
+      "excerpt": "Formal verification involves the use of logical and computational methods to establish claims that are expressed in precise mathematical terms. These can include ordinary mathematical theorems, as well as claims that pie"
+    },
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "sectionId": "computers-and-theorem-proving",
+      "pageTitle": "Introduction",
+      "sectionTitle": "1.1. Computers and Theorem Proving",
+      "num": "1.",
+      "excerpt": "Formal verification involves the use of logical and computational methods to establish claims that are expressed in precise mathematical terms. These can include ordinary mathematical theorems, as wel"
+    },
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "sectionId": "about-lean",
+      "pageTitle": "Introduction",
+      "sectionTitle": "1.2. About Lean",
+      "num": "1.",
+      "excerpt": "The Lean project was launched by Leonardo de Moura at Microsoft Research Redmond in 2013. It is an ongoing, long-term effort, and much of the potential for automation will be realized only gradually o"
+    },
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "sectionId": "about-this-book",
+      "pageTitle": "Introduction",
+      "sectionTitle": "1.3. About this Book",
+      "num": "1.",
+      "excerpt": "This book is designed to teach you to develop and verify proofs in Lean. Much of the background information you will need in order to do this is not specific to Lean at all. To start with, you will le"
+    },
+    {
+      "pagePath": "Introduction/",
+      "slug": "introduction",
+      "sectionId": "acknowledgments",
+      "pageTitle": "Introduction",
+      "sectionTitle": "1.4. Acknowledgments",
+      "num": "1.",
+      "excerpt": "This tutorial is an open access project maintained on Github. Many people have contributed to the effort, providing corrections, suggestions, examples, and text. We are grateful to Ulrik Buchholz, Kev"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "Dependent Type Theory",
+      "num": "2.",
+      "excerpt": "Dependent type theory is a powerful and expressive language, allowing you to express complex mathematical assertions, write complex hardware and software specifications, and reason about both of these in a natural and un"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "simple-type-theory",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.1. Simple Type Theory",
+      "num": "2.",
+      "excerpt": "“Type theory” gets its name from the fact that every expression has an associated type. For example, in a given context, x + 0 may denote a natural number and f may denote a function on the natural nu"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "types-as-objects",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.2. Types as objects",
+      "num": "2.",
+      "excerpt": "One way in which Lean's dependent type theory extends simple type theory is that types themselves—entities like Nat and Bool—are first-class citizens, which is to say that they themselves are objects."
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "function-abstraction-and-evaluation",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.3. Function Abstraction and Evaluation",
+      "num": "2.",
+      "excerpt": "Lean provides a fun (or λ) keyword to create a function from an expression as follows: The type Nat can be inferred in this example: You can evaluate a lambda function by passing the required paramete"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "definitions",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.4. Definitions",
+      "num": "2.",
+      "excerpt": "Recall that the def keyword provides one important way of declaring new named objects. This might look more familiar to you if you know how functions work in other programming languages. The name doub"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "local-definitions",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.5. Local Definitions",
+      "num": "2.",
+      "excerpt": "Lean also allows you to introduce “local” definitions using the let keyword. The expression let a := t1; t2 is definitionally equal to the result of replacing every occurrence of a in t2 by t1."
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "variables-and-sections",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.6. Variables and Sections",
+      "num": "2.",
+      "excerpt": "Consider the following three function definitions: Lean provides you with the variable command to make such declarations look more compact: You can declare variables of any type, not just Type itself:"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "namespaces",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.7. Namespaces",
+      "num": "2.",
+      "excerpt": "Lean provides you with the ability to group definitions into nested, hierarchical namespaces: When you declare that you are working in the namespace Foo, every identifier you declare has a full name w"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "what-makes-dependent-type-theory-dependent",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.8. What makes dependent type theory dependent?",
+      "num": "2.",
+      "excerpt": "The short explanation is that types can depend on parameters. You have already seen a nice example of this: the type List α depends on the argument α, and this dependence is what distinguishes List Na"
+    },
+    {
+      "pagePath": "Dependent-Type-Theory/",
+      "slug": "dependent-type-theory",
+      "sectionId": "implicit-arguments",
+      "pageTitle": "Dependent Type Theory",
+      "sectionTitle": "2.9. Implicit Arguments",
+      "num": "2.",
+      "excerpt": "Suppose we have an implementation of lists as: Then, you can construct lists of Nat as follows: Because the constructors are polymorphic over types, we have to insert the type Nat as an argument repea"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "Propositions and Proofs",
+      "num": "3.",
+      "excerpt": "By now, you have seen some ways of defining objects and functions in Lean. In this chapter, we will begin to explain how to write mathematical assertions and proofs in the language of dependent type theory as well. One s"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "propositions-as-types",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.1. Propositions as Types",
+      "num": "3.",
+      "excerpt": "One strategy for proving assertions about objects defined in the language of dependent type theory is to layer an assertion language and a proof language on top of the definition language. But there i"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "working-with-propositions-as-types",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.2. Working with Propositions as Types",
+      "num": "3.",
+      "excerpt": "In the propositions-as-types paradigm, theorems involving only → can be proved using lambda abstraction and application. In Lean, the theorem command introduces a new theorem: Compare this proof to th"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "propositional-logic",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.3. Propositional Logic",
+      "num": "3.",
+      "excerpt": "Lean defines all the standard logical connectives and notation. The propositional connectives come with the following notation: They all take values in Prop. The order of operations is as follows: una"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "conjunction",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.3.1. Conjunction",
+      "num": "3.",
+      "excerpt": "The expression And.intro h1 h2 builds a proof of p ∧ q using proofs h1 : p and h2 : q. It is common to describe And.intro as the and-introduction rule. In the next example we use And.intro to create a"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "disjunction",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.3.2. Disjunction",
+      "num": "3.",
+      "excerpt": "The expression Or.intro_left q hp creates a proof of p ∨ q from a proof hp : p. Similarly, Or.intro_right p hq creates a proof for p ∨ q using a proof hq : q. These are the left and right or-introduct"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "negation-and-falsity",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.3.3. Negation and Falsity",
+      "num": "3.",
+      "excerpt": "Negation, ¬p, is actually defined to be p → False, so we obtain ¬p by deriving a contradiction from p. Similarly, the expression hnp hp produces a proof of False from hp : p and hnp : ¬p. The next exa"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "logical-equivalence",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.3.4. Logical Equivalence",
+      "num": "3.",
+      "excerpt": "The expression Iff.intro h1 h2 produces a proof of p ↔ q from h1 : p → q and h2 : q → p. The expression Iff.mp h produces a proof of p → q from h : p ↔ q. Similarly, Iff.mpr h produces a proof of q → "
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "introducing-auxiliary-subgoals",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.4. Introducing Auxiliary Subgoals",
+      "num": "3.",
+      "excerpt": "This is a good place to introduce another device Lean offers to help structure long proofs, namely, the have construct, which introduces an auxiliary subgoal in a proof. Here is a small example, adapt"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "classical-logic",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.5. Classical Logic",
+      "num": "3.",
+      "excerpt": "The introduction and elimination rules we have seen so far are all constructive, which is to say, they reflect a computational understanding of the logical connectives based on the propositions-as-typ"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "examples-of-propositional-validities",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.6. Examples of Propositional Validities",
+      "num": "3.",
+      "excerpt": "Lean's standard library contains proofs of many valid statements of propositional logic, all of which you are free to use in proofs of your own. The following list includes a number of common identiti"
+    },
+    {
+      "pagePath": "Propositions-and-Proofs/",
+      "slug": "propositions-and-proofs",
+      "sectionId": "Theorem-Proving-in-Lean-4--Propositions-and-Proofs--Exercises",
+      "pageTitle": "Propositions and Proofs",
+      "sectionTitle": "3.7. Exercises",
+      "num": "3.",
+      "excerpt": "Prove the following identities, replacing the sorry placeholders with actual proofs. Prove the following identities, replacing the sorry placeholders with actual proofs. These require classical reason"
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "Quantifiers and Equality",
+      "num": "4.",
+      "excerpt": "The last chapter introduced you to methods that construct proofs of statements involving the propositional connectives. In this chapter, we extend the repertoire of logical constructions to include the universal and exis"
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "the-universal-quantifier",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "4.1. The Universal Quantifier",
+      "num": "4.",
+      "excerpt": "Notice that if α is any type, we can represent a unary predicate p on α as an object of type α → Prop. In that case, given x : α, p x denotes the assertion that p holds of x. Similarly, an object r : "
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "equality",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "4.2. Equality",
+      "num": "4.",
+      "excerpt": "Let us now turn to one of the most fundamental relations defined in Lean's library, namely, the equality relation. In the chapter on inductive types, we will explain how equality is defined from the p"
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "calculational-proofs",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "4.3. Calculational Proofs",
+      "num": "4.",
+      "excerpt": "A calculational proof is just a chain of intermediate results that are meant to be composed by basic principles such as the transitivity of equality. In Lean, a calculational proof starts with the key"
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "the-existential-quantifier",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "4.4. The Existential Quantifier",
+      "num": "4.",
+      "excerpt": "Finally, consider the existential quantifier, which can be written as either exists x : α, p x or ∃ x : α, p x. Both versions are actually notationally convenient abbreviations for a more long-winded "
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "more-on-the-proof-language",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "4.5. More on the Proof Language",
+      "num": "4.",
+      "excerpt": "We have seen that keywords like fun, have, and show make it possible to write formal proof terms that mirror the structure of informal mathematical proofs. In this section, we discuss some additional "
+    },
+    {
+      "pagePath": "Quantifiers-and-Equality/",
+      "slug": "quantifiers-and-equality",
+      "sectionId": "Theorem-Proving-in-Lean-4--Quantifiers-and-Equality--Exercises",
+      "pageTitle": "Quantifiers and Equality",
+      "sectionTitle": "4.6. Exercises",
+      "num": "4.",
+      "excerpt": ""
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "",
+      "pageTitle": "Tactics",
+      "sectionTitle": "Tactics",
+      "num": "5.",
+      "excerpt": "In this chapter, we describe an alternative approach to constructing proofs, using tactics. A proof term is a representation of a mathematical proof; tactics are commands, or instructions, that describe how to build such"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "entering-tactic-mode",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.1. Entering Tactic Mode",
+      "num": "5.",
+      "excerpt": "Conceptually, stating a theorem or introducing a have statement creates a goal, namely, the goal of constructing a term with the expected type. For example, the following creates the goal of construct"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "basic-tactics",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.2. Basic Tactics",
+      "num": "5.",
+      "excerpt": "In addition to apply and exact, another useful tactic is intro, which introduces a hypothesis. What follows is an example of an identity from propositional logic that we proved in a previous chapter, "
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "more-tactics",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.3. More Tactics",
+      "num": "5.",
+      "excerpt": "Some additional tactics are useful for constructing and destructing propositions and data. For example, when applied to a goal of the form p ∨ q, you use tactics such as apply Or.inl and apply Or.inr."
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "structuring-tactic-proofs",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.4. Structuring Tactic Proofs",
+      "num": "5.",
+      "excerpt": "Tactics often provide an efficient way of building a proof, but long sequences of instructions can obscure the structure of the argument. In this section, we describe some means that help provide stru"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "tactic-combinators",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.5. Tactic Combinators",
+      "num": "5.",
+      "excerpt": "Tactic combinators are operations that form new tactics from old ones. A sequencing combinator is already implicit in the by block: Here, apply Or.inl; assumption is functionally equivalent to a singl"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "rewriting",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.6. Rewriting",
+      "num": "5.",
+      "excerpt": "The rw tactic and the simp tactic were introduced briefly in Calculational Proofs. In this section and the next, we discuss them in greater detail. The rw tactic provides a basic mechanism for applyin"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "using-the-simplifier",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.7. Using the Simplifier",
+      "num": "5.",
+      "excerpt": "Whereas rw is designed as a surgical tool for manipulating a goal, the simplifier offers a more powerful form of automation. A number of identities in Lean's library have been tagged with the [simp] a"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "split-tactic",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.8. Split Tactic",
+      "num": "5.",
+      "excerpt": "The split tactic is useful for breaking nested if-then-else and match expressions in cases. For a match expression with n cases, the split tactic generates at most n subgoals. Here is an example:"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "extensible-tactics",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.9. Extensible Tactics",
+      "num": "5.",
+      "excerpt": "In the following example, we define the notation triv using the command syntax. Then, we use the command macro_rules to specify what should be done when triv is used. You can provide different expansi"
+    },
+    {
+      "pagePath": "Tactics/",
+      "slug": "tactics",
+      "sectionId": "Theorem-Proving-in-Lean-4--Tactics--Exercises",
+      "pageTitle": "Tactics",
+      "sectionTitle": "5.10. Exercises",
+      "num": "5.",
+      "excerpt": ""
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "Interacting with Lean",
+      "num": "6.",
+      "excerpt": "You are now familiar with the fundamentals of dependent type theory, both as a language for defining mathematical objects and a language for constructing proofs. The one thing you are missing is a mechanism for defining "
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "messages",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.1. Messages",
+      "num": "6.",
+      "excerpt": "Lean produces three kinds of messages: Lean can check that a command produces the expected messages. If the messages match, then any errors are disregarded; this can be used to ensure that the right e"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "importing-files",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.2. Importing Files",
+      "num": "6.",
+      "excerpt": "The goal of Lean's front end is to interpret user input, construct formal expressions, and check that they are well-formed and type-correct. Lean also supports the use of various editors, which provid"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "more-on-sections",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.3. More on Sections",
+      "num": "6.",
+      "excerpt": "Lean provides various sectioning mechanisms to help structure a theory. You saw in Variables and Sections that the section command makes it possible not only to group together elements of a theory tha"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "more-on-namespaces",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.4. More on Namespaces",
+      "num": "6.",
+      "excerpt": "In Lean, identifiers are given by hierarchical names like Foo.Bar.baz. We saw in Namespaces that Lean provides mechanisms for working with hierarchical names. The command namespace Foo causes Foo to b"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "attributes",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.5. Attributes",
+      "num": "6.",
+      "excerpt": "The main function of Lean is to translate user input to formal expressions that are checked by the kernel for correctness and then stored in the environment for later use. But some commands have other"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "more-on-implicit-arguments",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.6. More on Implicit Arguments",
+      "num": "6.",
+      "excerpt": "In Implicit Arguments, we saw that if Lean displays the type of a term t as {x : α} → β x, then the curly brackets indicate that x has been marked as an implicit argument to t. This means that wheneve"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "notation",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.7. Notation",
+      "num": "6.",
+      "excerpt": "Identifiers in Lean can include any alphanumeric characters, including Greek characters (other than ∀ , Σ , and λ , which, as we have seen, have a special meaning in the dependent type theory). They c"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "notations-and-precedence",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.7.1. Notations and Precedence",
+      "num": "6.",
+      "excerpt": "The most basic syntax extension commands allow introducing new (or overloading existing) prefix, infix, and postfix operators. After the initial command name describing the operator kind (its “fixity”"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "coercions",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.8. Coercions",
+      "num": "6.",
+      "excerpt": "In Lean, the type of natural numbers, Nat, is different from the type of integers, Int. But there is a function Int.ofNat that embeds the natural numbers in the integers, meaning that we can view any "
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "displaying-information",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.9. Displaying Information",
+      "num": "6.",
+      "excerpt": "There are a number of ways in which you can query Lean for information about its current state and the objects and theorems that are available in the current context. You have already seen two of the "
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "setting-options",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.10. Setting Options",
+      "num": "6.",
+      "excerpt": "Lean maintains a number of internal variables that can be set by users to control its behavior. The syntax for doing so is as follows: set_option <name> <value> One very useful family of options contr"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "using-the-library",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.11. Using the Library",
+      "num": "6.",
+      "excerpt": "To use Lean effectively you will inevitably need to make use of definitions and theorems in the library. Recall that the import command at the beginning of a file imports previously compiled results f"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "auto-bound-implicit-arguments",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.12. Auto Bound Implicit Arguments",
+      "num": "6.",
+      "excerpt": "In the previous section, we have shown how implicit arguments make functions more convenient to use. However, functions such as compose are still quite verbose to define. Note that the universe polymo"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "implicit-lambdas",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.13. Implicit Lambdas",
+      "num": "6.",
+      "excerpt": "When the expected type of an expression is a function that is awaiting implicit arguments, the elaborator automatically introduces the corresponding lambdas. For example, pure's type states that the f"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "sugar-for-simple-functions",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.14. Sugar for Simple Functions",
+      "num": "6.",
+      "excerpt": "Lean includes a notation for describing simple functions using anonymous placeholders rather than fun. When · occurs as part of a term, the nearest enclosing parentheses become a function with the · a"
+    },
+    {
+      "pagePath": "Interacting-with-Lean/",
+      "slug": "interacting-with-lean",
+      "sectionId": "named-arguments",
+      "pageTitle": "Interacting with Lean",
+      "sectionTitle": "6.15. Named Arguments",
+      "num": "6.",
+      "excerpt": "Named arguments enable you to specify an argument for a parameter by matching the argument with its name rather than with its position in the parameter list. If you don't remember the order of the par"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "Inductive Types",
+      "num": "7.",
+      "excerpt": "We have seen that Lean's formal foundation includes basic types, Prop, Type 0, Type 1, Type 2, ..., and allows for the formation of dependent function types, (x : α) → β. In the examples, we have also made use of additio"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "enumerated-types",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.1. Enumerated Types",
+      "num": "7.",
+      "excerpt": "The simplest kind of inductive type is a type with a finite, enumerated list of elements. The inductive command creates a new type, Weekday. The constructors all live in the Weekday namespace."
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "constructors-with-arguments",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.2. Constructors with Arguments",
+      "num": "7.",
+      "excerpt": "Enumerated types are a very special case of inductive types, in which the constructors take no arguments at all. In general, a “construction” can depend on data, which is then represented in the const"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "inductively-defined-propositions",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.3. Inductively Defined Propositions",
+      "num": "7.",
+      "excerpt": "Inductively defined types can live in any type universe, including the bottom-most one, Prop. In fact, this is exactly how the logical connectives are defined. You should think about how these give ri"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "defining-the-natural-numbers",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.4. Defining the Natural Numbers",
+      "num": "7.",
+      "excerpt": "The inductively defined types we have seen so far are “flat”: constructors wrap data and insert it into a type, and the corresponding recursor unpacks the data and acts on it. Things get much more int"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "other-recursive-data-types",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.5. Other Recursive Data Types",
+      "num": "7.",
+      "excerpt": "Let us consider some more examples of inductively defined types. For any type, α, the type List α of lists of elements of α is defined in the library. A list of elements of type α is either the empty "
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "tactics-for-inductive-types",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.6. Tactics for Inductive Types",
+      "num": "7.",
+      "excerpt": "Given the fundamental importance of inductive types in Lean, it should not be surprising that there are a number of tactics designed to work with them effectively. We describe some of them here."
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "inductive-families",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.7. Inductive Families",
+      "num": "7.",
+      "excerpt": "We are almost done describing the full range of inductive definitions accepted by Lean. So far, you have seen that Lean allows you to introduce inductive types with any number of recursive constructor"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "axiomatic-details",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.8. Axiomatic Details",
+      "num": "7.",
+      "excerpt": "We have described inductive types and their syntax through examples. This section provides additional information for those interested in the axiomatic foundations. We have seen that the constructor t"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "mutual-and-nested-inductive-types",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.9. Mutual and Nested Inductive Types",
+      "num": "7.",
+      "excerpt": "We now consider two generalizations of inductive types that are often useful, which Lean supports by “compiling” them down to the more primitive kinds of inductive types described above. In other word"
+    },
+    {
+      "pagePath": "Inductive-Types/",
+      "slug": "inductive-types",
+      "sectionId": "Theorem-Proving-in-Lean-4--Inductive-Types--Exercises",
+      "pageTitle": "Inductive Types",
+      "sectionTitle": "7.10. Exercises",
+      "num": "7.",
+      "excerpt": ""
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "Induction and Recursion",
+      "num": "8.",
+      "excerpt": "In the previous chapter, we saw that inductive definitions provide a powerful means of introducing new types in Lean. Moreover, the constructors and the recursors provide the only means of defining functions on these typ"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "pattern-matching",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.1. Pattern Matching",
+      "num": "8.",
+      "excerpt": "The interpretation of schematic patterns is the first step of the compilation process. We have seen that the casesOn recursor can be used to define functions and prove theorems by cases, according to "
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "wildcards-and-overlapping-patterns",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.2. Wildcards and Overlapping Patterns",
+      "num": "8.",
+      "excerpt": "Consider one of the examples from the last section: An alternative presentation is: In the second presentation, the patterns overlap; for example, the pair of arguments 0, 0 matches all three cases. B"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "structural-recursion-and-induction",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.3. Structural Recursion and Induction",
+      "num": "8.",
+      "excerpt": "What makes the equation compiler powerful is that it also supports recursive definitions. In the next three sections, we will describe, respectively: Generally speaking, the equation compiler processe"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "local-recursive-declarations",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.4. Local recursive declarations",
+      "num": "8.",
+      "excerpt": "You can define local recursive declarations using the let rec keyword. Lean creates an auxiliary declaration for each let rec. In the example above, it created the declaration replicate.loop for the l"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "well-founded-recursion-and-induction",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.5. Well-Founded Recursion and Induction",
+      "num": "8.",
+      "excerpt": "When structural recursion cannot be used, we can prove termination using well-founded recursion. We need a well-founded relation and a proof that each recursive application is decreasing with respect "
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "functional-induction",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.6. Functional Induction",
+      "num": "8.",
+      "excerpt": "Lean generates bespoke induction principles for recursive functions. These induction principles follow the recursive structure of the function's definition, rather than the structure of the datatype. "
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "mutual-recursion",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.7. Mutual Recursion",
+      "num": "8.",
+      "excerpt": "Lean also supports mutual recursive definitions. The syntax is similar to that for mutual inductive types. Here is an example: What makes this a mutual definition is that even is defined recursively i"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "dependent-pattern-matching",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.8. Dependent Pattern Matching",
+      "num": "8.",
+      "excerpt": "All the examples of pattern matching we considered in the section on pattern matching can easily be written using casesOn and recOn. However, this is often not the case with indexed inductive families"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "inaccessible-patterns",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.9. Inaccessible Patterns",
+      "num": "8.",
+      "excerpt": "Sometimes an argument in a dependent matching pattern is not essential to the definition, but nonetheless has to be included to specialize the type of the expression appropriately. Lean allows users t"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "match-expressions",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.10. Match Expressions",
+      "num": "8.",
+      "excerpt": "Lean also provides a compiler for match-with expressions found in many functional languages: This does not look very different from an ordinary pattern matching definition, but the point is that a mat"
+    },
+    {
+      "pagePath": "Induction-and-Recursion/",
+      "slug": "induction-and-recursion",
+      "sectionId": "Theorem-Proving-in-Lean-4--Induction-and-Recursion--Exercises",
+      "pageTitle": "Induction and Recursion",
+      "sectionTitle": "8.11. Exercises",
+      "num": "8.",
+      "excerpt": ""
+    },
+    {
+      "pagePath": "Structures-and-Records/",
+      "slug": "structures-and-records",
+      "sectionId": "",
+      "pageTitle": "Structures and Records",
+      "sectionTitle": "Structures and Records",
+      "num": "9.",
+      "excerpt": "We have seen that Lean's foundational system includes inductive types. We have, moreover, noted that it is a remarkable fact that it is possible to construct a substantial edifice of mathematics based on nothing more tha"
+    },
+    {
+      "pagePath": "Structures-and-Records/",
+      "slug": "structures-and-records",
+      "sectionId": "declaring-structures",
+      "pageTitle": "Structures and Records",
+      "sectionTitle": "9.1. Declaring Structures",
+      "num": "9.",
+      "excerpt": "The structure command is essentially a “front end” for defining inductive data types. Every structure declaration introduces a namespace with the same name. The general form is as follows:"
+    },
+    {
+      "pagePath": "Structures-and-Records/",
+      "slug": "structures-and-records",
+      "sectionId": "objects",
+      "pageTitle": "Structures and Records",
+      "sectionTitle": "9.2. Objects",
+      "num": "9.",
+      "excerpt": "We have been using constructors to create elements of a structure type. For structures containing many fields, this is often inconvenient, because we have to remember the order in which the fields wer"
+    },
+    {
+      "pagePath": "Structures-and-Records/",
+      "slug": "structures-and-records",
+      "sectionId": "inheritance",
+      "pageTitle": "Structures and Records",
+      "sectionTitle": "9.3. Inheritance",
+      "num": "9.",
+      "excerpt": "We can extend existing structures by adding new fields. This feature allows us to simulate a form of inheritance. In the next example, we define a structure using multiple inheritance, and then define"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "Type Classes",
+      "num": "10.",
+      "excerpt": "Type classes were introduced as a principled way of enabling ad-hoc polymorphism in functional programming languages. We first observe that it would be easy to implement an ad-hoc polymorphic function (such as addition) "
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "chaining-instances",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.1. Chaining Instances",
+      "num": "10.",
+      "excerpt": "If that were the extent of type class inference, it would not be all that impressive; it would be simply a mechanism of storing a list of instances for the elaborator to find in a lookup table. What m"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "ToString",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.2. ToString",
+      "num": "10.",
+      "excerpt": "The polymorphic method toString has type {α : Type u} → [ToString α] → α → String. You implement the instance for your own types and use chaining to convert complex values into strings. Lean comes wit"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "numerals",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.3. Numerals",
+      "num": "10.",
+      "excerpt": "Numerals are polymorphic in Lean. You can use a numeral (e.g., 2) to denote an element of any type that implements the type class OfNat. Lean elaborates the terms (2 : Nat) and (2 : Rational) as @OfNa"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "output-parameters",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.4. Output Parameters",
+      "num": "10.",
+      "excerpt": "By default, Lean only tries to synthesize an instance Inhabited T when the term T is known and does not contain missing parts. The following command produces the error typeclass instance problem is st"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "default-instances",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.5. Default Instances",
+      "num": "10.",
+      "excerpt": "In the class HMul, the parameters α and β are treated as input values. Thus, type class synthesis only starts after these two types are known. This may often be too restrictive. The instance HMul is n"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "local-instances",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.6. Local Instances",
+      "num": "10.",
+      "excerpt": "Type classes are implemented using attributes in Lean. Thus, you can use the local modifier to indicate that they only have effect until the current section or namespace is closed, or until the end of"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "scoped-instances",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.7. Scoped Instances",
+      "num": "10.",
+      "excerpt": "You can also declare scoped instances in namespaces. This kind of instance is only active when you are inside of the namespace or open the namespace. You can use the command open scoped <namespace> to"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "decidable-propositions",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.8. Decidable Propositions",
+      "num": "10.",
+      "excerpt": "Let us consider another example of a type class defined in the standard library, namely the type class of Decidable propositions. Roughly speaking, an element of Prop is said to be decidable if we can"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "managing-type-class-inference",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.9. Managing Type Class Inference",
+      "num": "10.",
+      "excerpt": "If you are ever in a situation where you need to supply an expression that Lean can infer by type class inference, you can ask Lean to carry out the inference using inferInstance: In fact, you can use"
+    },
+    {
+      "pagePath": "Type-Classes/",
+      "slug": "type-classes",
+      "sectionId": "coercions-using-type-classes",
+      "pageTitle": "Type Classes",
+      "sectionTitle": "10.10. Coercions using Type Classes",
+      "num": "10.",
+      "excerpt": "The most basic type of coercion maps elements of one type to another. For example, a coercion from Nat to Int allows us to view any element n : Nat as an element of Int. But some coercions depend on p"
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "sectionId": "",
+      "pageTitle": "The Conversion Tactic Mode",
+      "sectionTitle": "The Conversion Tactic Mode",
+      "num": "11.",
+      "excerpt": "Inside a tactic block, one can use the keyword conv to enter conversion mode. This mode allows to travel inside assumptions and goals, even inside function abstractions and dependent arrows, to apply rewriting or simplif"
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "sectionId": "basic-navigation-and-rewriting",
+      "pageTitle": "The Conversion Tactic Mode",
+      "sectionTitle": "11.1. Basic navigation and rewriting",
+      "num": "11.",
+      "excerpt": "As a first example, let us prove example (a b c : Nat) : a * (b * c) = a * (c * b) (examples in this file are somewhat artificial since other tactics could finish them immediately). The naive first at"
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "sectionId": "pattern-matching-conv",
+      "pageTitle": "The Conversion Tactic Mode",
+      "sectionTitle": "11.2. Pattern matching",
+      "num": "11.",
+      "excerpt": "Navigation using the above commands can be tedious. One can shortcut it using pattern matching as follows: which is just syntax sugar for Of course, wildcards are allowed:"
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "sectionId": "structuring-conversion-tactics",
+      "pageTitle": "The Conversion Tactic Mode",
+      "sectionTitle": "11.3. Structuring conversion tactics",
+      "num": "11.",
+      "excerpt": "Curly brackets and . can also be used in conv mode to structure tactics:"
+    },
+    {
+      "pagePath": "The-Conversion-Tactic-Mode/",
+      "slug": "the-conversion-tactic-mode",
+      "sectionId": "other-tactics-inside-conversion-mode",
+      "pageTitle": "The Conversion Tactic Mode",
+      "sectionTitle": "11.4. Other tactics inside conversion mode",
+      "num": "11.",
+      "excerpt": ""
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "Axioms and Computation",
+      "num": "12.",
+      "excerpt": "We have seen that the version of the Calculus of Constructions that has been implemented in Lean includes dependent function types, inductive types, and a hierarchy of universes that starts with an impredicative, proof-i"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "historical-and-philosophical-context",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "12.1. Historical and Philosophical Context",
+      "num": "12.",
+      "excerpt": "For most of its history, mathematics was essentially computational: geometry dealt with constructions of geometric objects, algebra was concerned with algorithmic solutions to systems of equations, an"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "propositional-extensionality",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "12.2. Propositional Extensionality",
+      "num": "12.",
+      "excerpt": "Propositional extensionality is the following axiom: It asserts that when two propositions imply one another, they are actually equal. This is consistent with set-theoretic interpretations in which an"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "function-extensionality",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "12.3. Function Extensionality",
+      "num": "12.",
+      "excerpt": "Similar to propositional extensionality, function extensionality asserts that any two functions of type (x : α) → β x that agree on all their inputs are equal: From a classical, set-theoretic perspect"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "quotients",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "12.4. Quotients",
+      "num": "12.",
+      "excerpt": "Let α be any type, and let r be an equivalence relation on α. It is mathematically common to form the “quotient” α / r, that is, the type of elements of α “modulo” r. Set theoretically, one can view α"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "choice",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "12.5. Choice",
+      "num": "12.",
+      "excerpt": "To state the final axiom defined in the standard library, we need the Nonempty type, which is defined as follows: Because Nonempty α has type Prop and its constructor contains data, it can only elimin"
+    },
+    {
+      "pagePath": "Axioms-and-Computation/",
+      "slug": "axioms-and-computation",
+      "sectionId": "the-law-of-the-excluded-middle",
+      "pageTitle": "Axioms and Computation",
+      "sectionTitle": "12.6. The Law of the Excluded Middle",
+      "num": "12.",
+      "excerpt": "The law of the excluded middle is the following: Diaconescu's theorem states that the axiom of choice is sufficient to derive the law of excluded middle. More precisely, it shows that the law of the e"
+    }
+  ]
+}

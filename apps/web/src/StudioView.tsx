@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import {
   ParagraphExplanationSchema,
   PERSONAS,
+  type BookId,
   type ParagraphExplanation,
   type PersonaId
 } from "@lad/core";
@@ -10,23 +11,32 @@ import { StagePlayer } from "@lad/player";
 
 export interface StudioViewProps {
   initialId?: string;
+  initialBookFilter?: "all" | "tpil4" | "fpil";
   persona: PersonaId;
   onPersonaChange: (persona: PersonaId) => void;
   theme: "light" | "dark";
+  onOpenInBook?: (book: BookId, pagePath: string) => void;
 }
 
 export const StudioView: React.FC<StudioViewProps> = ({
   initialId,
+  initialBookFilter = "all",
   persona,
   onPersonaChange,
-  theme
+  theme,
+  onOpenInBook
 }) => {
-  const [selectedId, setSelectedId] = useState<string>(
-    () =>
-      ALL_EXPLANATIONS.find((e) => e.id === initialId)?.id ??
-      ALL_EXPLANATIONS[0]!.id
+  const [bookFilter, setBookFilter] = useState<"all" | "tpil4" | "fpil">(
+    initialBookFilter
   );
-  const [bookFilter, setBookFilter] = useState<"all" | "tpil4" | "fpil">("all");
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    const exact = ALL_EXPLANATIONS.find((e) => e.id === initialId);
+    if (exact) return exact.id;
+    const firstForFilter = ALL_EXPLANATIONS.find((e) =>
+      initialBookFilter === "all" ? true : e.anchor.book === initialBookFilter
+    );
+    return (firstForFilter ?? ALL_EXPLANATIONS[0])!.id;
+  });
   const [compareAll, setCompareAll] = useState(false);
   const [showJson, setShowJson] = useState(false);
   const [customDraft, setCustomDraft] = useState<string>("");
@@ -89,9 +99,10 @@ export const StudioView: React.FC<StudioViewProps> = ({
         <div>
           <h2>Animation Explorer &amp; Authoring Studio</h2>
           <p>
-            Browse all {ALL_EXPLANATIONS.length} anchored paragraphs × 4 learner
-            lenses ({ALL_EXPLANATIONS.length * 4} interactive animations), compare
-            perspectives side-by-side, or live-edit scene JSON.
+            Browse all {ALL_EXPLANATIONS.length} anchored chapters &amp; concepts
+            × 4 learner lenses ({ALL_EXPLANATIONS.length * 4} interactive
+            animations across 12 visual templates), compare lenses side-by-side,
+            or live-edit scene JSON.
           </p>
         </div>
 
@@ -103,7 +114,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
               className={`btn ${bookFilter === b ? "btn-primary" : ""}`}
               onClick={() => setBookFilter(b)}
             >
-              {b === "all" ? "Both Books" : b.toUpperCase()}
+              {b === "all"
+                ? `Both Books (${ALL_EXPLANATIONS.length})`
+                : `${b.toUpperCase()} (${ALL_EXPLANATIONS.filter((e) => e.anchor.book === b).length})`}
             </button>
           ))}
           <button
@@ -136,9 +149,11 @@ export const StudioView: React.FC<StudioViewProps> = ({
               onClick={() => selectItem(exp)}
             >
               <div className="studio-item-kicker">
-                {exp.anchor.book.toUpperCase()} · #{exp.anchor.sectionId}
+                {exp.anchor.book.toUpperCase()} · {exp.anchor.pagePath.replace(/\/$/, "")}
               </div>
-              <div className="studio-item-title">{exp.conceptTag}</div>
+              <div className="studio-item-title">
+                {exp.conceptTag.replace(/`/g, "")}
+              </div>
             </button>
           ))}
         </div>
@@ -148,9 +163,25 @@ export const StudioView: React.FC<StudioViewProps> = ({
             <span>
               <strong>Anchored paragraph:</strong> “{activeExplanation.anchor.quoteExact}…”
             </span>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}>
-              {activeExplanation.anchor.pagePath}#{activeExplanation.anchor.sectionId}
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: 11.5 }}>
+                {activeExplanation.anchor.pagePath}#{activeExplanation.anchor.sectionId}
+              </span>
+              {onOpenInBook && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() =>
+                    onOpenInBook(
+                      activeExplanation.anchor.book,
+                      activeExplanation.anchor.pagePath
+                    )
+                  }
+                >
+                  Open in Book ↗
+                </button>
+              )}
+            </div>
           </div>
 
           {compareAll ? (

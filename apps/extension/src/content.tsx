@@ -362,10 +362,10 @@ function bootstrapExtensionContentScript(): void {
   if (!book || !pagePath) return;
 
   const explanations = getExplanationsForPage(book, pagePath);
-  if (explanations.length === 0) return;
-
-  const resolved = resolveAnchors(document, explanations, { book, pagePath });
-  if (resolved.length === 0) return;
+  const resolved =
+    explanations.length > 0
+      ? resolveAnchors(document, explanations, { book, pagePath })
+      : [];
 
   // Inject lightweight paragraph highlight & beacon CSS into host page
   const pageStyle = document.createElement("style");
@@ -488,6 +488,8 @@ function bootstrapExtensionContentScript(): void {
     });
     blockEl.appendChild(btn);
   });
+
+  if (resolved.length === 0) return;
 
   // Scroll-Spy observer for Follow-Reading mode
   const observer = new IntersectionObserver(

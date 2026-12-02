@@ -55,6 +55,7 @@ export function renderQed64EmbedHtml(env: "init" | "mathlib", useDip: boolean): 
           if (origin.startsWith("chrome-extension://")) return true;
           if (origin === "https://lean-lang.org") return true;
           if (origin === "https://leanprover.github.io") return true;
+          if (/^https:\\/\\/([a-z0-9-]+\\.)?(tpil4-animated|fpil-animated|lean-animated-docs)\\.pages\\.dev$/i.test(origin)) return true;
           if (/^https?:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?$/.test(origin)) return true;
           return false;
         }
@@ -118,4 +119,4 @@ export function renderQed64EmbedHtml(env: "init" | "mathlib", useDip: boolean): 
 }
 
 export const QED64_EMBED_CSP =
-  "frame-ancestors 'self' https://lean-lang.org https://leanprover.github.io chrome-extension: http://127.0.0.1:* http://localhost:*";
+  "frame-ancestors 'self' https://lean-lang.org https://leanprover.github.io https://tpil4-animated.pages.dev https://fpil-animated.pages.dev https://lean-animated-docs.pages.dev https://*.tpil4-animated.pages.dev https://*.fpil-animated.pages.dev https://*.lean-animated-docs.pages.dev chrome-extension: http://127.0.0.1:* http://localhost:*";

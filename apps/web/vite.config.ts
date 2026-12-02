@@ -1,5 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import fs from "node:fs";
+import path from "node:path";
 import https from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { QED64_EMBED_CSP, renderQed64EmbedHtml } from "./functions/_qed64-embed-html";
@@ -14,6 +16,31 @@ const QED64_PROXY_PREFIXES = [
   "/profiles/",
   "/snapshots/"
 ];
+
+const rawSite = (process.env.VITE_BOOK_SITE ?? "all").toLowerCase();
+const BOOK_SITE: "all" | "tpil4" | "fpil" =
+  rawSite === "tpil4" ? "tpil4" : rawSite === "fpil" ? "fpil" : "all";
+
+const SITE_META: Record<"all" | "tpil4" | "fpil", { title: string; description: string; outDir: string }> = {
+  all: {
+    title: "Lean Animated Docs — Theorem Proving & Functional Programming in Lean 4",
+    description:
+      "Full verbatim Theorem Proving in Lean 4 (TPIL4) and Functional Programming in Lean (FPIL) with default-on live QED64 Lean 4 side editor and 140 interactive animations.",
+    outDir: "dist"
+  },
+  tpil4: {
+    title: "Theorem Proving in Lean 4 — Interactive Edition (QED64 + Animations)",
+    description:
+      "Complete verbatim Theorem Proving in Lean 4 (all 12 chapters) with an integrated QED64 Lean 4 Core side editor and playful multi-persona animations.",
+    outDir: "dist-tpil4"
+  },
+  fpil: {
+    title: "Functional Programming in Lean — Interactive Edition (QED64 + Animations)",
+    description:
+      "Complete verbatim Functional Programming in Lean (all 71 pages) with an integrated QED64 Lean 4 Core side editor and playful multi-persona animations.",
+    outDir: "dist-fpil"
+  }
+};
 
 function isQed64Path(pathname: string): boolean {
   if (
@@ -218,14 +245,38 @@ function qed64SameOriginProxyPlugin(): Plugin {
   };
 }
 
+function bookSitePlugin(): Plugin {
+  const meta = SITE_META[BOOK_SITE];
+  return {
+    name: "lad-book-site-config",
+    transformIndexHtml(html) {
+      return html
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${meta.title}</title>`)
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+          `<meta name="description" content="${meta.description}" />`
+        );
+    },
+    closeBundle() {
+      // Prune the sibling book's synced snapshot directory on dedicated single-book builds
+      if (BOOK_SITE === "all") return;
+      const otherBook = BOOK_SITE === "tpil4" ? "fpil" : "tpil4";
+      const otherDir = path.resolve(__dirname, meta.outDir, "synced-books", otherBook);
+      if (fs.existsSync(otherDir)) {
+        fs.rmSync(otherDir, { recursive: true, force: true });
+      }
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), qed64SameOriginProxyPlugin()],
+  plugins: [react(), qed64SameOriginProxyPlugin(), bookSitePlugin()],
   server: {
     host: "127.0.0.1",
     port: 5173
   },
   build: {
-    outDir: "dist",
+    outDir: SITE_META[BOOK_SITE].outDir,
     assetsDir: "lad-assets",
     sourcemap: true
   }

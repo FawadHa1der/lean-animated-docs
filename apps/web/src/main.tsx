@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "katex/dist/katex.min.css";
 import { PLAYER_STYLES } from "@lad/player";
 import "./app.css";
 import { App } from "./App.js";

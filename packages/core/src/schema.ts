@@ -81,7 +81,16 @@ export const FunctionPipeVisualSchema = z.object({
     visible: z.boolean(),
     role: SemanticRoleSchema.default("value")
   }),
-  nestedMachineNote: z.string().optional()
+  nestedMachineNote: z.string().optional(),
+  interactiveInputs: z
+    .array(
+      z.object({
+        label: z.string(),
+        result: z.string(),
+        note: z.string().optional()
+      })
+    )
+    .optional()
 });
 
 /* ---------- 3. Proof Board (Paperproof-inspired) ---------- */
@@ -197,7 +206,9 @@ export const MonadRailwayVisualSchema = z.object({
     label: z.string(),
     track: z.enum(["happy", "bypass"]),
     atStation: z.number().int().min(0)
-  })
+  }),
+  interactiveDetourAt: z.number().int().min(0).optional(),
+  detourLabel: z.string().optional()
 });
 
 /* ---------- 8. Universe Tower ---------- */
@@ -224,6 +235,104 @@ export const UniverseTowerVisualSchema = z.object({
     .optional()
 });
 
+/* ---------- 9. Shape Sorter (Playable Type-Checking Toy Box) ---------- */
+export const ShapeSorterVisualSchema = z.object({
+  template: z.literal("shape-sorter"),
+  slotTitle: z.string(),
+  slotShape: z.enum(["circle", "pill", "diamond", "hex", "carton"]).default("circle"),
+  slotType: z.string(),
+  slotHint: z.string(),
+  role: SemanticRoleSchema.default("type"),
+  pegs: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        typeName: z.string(),
+        fits: z.boolean(),
+        reaction: z.string(),
+        selected: z.boolean().optional()
+      })
+    )
+    .min(2)
+    .max(5),
+  cartonSlots: z.array(z.string()).optional(),
+  promptHint: z.string().optional()
+});
+
+/* ---------- 10. Lock & Key (Propositions as Locks, Proofs as Keys) ---------- */
+export const LockAndKeyVisualSchema = z.object({
+  template: z.literal("lock-and-key"),
+  mode: z
+    .enum(["single", "and-vault", "or-door", "forge", "exists-chest", "forall-gate"])
+    .default("single"),
+  lockTitle: z.string(),
+  lockExpr: z.string(),
+  keys: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        fitsLabel: z.string(),
+        inserted: z.boolean().optional(),
+        role: SemanticRoleSchema.default("proof")
+      })
+    )
+    .min(1)
+    .max(3),
+  unlocked: z.boolean(),
+  stampText: z.string().optional(),
+  witnessValue: z.string().optional(),
+  visitors: z.array(z.string()).optional(),
+  forgeOutput: z.string().optional(),
+  funCaption: z.string().optional()
+});
+
+/* ---------- 11. Adapter Socket (Playable Type-Class Synthesizer) ---------- */
+export const AdapterSocketVisualSchema = z.object({
+  template: z.literal("adapter-socket"),
+  socketName: z.string(),
+  socketSignature: z.string(),
+  callExample: z.string(),
+  adapters: z
+    .array(
+      z.object({
+        id: z.string(),
+        typeName: z.string(),
+        instanceName: z.string().optional(),
+        behavior: z.string(),
+        sampleResult: z.string(),
+        available: z.boolean().default(true),
+        selected: z.boolean().optional()
+      })
+    )
+    .min(2)
+    .max(5),
+  promptHint: z.string().optional()
+});
+
+/* ---------- 12. Domino Chain (Playable Induction & Termination) ---------- */
+export const DominoChainVisualSchema = z.object({
+  template: z.literal("domino-chain"),
+  title: z.string(),
+  baseLabel: z.string(),
+  stepRule: z.string(),
+  dominoes: z
+    .array(
+      z.object({
+        label: z.string(),
+        note: z.string().optional(),
+        fallen: z.boolean().optional(),
+        highlight: z.boolean().optional()
+      })
+    )
+    .min(3)
+    .max(6),
+  baseProved: z.boolean().default(true),
+  stepProved: z.boolean().default(true),
+  interactive: z.boolean().default(true)
+});
+
 export const VisualStateSchema = z.discriminatedUnion("template", [
   TypedBoxesVisualSchema,
   FunctionPipeVisualSchema,
@@ -232,7 +341,11 @@ export const VisualStateSchema = z.discriminatedUnion("template", [
   MentalBridgeVisualSchema,
   InductiveTreeVisualSchema,
   MonadRailwayVisualSchema,
-  UniverseTowerVisualSchema
+  UniverseTowerVisualSchema,
+  ShapeSorterVisualSchema,
+  LockAndKeyVisualSchema,
+  AdapterSocketVisualSchema,
+  DominoChainVisualSchema
 ]);
 export type VisualState = z.infer<typeof VisualStateSchema>;
 export type VisualTemplateId = VisualState["template"];
@@ -243,6 +356,7 @@ export const SceneStepSchema = z.object({
   durationMs: z.number().int().min(800).max(12000).default(2800),
   highlightCode: z.string().optional(),
   leanCheck: z.string().optional(),
+  funTip: z.string().optional(),
   visual: VisualStateSchema
 });
 export type SceneStep = z.infer<typeof SceneStepSchema>;
@@ -311,4 +425,67 @@ export interface BookPageMeta {
   licenseName: string;
   licenseUrl: string;
   attribution: string;
+}
+
+export interface TocHeading {
+  id: string;
+  title: string;
+  level: number;
+}
+
+export interface BookTocNode {
+  pagePath: string;
+  slug: string;
+  num: string;
+  title: string;
+  officialUrl: string;
+  contentHash: string;
+  sections: TocHeading[];
+  children: BookTocNode[];
+}
+
+export interface BookSearchEntry {
+  pagePath: string;
+  slug: string;
+  sectionId: string;
+  pageTitle: string;
+  sectionTitle: string;
+  num: string;
+  excerpt: string;
+}
+
+export interface BookManifest {
+  book: BookId;
+  title: string;
+  shortTitle: string;
+  subtitle: string;
+  officialRootUrl: string;
+  licenseName: string;
+  licenseUrl: string;
+  attribution: string;
+  syncedAt: string;
+  pageCount: number;
+  treeHash: string;
+  toc: BookTocNode[];
+  readingOrder: Array<{
+    pagePath: string;
+    slug: string;
+    num: string;
+    title: string;
+  }>;
+  searchIndex: BookSearchEntry[];
+}
+
+export interface SyncedBookPage {
+  book: BookId;
+  pagePath: string;
+  slug: string;
+  num: string;
+  title: string;
+  officialUrl: string;
+  contentHash: string;
+  syncedAt: string;
+  sections: TocHeading[];
+  runnableSnippets: Record<string, string>;
+  mainHtml: string;
 }
