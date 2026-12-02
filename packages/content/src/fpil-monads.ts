@@ -48,10 +48,11 @@ export const FPIL_MONAD_EXPLANATIONS: readonly ParagraphExplanation[] = [
           {
             id: "b2",
             caption:
-              "When Step 1 succeeds, the `>>=` coupler smoothly hands the unwrapped value to Step 2 on the happy track!",
-            durationMs: 2700,
+              "When Step 1 succeeds, `>>=` hands the unwrapped value to Step 2 — try clicking “⚡ Test Failure” below to flip the switch!",
+            durationMs: 2900,
             highlightCode: "some 42 >>= (fun x => some (x * 2))  =  some 84",
             leanCheck: "example : (some 42 >>= fun x => some (x * 2)) = some 84 := rfl",
+            funTip: "Flip the live track switch below to see `>>=` short-circuit!",
             visual: {
               template: "monad-railway",
               monadName: "Option (Monad)",
@@ -62,13 +63,15 @@ export const FPIL_MONAD_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 { label: "step 1", op: ">>= check", status: "pass" },
                 { label: "step 2", op: ">>= double", status: "active" }
               ],
-              token: { label: "84", track: "happy", atStation: 2 }
+              token: { label: "84", track: "happy", atStation: 2 },
+              interactiveDetourAt: 1,
+              detourLabel: "none"
             }
           },
           {
             id: "b3",
             caption:
-              "If ANY station returns `none` (or an error in `Except`), the coupler flips the switch onto the bypass track — skipping the rest safely without crashing!",
+              "If ANY station returns `none` (or an error in `Except`), the coupler flips the switch onto the bypass track — downstream stations snooze (`zzz skipped`) without crashing!",
             durationMs: 2800,
             highlightCode: "none >>= (fun x => some (x * 2))  =  none",
             leanCheck: "example : ((none : Option Nat) >>= fun x => some (x * 2)) = none := rfl",
@@ -82,7 +85,9 @@ export const FPIL_MONAD_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 { label: "step 1", op: "failed!", status: "short-circuit" },
                 { label: "step 2", op: "skipped", status: "idle" }
               ],
-              token: { label: "none", track: "bypass", atStation: 2 }
+              token: { label: "none", track: "bypass", atStation: 2 },
+              interactiveDetourAt: 1,
+              detourLabel: "none"
             }
           }
         ]

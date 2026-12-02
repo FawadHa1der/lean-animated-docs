@@ -1,21 +1,27 @@
 import type { BookId, ParagraphExplanation } from "@lad/core";
-import { BOOK_PAGES } from "./books.js";
+import { BOOK_CATALOG, BOOK_PAGES } from "./books.js";
 import { TPIL4_DTT_EXPLANATIONS } from "./tpil4-dependent-type-theory.js";
 import { TPIL4_PROP_EXPLANATIONS } from "./tpil4-propositions-and-proofs.js";
+import { TPIL4_ALL_CHAPTERS_EXPLANATIONS } from "./tpil4-all-chapters.js";
 import { FPIL_CH1_EXPLANATIONS } from "./fpil-getting-to-know.js";
 import { FPIL_MONAD_EXPLANATIONS } from "./fpil-monads.js";
+import { FPIL_ALL_CHAPTERS_EXPLANATIONS } from "./fpil-all-chapters.js";
 
-export { BOOK_PAGES } from "./books.js";
+export { BOOK_CATALOG, BOOK_PAGES, type BookInfo } from "./books.js";
 export { TPIL4_DTT_EXPLANATIONS } from "./tpil4-dependent-type-theory.js";
 export { TPIL4_PROP_EXPLANATIONS } from "./tpil4-propositions-and-proofs.js";
+export { TPIL4_ALL_CHAPTERS_EXPLANATIONS } from "./tpil4-all-chapters.js";
 export { FPIL_CH1_EXPLANATIONS } from "./fpil-getting-to-know.js";
 export { FPIL_MONAD_EXPLANATIONS } from "./fpil-monads.js";
+export { FPIL_ALL_CHAPTERS_EXPLANATIONS } from "./fpil-all-chapters.js";
 
 export const ALL_EXPLANATIONS: readonly ParagraphExplanation[] = [
   ...TPIL4_DTT_EXPLANATIONS,
   ...TPIL4_PROP_EXPLANATIONS,
+  ...TPIL4_ALL_CHAPTERS_EXPLANATIONS,
   ...FPIL_CH1_EXPLANATIONS,
-  ...FPIL_MONAD_EXPLANATIONS
+  ...FPIL_MONAD_EXPLANATIONS,
+  ...FPIL_ALL_CHAPTERS_EXPLANATIONS
 ];
 
 export function getExplanationsForPage(
@@ -28,6 +34,16 @@ export function getExplanationsForPage(
   );
 }
 
+export function getExplanationCountsByPage(book: BookId): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const exp of ALL_EXPLANATIONS) {
+    if (exp.anchor.book !== book) continue;
+    const key = exp.anchor.pagePath.toLowerCase();
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
 export function getExplanationById(id: string): ParagraphExplanation | undefined {
   return ALL_EXPLANATIONS.find((e) => e.id === id);
 }
@@ -36,4 +52,8 @@ export function getBookPageMeta(book: BookId, pagePath: string) {
   return BOOK_PAGES.find(
     (p) => p.book === book && p.pagePath.toLowerCase() === pagePath.toLowerCase()
   );
+}
+
+export function getBookInfo(book: BookId) {
+  return BOOK_CATALOG[book];
 }

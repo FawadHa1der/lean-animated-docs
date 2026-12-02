@@ -9,17 +9,17 @@ import { ALL_EXPLANATIONS, BOOK_PAGES } from "../index.js";
 describe("@lad/content library integrity", () => {
   it("validates every explanation against Zod schema and ensures unique IDs", () => {
     const seenIds = new Set<string>();
-    expect(ALL_EXPLANATIONS.length).toBe(12);
+    expect(ALL_EXPLANATIONS.length).toBe(35);
 
     for (const entry of ALL_EXPLANATIONS) {
       const parsed = ParagraphExplanationSchema.safeParse(entry);
-      expect(parsed.success, `Schema failed for ${entry.id}`).toBe(true);
+      expect(parsed.success, `Schema failed for ${entry.id}: ${parsed.success ? "" : parsed.error.message}`).toBe(true);
       expect(seenIds.has(entry.id)).toBe(false);
       seenIds.add(entry.id);
     }
   });
 
-  it("provides all 4 personas for every flagship paragraph (48 total animations)", () => {
+  it("provides all 4 personas for every anchored paragraph (140 total animations)", () => {
     let totalVariants = 0;
     for (const entry of ALL_EXPLANATIONS) {
       for (const persona of PERSONAS) {
@@ -28,10 +28,10 @@ describe("@lad/content library integrity", () => {
         totalVariants += 1;
       }
     }
-    expect(totalVariants).toBe(48);
+    expect(totalVariants).toBe(140);
   });
 
-  it("exercises all 8 visual primitives across the authored scenes", () => {
+  it("exercises all 12 visual primitives including the 4 interactive playful templates", () => {
     const usedTemplates = new Set<VisualTemplateId>();
     for (const entry of ALL_EXPLANATIONS) {
       for (const asset of Object.values(entry.variants)) {
@@ -50,7 +50,11 @@ describe("@lad/content library integrity", () => {
       "mental-bridge",
       "inductive-tree",
       "monad-railway",
-      "universe-tower"
+      "universe-tower",
+      "shape-sorter",
+      "lock-and-key",
+      "adapter-socket",
+      "domino-chain"
     ];
     for (const t of expected) {
       expect(usedTemplates.has(t), `Template ${t} should be covered`).toBe(true);

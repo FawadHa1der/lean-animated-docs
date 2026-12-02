@@ -20,33 +20,67 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
     variants: {
       beginner: {
         kind: "scene",
-        title: "Every Item Wears a Label",
+        title: "The Type Shape-Sorter Box!",
         takeaway:
-          "In Lean, nothing is untagged — numbers, booleans, and even actions carry a clear label telling Lean what fits where.",
+          "Every value in Lean has an exact shape (its type) — right shapes snap right in, wrong shapes bonk before your code ever runs!",
         steps: [
           {
             id: "b1",
             caption:
-              "Imagine a tidy workshop where every piece sits in a labeled bin: 42 lives in Nat, true lives in Bool.",
-            durationMs: 2600,
-            highlightCode: "42 : Nat   |   true : Bool",
-            leanCheck: "#check (42 : Nat)\n#check (true : Bool)",
+              "Try clicking the pegs below! Only pegs shaped like `Nat` (0, 1, 2, …) drop cleanly into the `Nat` hole — strings and booleans bonk right off!",
+            durationMs: 3000,
+            highlightCode: "42 : Nat   |   true : Bool   |   \"hi\" : String",
+            leanCheck: "#check (42 : Nat)\n#check (true : Bool)\n#check (\"hi\" : String)",
+            funTip: "Tap any peg chip below to test Lean's type checker yourself!",
             visual: {
-              template: "typed-boxes",
-              boxes: [
-                { id: "n", label: "42", typeBadge: "Nat", role: "value", highlight: true },
-                { id: "b", label: "true", typeBadge: "Bool", role: "value" }
+              template: "shape-sorter",
+              slotTitle: "Nat Slot",
+              slotShape: "circle",
+              slotType: "Nat",
+              slotHint: "Whole numbers 0, 1, 2, …",
+              role: "type",
+              pegs: [
+                {
+                  id: "p42",
+                  label: "42",
+                  typeName: "Nat",
+                  fits: true,
+                  reaction: "Click! 42 is a whole number — snaps right into Nat!",
+                  selected: true
+                },
+                {
+                  id: "pbool",
+                  label: "true",
+                  typeName: "Bool",
+                  fits: false,
+                  reaction: "Bonk! true is a Bool, not a Nat — Lean catches this immediately!"
+                },
+                {
+                  id: "pstr",
+                  label: "\"hello\"",
+                  typeName: "String",
+                  fits: false,
+                  reaction: "Bonk! Text is a String, not a number!"
+                },
+                {
+                  id: "phuge",
+                  label: "10 ^ 50",
+                  typeName: "Nat",
+                  fits: true,
+                  reaction: "Click! Lean's Nat never overflows — even 10^50 fits!"
+                }
               ],
-              callout: "Read `:` as “has the label / belongs to”"
+              promptHint: "Tap any peg to test if it fits the Nat slot:"
             }
           },
           {
             id: "b2",
             caption:
-              "Even an unfinished calculation like `x + 0` already has a known bin (`Nat`) before we plug in `x`.",
+              "Even an unfinished expression like `x + 0` already has the `Nat` shape before we even pick a number for `x`!",
             durationMs: 2800,
             highlightCode: "x + 0 : Nat",
             leanCheck: "example (x : Nat) : Nat := x + 0",
+            funTip: "Read `:` out loud as “has the shape / belongs to”.",
             visual: {
               template: "typed-boxes",
               boxes: [
@@ -62,23 +96,48 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   ]
                 }
               ],
-              callout: "Whole expressions inherit a guaranteed type!"
+              callout: "Whole expressions inherit a guaranteed type before running!"
             }
           },
           {
             id: "b3",
             caption:
-              "Unlike fixed 64-bit numbers, Lean's `Nat` grows arbitrarily large — it never wraps around or overflows.",
+              "Functions wear exact shape-tags too! A machine that turns a `Nat` into a `Nat` has the shape `Nat → Nat`.",
             durationMs: 2800,
-            highlightCode: "def huge : Nat := 10 ^ 50",
-            leanCheck: "def huge : Nat := 10 ^ 50",
+            highlightCode: "def double : Nat → Nat := fun n => n * 2",
+            leanCheck: "def double : Nat → Nat := fun n => n * 2\n#check double",
             visual: {
-              template: "typed-boxes",
-              boxes: [
-                { id: "n", label: "0, 1, 2, …, 10⁵⁰", typeBadge: "Nat (∞ unsigned)", role: "value", highlight: true },
-                { id: "f", label: "f", typeBadge: "Nat → Nat", role: "type" }
+              template: "shape-sorter",
+              slotTitle: "Function Slot",
+              slotShape: "hex",
+              slotType: "Nat → Nat",
+              slotHint: "Machines: Nat in, Nat out",
+              role: "type",
+              pegs: [
+                {
+                  id: "dbl",
+                  label: "fun n => n * 2",
+                  typeName: "Nat → Nat",
+                  fits: true,
+                  reaction: "Click! Takes a Nat, returns a Nat — perfect match!",
+                  selected: true
+                },
+                {
+                  id: "isZero",
+                  label: "fun n => n == 0",
+                  typeName: "Nat → Bool",
+                  fits: false,
+                  reaction: "Bonk! Outputs a Bool, not a Nat!"
+                },
+                {
+                  id: "plain5",
+                  label: "5",
+                  typeName: "Nat",
+                  fits: false,
+                  reaction: "Bonk! 5 is a plain number, not a function machine!"
+                }
               ],
-              callout: "Numbers AND functions both live inside Lean's type system."
+              promptHint: "Try dropping values into the Nat → Nat function slot:"
             }
           }
         ]

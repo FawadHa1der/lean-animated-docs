@@ -137,6 +137,12 @@ type MonadRailwayProps = {
 };
 
 export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
+  const [forceDetour, setForceDetour] = React.useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    setForceDetour(null);
+  }, [visual]);
+
   const n = visual.stations.length;
   const width = 420;
   const railTopY = 22;
@@ -148,16 +154,51 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
     n === 1 ? width / 2 : padX + (i * span) / (n - 1)
   );
 
-  const clampedIdx = Math.min(Math.max(visual.token.atStation, 0), n - 1);
+  const detourAt = Math.min(visual.interactiveDetourAt ?? Math.min(1, n - 1), n - 1);
+  const effectiveStations = visual.stations.map((st, idx) => {
+    if (forceDetour === null) return st;
+    if (forceDetour) {
+      if (idx < detourAt) return { ...st, status: "pass" as const };
+      if (idx === detourAt) return { ...st, status: "short-circuit" as const };
+      return { ...st, status: "idle" as const };
+    }
+    return { ...st, status: idx === n - 1 ? ("active" as const) : ("pass" as const) };
+  });
+
+  const onHappy =
+    forceDetour === null ? visual.token.track === "happy" : !forceDetour;
+  const clampedIdx =
+    forceDetour === null
+      ? Math.min(Math.max(visual.token.atStation, 0), n - 1)
+      : forceDetour
+        ? detourAt
+        : n - 1;
+  const tokenLabel =
+    forceDetour === null
+      ? visual.token.label
+      : forceDetour
+        ? (visual.detourLabel ?? "none / err")
+        : "ok ✓";
   const tokenX = xs[clampedIdx] ?? padX;
-  const onHappy = visual.token.track === "happy";
   const tokenY = onHappy ? railTopY : bypassY;
 
   return (
     <div className="lad-rail-wrap lad-step-anim">
       <div className="lad-rail-legend">
         <strong style={{ color: "var(--lad-ink)" }}>{visual.monadName}</strong>
-        <span className="lad-rail-pill is-happy">✓ {visual.happyLabel}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span className={`lad-rail-pill ${onHappy ? "is-happy" : "is-bypass"}`}>
+            {onHappy ? `✓ ${visual.happyLabel}` : `⇣ ${visual.bypassLabel}`}
+          </span>
+          <button
+            type="button"
+            className="lad-mini-chip"
+            onClick={() => setForceDetour((prev) => (prev === null ? onHappy : !prev))}
+            title="Flip the railway switch to test happy path vs error short-circuit!"
+          >
+            {onHappy ? "⚡ Test Failure" : "✓ Test Happy Path"}
+          </button>
+        </div>
       </div>
 
       <svg
@@ -201,7 +242,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
         />
 
         {/* Curved switch rails from each station down to bypass track */}
-        {visual.stations.map((st, idx) => {
+        {effectiveStations.map((st, idx) => {
           const x = xs[idx]!;
           const tripped = st.status === "short-circuit";
           const switchPath = `M ${x} ${stationY + 22} C ${x + 14} ${stationY + 46}, ${x + 10} ${bypassY - 18}, ${Math.min(x + 34, width - 26)} ${bypassY}`;
@@ -229,7 +270,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
         })}
 
         {/* Stations */}
-        {visual.stations.map((st, idx) => {
+        {effectiveStations.map((st, idx) => {
           const x = xs[idx]!;
           const isShort = st.status === "short-circuit";
           const isSkipped = !onHappy && idx > clampedIdx;
@@ -276,7 +317,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
                 fill="var(--lad-ink-muted)"
                 fontFamily="var(--lad-font-sans)"
               >
-                {isSkipped ? "skipped" : st.op}
+                {isSkipped ? "zzz skipped" : st.op}
               </text>
             </g>
           );
@@ -297,9 +338,9 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
             />
           )}
           <rect
-            x={-40}
+            x={-44}
             y={-13}
-            width={80}
+            width={88}
             height={26}
             rx={13}
             fill={onHappy ? "var(--lad-value)" : "var(--lad-effect)"}
@@ -313,7 +354,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
             fill="#ffffff"
             fontFamily="var(--lad-font-mono)"
           >
-            {visual.token.label}
+            {tokenLabel}
           </text>
         </g>
 

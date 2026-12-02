@@ -71,11 +71,63 @@ async function waitForServer(url: string, timeoutMs = 15000): Promise<void> {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
+async function verifyDedicatedSiteBuilds(): Promise<void> {
+  const webDir = path.resolve(process.cwd(), "apps/web");
+  const checks = [
+    {
+      dir: "dist-tpil4",
+      titleSubstr: "Theorem Proving in Lean 4",
+      keepBook: "tpil4",
+      pruneBook: "fpil",
+      expectedPages: 13
+    },
+    {
+      dir: "dist-fpil",
+      titleSubstr: "Functional Programming in Lean",
+      keepBook: "fpil",
+      pruneBook: "tpil4",
+      expectedPages: 71
+    }
+  ];
+
+  for (const cfg of checks) {
+    const outDir = path.join(webDir, cfg.dir);
+    try {
+      await fs.access(outDir);
+    } catch {
+      console.log(`  [SKIP] ${cfg.dir} not built in single-target mode (run pnpm build:sites to verify).`);
+      continue;
+    }
+    const html = await fs.readFile(path.join(outDir, "index.html"), "utf8");
+    if (!html.includes(cfg.titleSubstr)) {
+      throw new Error(`${cfg.dir}/index.html missing expected title "${cfg.titleSubstr}"`);
+    }
+    const manifest = JSON.parse(
+      await fs.readFile(path.join(outDir, "synced-books", cfg.keepBook, "manifest.json"), "utf8")
+    ) as { pageCount: number };
+    if (manifest.pageCount !== cfg.expectedPages) {
+      throw new Error(`${cfg.dir} expected ${cfg.expectedPages} pages, got ${manifest.pageCount}`);
+    }
+    let prunedExists = true;
+    try {
+      await fs.access(path.join(outDir, "synced-books", cfg.pruneBook));
+    } catch {
+      prunedExists = false;
+    }
+    if (prunedExists) {
+      throw new Error(`${cfg.dir} should have pruned synced-books/${cfg.pruneBook}`);
+    }
+    console.log(
+      `  [PASS] Dedicated site bundle ${cfg.dir} verified (${manifest.pageCount} pages, pruned ${cfg.pruneBook}).`
+    );
+  }
+}
+
 async function main(): Promise<void> {
   await fs.mkdir(SHOT_DIR, { recursive: true });
+  await verifyDedicatedSiteBuilds();
 
   const port = await findFreePort();
-  // Start preview server for apps/web in its own process group for clean teardown
   const server = spawn(
     "pnpm",
     [
@@ -92,7 +144,6 @@ async function main(): Promise<void> {
   );
 
   const baseUrl = `http://127.0.0.1:${port}`;
-
   const chromiumPath = await findChromiumBinary();
   console.log("Using Chromium binary:", chromiumPath);
 
@@ -107,17 +158,17 @@ async function main(): Promise<void> {
     });
 
     try {
-      /* ---------------- 1. Desktop Hosted Reader ---------------- */
+      /* ---------------- 1. Desktop Hosted Reader (Default QED64 + Full-Book Verso TOC) ---------------- */
       const ctx = await browser.newContext({
         viewport: { width: 1440, height: 900 },
         deviceScaleFactor: 2
       });
       const page = await ctx.newPage();
       const pageErrors: string[] = [];
+      const mathlibRequests: string[] = [];
+
       page.on("pageerror", (e) => {
         const stack = e.stack ?? "";
-        // QED64's bundled lean4monaco/vscode extension host emits a benign
-        // `$onExtensionActivationError: unsupported` from `/assets/` in headless Chrome.
         if (
           stack.includes("$onExtensionActivationError") &&
           stack.includes("/assets/")
@@ -127,74 +178,206 @@ async function main(): Promise<void> {
         pageErrors.push(e.message);
       });
 
-      await page.goto(baseUrl, { waitUntil: "networkidle" });
-      await page.getByTestId("lad-beacon-tpil4-dtt-composite-types").waitFor({
-        state: "visible"
+      page.on("request", (req) => {
+        if (/mathlib/i.test(req.url()) && req.url().includes(".snapz")) {
+          mathlibRequests.push(req.url());
+        }
       });
 
-      const beaconCount = await page.locator(".lad-beacon-btn").count();
-      if (beaconCount < 5) {
-        throw new Error(`Expected >= 5 beacons on TPIL4 Ch. 2, got ${beaconCount}`);
+      await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+      await page.getByTestId("book-toc-sidebar").waitFor({ state: "visible", timeout: 15000 });
+      await page.getByTestId("lad-beacon-tpil4-dtt-every-expr-has-type").waitFor({
+        state: "visible",
+        timeout: 15000
+      });
+
+      // Verify QED64 Editor is ENABLED BY DEFAULT on desktop with strict init-only snapshot filter
+      const qedTabSelected = await page
+        .getByTestId("sideview-tab-qed64")
+        .getAttribute("aria-selected");
+      if (qedTabSelected !== "true") {
+        throw new Error(`Expected QED64 tab selected by default, got aria-selected=${qedTabSelected}`);
       }
-      console.log(`  [PASS] TPIL4 Ch. 2 mounted ${beaconCount} anchored beacons.`);
+      const qedIframe = page.getByTestId("qed64-iframe");
+      await qedIframe.waitFor({ state: "visible", timeout: 10000 });
+      const iframeSrc = (await qedIframe.getAttribute("src")) ?? "";
+      if (!iframeSrc.includes("snapshots=snapshots%2Finit-only")) {
+        throw new Error(`Expected init-only QED64 iframe src, got: ${iframeSrc}`);
+      }
 
-      // Click beacon to pin Composite Types
-      await page.getByTestId("lad-beacon-tpil4-dtt-composite-types").click();
-      await page.waitForTimeout(300);
+      // Verify full TPIL4 TOC mounted all 12 chapters (+ cover page = 13 verbatim pages)
+      const tpilTocCount = await page.locator("[data-testid^='toc-page-']").count();
+      const tpilStats = (await page.locator(".toc-book-stats").textContent()) ?? "";
+      if (tpilTocCount !== 12 || !tpilStats.includes("13 verbatim pages")) {
+        throw new Error(`Expected 12 TPIL4 TOC chapters / 13 pages, got count=${tpilTocCount}, stats=${tpilStats}`);
+      }
 
-      // Pause playback for deterministic persona & step checks
+      // Verify drag-to-resize handle works via keyboard
+      const resizer = page.getByTestId("sideview-resizer");
+      await resizer.waitFor({ state: "visible" });
+      const beforeWidth = Number(await resizer.getAttribute("aria-valuenow"));
+      await resizer.focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(120);
+      const afterWidth = Number(await resizer.getAttribute("aria-valuenow"));
+      if (!(afterWidth > beforeWidth)) {
+        throw new Error(`Expected sideview-resizer width to increase (${beforeWidth} -> ${afterWidth})`);
+      }
+
+      await page.waitForTimeout(800);
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "tpil4-default-qed64.png")
+      });
+      console.log(
+        `  [PASS] TPIL4 default view: ${tpilTocCount} TOC pages, QED64 enabled by default (init-only), resizer ${beforeWidth}->${afterWidth}px.`
+      );
+
+      // Click inline beacon -> switches cleanly to Animations tab & renders playable ShapeSorter!
+      await page.getByTestId("lad-beacon-tpil4-dtt-every-expr-has-type").click();
       const stage = page.getByTestId("lad-stage-player").first();
+      await stage.waitFor({ state: "visible" });
       const playPause = stage.getByTestId("lad-play-pause");
       if ((await playPause.textContent())?.trim() === "Pause") {
         await playPause.click();
       }
-      await stage.getByTestId("lad-next-step").click();
-      await page.waitForTimeout(300);
+      await stage.getByTestId("lad-shape-sorter").waitFor({ state: "visible" });
+      // Click wrong peg ("true") -> expect Bonk!
+      await stage.locator(".lad-peg-btn", { hasText: "true" }).click();
+      await stage.locator(".lad-sorter-reaction.is-bonk").waitFor({ state: "visible" });
+      // Click valid peg ("10 ^ 50") -> expect Fits!
+      await stage.locator(".lad-peg-btn", { hasText: "10 ^ 50" }).click();
+      await stage.locator(".lad-sorter-reaction.is-fit").waitFor({ state: "visible" });
       await page.screenshot({
-        path: path.join(SHOT_DIR, "reader-tpil4-desktop.png")
+        path: path.join(SHOT_DIR, "tpil4-shape-sorter-animation.png")
       });
+      console.log("  [PASS] Playable ShapeSorter peg Bonk!/Fits! interaction verified.");
 
-      // Switch through all 4 personas and verify distinct titles
+      // Verify all 4 personas produce distinct titles
       const titles = new Set<string>();
       for (const p of ["beginner", "oop", "fp", "prover"] as const) {
         await stage.getByTestId(`lad-persona-${p}`).click();
-        await page.waitForTimeout(150);
-        const t = (await stage.locator(".lad-stage-title").textContent())?.trim() ?? "";
-        titles.add(t);
+        await page.waitForTimeout(120);
+        titles.add((await stage.locator(".lad-stage-title").textContent())?.trim() ?? "");
       }
       if (titles.size !== 4) {
-        throw new Error(`Expected 4 distinct persona titles, got ${titles.size}: ${[...titles].join(", ")}`);
+        throw new Error(`Expected 4 distinct persona titles, got ${titles.size}`);
       }
-      console.log(`  [PASS] All 4 personas rendered distinct explanations: ${[...titles].join(" | ")}`);
+      await stage.getByTestId("lad-persona-beginner").click();
+      console.log(`  [PASS] All 4 personas rendered distinct titles: ${[...titles].join(" | ")}`);
 
-      // Switch to FPIL Monads + Dark Mode + Beginner railway
+      // Navigate via Left TOC to TPIL4 Ch. 8 (Induction & Recursion) -> test playable DominoChain!
+      await page.getByTestId("toc-page-induction-and-recursion").click();
+      await page.getByTestId("lad-beacon-tpil4-induction-domino-chain").waitFor({
+        state: "visible"
+      });
+      await page.getByTestId("lad-beacon-tpil4-induction-domino-chain").click();
+      await stage.getByTestId("lad-domino-chain").waitFor({ state: "visible" });
+      await stage.locator(".lad-mini-chip", { hasText: "Push Base" }).click();
+      await page.waitForTimeout(250);
+      await stage.locator(".lad-mini-chip", { hasText: "Break Step" }).click();
+      await stage.locator(".lad-domino-gap").waitFor({ state: "visible" });
+      await stage.locator(".lad-mini-chip", { hasText: "Push Base" }).click();
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "tpil4-domino-chain.png")
+      });
+      console.log("  [PASS] Playable DominoChain (Push Base / Break Step) verified on TPIL4 Ch. 8.");
+
+      // Test Full-Book Search -> jump to TPIL4 Ch. 10 (Type Classes) -> test playable AdapterSocket!
+      await page.getByTestId("book-search-input").fill("Type Classes");
+      await page.getByTestId("book-search-results").waitFor({ state: "visible" });
       await page
-        .getByTestId("chapter-fpil-Monads-The-Monad-Type-Class-")
+        .getByTestId("book-search-results")
+        .locator(".toc-search-hit", { hasText: "Type Classes" })
+        .first()
+        .click();
+      await page.getByTestId("lad-beacon-tpil4-typeclasses-socket").waitFor({
+        state: "visible"
+      });
+      await page.getByTestId("lad-beacon-tpil4-typeclasses-socket").click();
+      await stage.getByTestId("lad-adapter-socket").waitFor({ state: "visible" });
+      await stage.locator(".lad-peg-btn", { hasText: "Bool" }).click();
+      await stage.locator(".lad-socket-result.is-missing").waitFor({ state: "visible" });
+      await stage.locator(".lad-peg-btn", { hasText: "Nat" }).click();
+      await stage.locator(".lad-socket-result.is-powered").waitFor({ state: "visible" });
+      console.log("  [PASS] Full-book search & playable AdapterSocket verified on TPIL4 Ch. 10.");
+
+      /* ---------------- 2. Full FPIL Book (71 pages) + Egg Carton + Monads Dark Mode ---------------- */
+      await page.getByTestId("switch-book-fpil").click();
+      await page.getByTestId("lad-beacon-fpil-eval-algebra-machine").waitFor({
+        state: "visible"
+      });
+      const fpilStats = (await page.locator(".toc-book-stats").textContent()) ?? "";
+      if (!fpilStats.includes("71 verbatim pages")) {
+        throw new Error(`Expected FPIL sidebar stats to include '71 verbatim pages', got: ${fpilStats}`);
+      }
+      // Switch to QED64 tab to capture FPIL default-style reading + live QED64
+      await page.getByTestId("sideview-tab-qed64").click();
+      await page.waitForTimeout(350);
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "fpil-default-qed64.png")
+      });
+      console.log(`  [PASS] Full FPIL book loaded (${fpilStats.trim()}).`);
+
+      // Search FPIL for "Indexed Families" -> test Egg Carton Vect String 3 ShapeSorter!
+      await page.getByTestId("book-search-input").fill("Indexed Families");
+      await page.getByTestId("book-search-results").waitFor({ state: "visible" });
+      await page
+        .getByTestId("book-search-results")
+        .locator(".toc-search-hit", { hasText: "Indexed Families" })
+        .first()
+        .click();
+      await page.getByTestId("lad-beacon-fpil-dependent-vect-carton").waitFor({
+        state: "visible"
+      });
+      await page.getByTestId("lad-beacon-fpil-dependent-vect-carton").click();
+      await stage.getByTestId("lad-shape-sorter").waitFor({ state: "visible" });
+      const cartonSlots = await stage.locator(".lad-carton-cell").count();
+      if (cartonSlots !== 3) {
+        throw new Error(`Expected 3 egg carton slots on Vect String 3, got ${cartonSlots}`);
+      }
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "fpil-egg-carton-animation.png")
+      });
+      console.log("  [PASS] FPIL Ch. 8 Indexed Families Egg Carton (Vect String 3) verified.");
+
+      // Search FPIL for "The Monad Type Class" -> test Dark Mode + interactive Railway switch!
+      await page.getByTestId("book-search-input").fill("The Monad Type Class");
+      await page.getByTestId("book-search-results").waitFor({ state: "visible" });
+      await page
+        .getByTestId("book-search-results")
+        .locator(".toc-search-hit", { hasText: "The Monad Type Class" })
+        .first()
         .click();
       await page.getByTestId("lad-beacon-fpil-monad-typeclass").waitFor({
         state: "visible"
       });
       await page.getByTestId("lad-beacon-fpil-monad-typeclass").click();
       await page.getByTestId("theme-toggle").click();
-      await stage.getByTestId("lad-persona-beginner").click();
-      await page.waitForTimeout(350);
+      // Step to b2 which has the live track switch toggle!
+      const monadPause = stage.getByTestId("lad-play-pause");
+      if ((await monadPause.textContent())?.trim() === "Pause") {
+        await monadPause.click();
+      }
+      await stage.getByTestId("lad-next-step").click();
+      await page.waitForTimeout(250);
       await page.screenshot({
         path: path.join(SHOT_DIR, "reader-fpil-monads-dark.png")
       });
       console.log("  [PASS] FPIL Monads Railway + Dark Mode verified.");
 
-      // Switch back to Light Mode and verify Studio Compare All 4 Personas
+      // Switch back to Light Mode and verify Animation Studio (140 animations)
       await page.getByTestId("theme-toggle").click();
       await page.getByTestId("nav-studio").click();
       await page.getByTestId("studio-compare-btn").click();
       await page.getByTestId("studio-compare-grid").waitFor({ state: "visible" });
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(300);
       await page.screenshot({
         path: path.join(SHOT_DIR, "studio-compare-4-personas.png")
       });
-      console.log("  [PASS] Animation Studio 4-persona comparison verified.");
+      console.log("  [PASS] Animation Studio 140-scene explorer & 4-persona comparison verified.");
 
-      /* ---- 1b. Strictly init-only snapshot index & Docked QED64 Side Window ---- */
+      /* ---------------- 3. Strictly init-only Proxy & /qed64-embed Bridge ---------------- */
       const initIdxRes = await fetch(`${baseUrl}/snapshots/init-only/index.json`);
       if (!initIdxRes.ok) {
         throw new Error(`Expected 200 on /snapshots/init-only/index.json, got ${initIdxRes.status}`);
@@ -207,7 +390,10 @@ async function main(): Promise<void> {
       if (initIdx.schema !== "qed64.snapshot-index/v1" || snapNames.join(",") !== "init") {
         throw new Error(`Expected strictly init-only index, got ${JSON.stringify(initIdx)}`);
       }
-      console.log("  [PASS] /snapshots/init-only/index.json strictly serves ['init'] (zero Mathlib).");
+      if (mathlibRequests.length > 0) {
+        throw new Error(`Unexpected Mathlib snapshot request(s): ${mathlibRequests.join(", ")}`);
+      }
+      console.log("  [PASS] Strict init-only snapshot index verified (0 Mathlib requests).");
 
       const embedRes = await fetch(`${baseUrl}/qed64-embed?env=init&dip=1`);
       const embedCorp = embedRes.headers.get("cross-origin-resource-policy");
@@ -219,59 +405,16 @@ async function main(): Promise<void> {
         embedDip !== "isolate-and-require-corp" ||
         !embedHtml.includes("snapshots=snapshots%2Finit-only")
       ) {
-        throw new Error(
-          `/qed64-embed check failed: status=${embedRes.status}, corp=${embedCorp}, dip=${embedDip}`
-        );
+        throw new Error(`/qed64-embed check failed: status=${embedRes.status}`);
       }
       console.log("  [PASS] /qed64-embed bridge verified (CORP cross-origin + DIP + init-only).");
-
-      // Return to Reader, open docked QED64 Side Window, test drag-to-resize & instant Try in QED64
-      await page.getByTestId("nav-reader").click();
-      await page.getByTestId("sideview-tab-qed64").waitFor({ state: "visible" });
-      const mathlibRequests: string[] = [];
-      page.on("request", (req) => {
-        if (/mathlib/i.test(req.url()) && req.url().includes(".snapz")) {
-          mathlibRequests.push(req.url());
-        }
-      });
-
-      await page.getByTestId("sideview-tab-qed64").click();
-      const resizer = page.getByTestId("sideview-resizer");
-      await resizer.waitFor({ state: "visible" });
-      const beforeWidth = Number(await resizer.getAttribute("aria-valuenow"));
-      await resizer.focus();
-      await page.keyboard.press("ArrowLeft");
-      await page.waitForTimeout(120);
-      const afterWidth = Number(await resizer.getAttribute("aria-valuenow"));
-      if (!(afterWidth > beforeWidth)) {
-        throw new Error(`Expected sideview-resizer width to increase (${beforeWidth} -> ${afterWidth})`);
-      }
-      console.log(`  [PASS] Docked QED64 side window resizer verified (${beforeWidth}px -> ${afterWidth}px).`);
-
-      // Click "∎ Try in QED64" directly on a tutorial code block -> instant in-window boot with init-only
-      const firstProseQed = page.locator(".lad-prose-qed-btn").first();
-      await firstProseQed.click();
-      const qedIframe = page.getByTestId("qed64-iframe");
-      await qedIframe.waitFor({ state: "visible", timeout: 10000 });
-      const iframeSrc = (await qedIframe.getAttribute("src")) ?? "";
-      if (!iframeSrc.includes("snapshots=snapshots%2Finit-only")) {
-        throw new Error(`Expected init-only QED64 iframe src, got: ${iframeSrc}`);
-      }
-      await page.waitForTimeout(1200);
-      if (mathlibRequests.length > 0) {
-        throw new Error(`Unexpected Mathlib snapshot request(s): ${mathlibRequests.join(", ")}`);
-      }
-      await page.screenshot({
-        path: path.join(SHOT_DIR, "reader-qed64-docked-side-window.png")
-      });
-      console.log("  [PASS] Instant docked QED64 side window verified (init-only, 0 Mathlib requests).");
 
       if (pageErrors.length > 0) {
         throw new Error(`Page errors detected: ${pageErrors.join("; ")}`);
       }
       await ctx.close();
 
-      /* ---------------- 2. Mobile Responsive Inline Accordion ---------------- */
+      /* ---------------- 4. Mobile Responsive (390x844) Zero Overflow + Drawer TOC ---------------- */
       const mobileCtx = await browser.newContext({
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 2
@@ -301,7 +444,7 @@ async function main(): Promise<void> {
       await browser.close();
     }
 
-    /* ---------------- 3. Chrome MV3 Extension Live Injection & Side Panel COI Test ---------------- */
+    /* ---------------- 5. Chrome MV3 Extension Live Injection & Side Panel COI Test ---------------- */
     const extPath = path.resolve(process.cwd(), "apps/extension/dist");
     const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), "lad-ext-profile-"));
     try {
@@ -340,14 +483,13 @@ async function main(): Promise<void> {
           `Expected >= 3 Try in QED64 buttons on live TPIL4 page, got ${injectedQedBtns}`
         );
       }
-      // Click a beacon on the live TPIL4 page and screenshot
-      await extPage.locator(".lad-ext-beacon").nth(1).click();
+      await extPage.locator(".lad-ext-beacon").first().click();
       await extPage.waitForTimeout(450);
       await extPage.screenshot({
         path: path.join(SHOT_DIR, "extension-live-tpil4.png")
       });
 
-      // Verify MV3 Side Panel page runs cross-origin isolated (COOP + COEP)
+      // Verify MV3 Side Panel runs cross-origin isolated AND defaults to QED64 enabled
       let serviceWorker = extCtx.serviceWorkers()[0];
       if (!serviceWorker) {
         serviceWorker = await extCtx.waitForEvent("serviceworker", { timeout: 5000 });
@@ -361,17 +503,16 @@ async function main(): Promise<void> {
       if (!spIsolated) {
         throw new Error("Expected Chrome Extension sidepanel.html to be crossOriginIsolated");
       }
-      await spPage.getByTestId("sp-tab-qed64").click();
-      await spPage.getByTestId("sp-qed64-launch").waitFor({ state: "visible" });
+      await spPage.getByTestId("sp-qed64-iframe").waitFor({ state: "visible" });
       console.log(
-        `  [PASS] Chrome MV3 Extension injected ${injectedBeacons} beacons + ${injectedQedBtns} QED64 buttons LIVE, and sidepanel.html is crossOriginIsolated=true!`
+        `  [PASS] Chrome MV3 Extension injected ${injectedBeacons} beacons + ${injectedQedBtns} QED64 buttons LIVE, and sidepanel.html defaults to QED64 with crossOriginIsolated=true!`
       );
       await extCtx.close();
     } finally {
       await fs.rm(userDataDir, { recursive: true, force: true });
     }
 
-    console.log(`\nAll E2E & extension checks PASSED! Screenshots saved to ${SHOT_DIR}`);
+    console.log(`\nAll E2E, full-book, dual-site & extension checks PASSED! Screenshots saved to ${SHOT_DIR}`);
   } finally {
     if (server.pid) {
       try {

@@ -235,8 +235,21 @@ type FunctionPipeProps = {
 };
 
 export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
-  const inConsumed = visual.input.stage === "consumed";
-  const hasActiveStage = visual.stages.some((s) => s.active);
+  const [pickedInputIdx, setPickedInputIdx] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    setPickedInputIdx(null);
+  }, [visual]);
+
+  const interactiveInputs = visual.interactiveInputs ?? [];
+  const picked =
+    pickedInputIdx !== null ? interactiveInputs[pickedInputIdx] ?? null : null;
+
+  const displayInput = picked ? picked.label : visual.input.label;
+  const displayOutput = picked ? picked.result : visual.output.label;
+  const outputVisible = picked ? true : visual.output.visible;
+  const inConsumed = picked ? true : visual.input.stage === "consumed";
+  const hasActiveStage = picked ? true : visual.stages.some((s) => s.active);
 
   return (
     <div className="lad-pipe-wrap lad-step-anim">
@@ -253,7 +266,7 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
               inConsumed ? "is-consumed" : "is-ready"
             }`}
           >
-            <div className="lad-pipe-token-val">{visual.input.label}</div>
+            <div className="lad-pipe-token-val">{displayInput}</div>
             <div className="lad-pipe-token-type">{visual.input.type}</div>
             {inConsumed && <div className="lad-pipe-micro">fed in ✓</div>}
           </div>
@@ -290,7 +303,7 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
               <div
                 key={`st-${idx}`}
                 className={`lad-pipe-stage lad-role-${st.role} ${
-                  st.active ? "is-active" : ""
+                  st.active || picked ? "is-active" : ""
                 }`}
               >
                 <div className="lad-pipe-stage-label">{st.label}</div>
@@ -302,25 +315,42 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
           </div>
         </div>
 
-        <AnimatedFlowArrow active={visual.output.visible} />
+        <AnimatedFlowArrow active={outputVisible} />
 
         <div className="lad-pipe-col">
           <div className="lad-pipe-col-label">OUTPUT</div>
           <div
             className={`lad-pipe-token lad-role-${visual.output.role} ${
-              visual.output.visible ? "is-emitted" : "is-hidden"
+              outputVisible ? "is-emitted" : "is-hidden"
             }`}
           >
             <div className="lad-pipe-token-val">
-              {visual.output.visible ? visual.output.label : "?"}
+              {outputVisible ? displayOutput : "?"}
             </div>
             <div className="lad-pipe-token-type">{visual.output.type}</div>
-            {!visual.output.visible && (
-              <div className="lad-pipe-micro">waiting…</div>
-            )}
+            {!outputVisible && <div className="lad-pipe-micro">waiting…</div>}
           </div>
         </div>
       </div>
+
+      {interactiveInputs.length > 0 && (
+        <div className="lad-visitor-bar">
+          <span className="lad-visitor-label">Feed the machine:</span>
+          <div className="lad-visitor-pills">
+            {interactiveInputs.map((item, idx) => (
+              <button
+                key={item.label}
+                type="button"
+                className={`lad-mini-chip ${pickedInputIdx === idx ? "is-active" : ""}`}
+                onClick={() => setPickedInputIdx(idx)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {picked?.note && <span className="lad-visitor-verdict">{picked.note}</span>}
+        </div>
+      )}
 
       {visual.nestedMachineNote && (
         <div className="lad-callout">

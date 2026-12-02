@@ -19,11 +19,11 @@ const styleTag = document.createElement("style");
 styleTag.textContent = PLAYER_STYLES;
 document.head.appendChild(styleTag);
 
-type PanelTab = "animations" | "qed64";
+type PanelTab = "qed64" | "animations";
 type EnvMode = "init" | "mathlib";
 
 const SidePanelApp: React.FC = () => {
-  const [tab, setTab] = useState<PanelTab>("animations");
+  const [tab, setTab] = useState<PanelTab>("qed64");
   const [persona, setPersona] = useState<PersonaId>(DEFAULT_PREFS.persona);
   const [triggerMode, setTriggerMode] = useState<TriggerMode>(
     DEFAULT_PREFS.triggerMode
@@ -36,8 +36,8 @@ const SidePanelApp: React.FC = () => {
   );
   const [pinnedId, setPinnedId] = useState<string | null>(null);
 
-  // QED64 docked side-panel state
-  const [qedLaunched, setQedLaunched] = useState<boolean>(false);
+  // QED64 docked side-panel state (enabled by default, strictly Lean Core init-only)
+  const [qedLaunched, setQedLaunched] = useState<boolean>(true);
   const [envMode, setEnvMode] = useState<EnvMode>("init");
   const [frameKey, setFrameKey] = useState<number>(0);
   const [snippet, setSnippet] = useState<Qed64SnippetPayload>({

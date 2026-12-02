@@ -12,6 +12,12 @@ import {
   MonadRailwayView,
   UniverseTowerView
 } from "./AdvancedTemplates.js";
+import {
+  AdapterSocketView,
+  DominoChainView,
+  LockAndKeyView,
+  ShapeSorterView
+} from "./PlayfulTemplates.js";
 
 export const VisualRenderer: React.FC<{ visual: VisualState }> = ({ visual }) => {
   switch (visual.template) {
@@ -31,5 +37,13 @@ export const VisualRenderer: React.FC<{ visual: VisualState }> = ({ visual }) =>
       return <MonadRailwayView visual={visual} />;
     case "universe-tower":
       return <UniverseTowerView visual={visual} />;
+    case "shape-sorter":
+      return <ShapeSorterView visual={visual} />;
+    case "lock-and-key":
+      return <LockAndKeyView visual={visual} />;
+    case "adapter-socket":
+      return <AdapterSocketView visual={visual} />;
+    case "domino-chain":
+      return <DominoChainView visual={visual} />;
   }
 };

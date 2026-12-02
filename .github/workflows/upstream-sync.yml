@@ -1,0 +1,203 @@
+name: Upstream Book Sync & Drift Pipeline
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Weekly on Monday at 09:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run sync & checks without opening a PR/Issue"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-book-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-verify:
+    name: Crawl TPIL4 & FPIL, Check Anchors & Lean 4, Auto-PR on Change
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Crawl latest verbatim TPIL4 & FPIL Verso books
+        run: pnpm sync:books
+
+      - name: Detect upstream verbatim book diff
+        id: diff
+        run: |
+          if git diff --quiet apps/web/public/synced-books && [ -z "$(git ls-files --others --exclude-standard apps/web/public/synced-books)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No upstream changes detected in TPIL4 or FPIL."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Upstream verbatim changes detected!"
+            git status --short apps/web/public/synced-books
+          fi
+
+      - name: Build packages & verify all anchors (with Drift Report)
+        id: anchors
+        continue-on-error: true
+        run: |
+          pnpm --filter @lad/core --filter @lad/content --filter @lad/player build
+          pnpm check:anchors --local --markdown drift-report.md --json drift-report.json
+
+      - name: Cache elan / Lean 4 toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-stable-${{ runner.os }}-v1
+
+      - name: Verify all embedded Lean 4 snippets against Lean 4 stable
+        id: lean_check
+        continue-on-error: true
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -fsSL https://elan.lean-lang.org/elan-init.sh \
+              | sh -s -- -y --default-toolchain stable --no-modify-path
+          fi
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          pnpm check:lean 2>&1 | tee lean-check.log
+
+      - name: Run unit tests & build all 3 site bundles
+        id: build_test
+        continue-on-error: true
+        run: |
+          pnpm test
+          pnpm build:sites
+
+      - name: Write Sync & Drift Summary
+        run: |
+          echo "### Upstream Sync & Verification Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Upstream book snapshots changed:** \`${{ steps.diff.outputs.changed }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Anchor check outcome:** \`${{ steps.anchors.outcome }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Lean 4 snippet check outcome:** \`${{ steps.lean_check.outcome }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Tests & 3-site build outcome:** \`${{ steps.build_test.outcome }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f drift-report.md ]; then
+            cat drift-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open or update Auto-Sync Pull Request when upstream books changed
+        if: >-
+          steps.diff.outputs.changed == 'true' &&
+          inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SYNC_BRANCH="chore/upstream-book-sync"
+          DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$SYNC_BRANCH"
+          git add apps/web/public/synced-books
+          git commit -m "chore(sync): update verbatim TPIL4 & FPIL snapshots"
+          git push --force origin "$SYNC_BRANCH"
+
+          TPIL_PAGES="$(jq -r '.pageCount' apps/web/public/synced-books/tpil4/manifest.json)"
+          TPIL_HASH="$(jq -r '.treeHash' apps/web/public/synced-books/tpil4/manifest.json)"
+          FPIL_PAGES="$(jq -r '.pageCount' apps/web/public/synced-books/fpil/manifest.json)"
+          FPIL_HASH="$(jq -r '.treeHash' apps/web/public/synced-books/fpil/manifest.json)"
+
+          PR_BODY="$(mktemp)"
+          {
+            echo "## Automated Upstream Verbatim Book Sync"
+            echo ""
+            echo "Fresh snapshots crawled from official Verso publications:"
+            echo "- **TPIL4:** ${TPIL_PAGES} pages (\`treeHash: ${TPIL_HASH}\`)"
+            echo "- **FPIL:** ${FPIL_PAGES} pages (\`treeHash: ${FPIL_HASH}\`)"
+            echo "- **Anchors:** \`${{ steps.anchors.outcome }}\` · **Lean 4 snippets:** \`${{ steps.lean_check.outcome }}\` · **Build/Test:** \`${{ steps.build_test.outcome }}\`"
+            echo ""
+            if [ -f drift-report.md ]; then
+              cat drift-report.md
+            fi
+          } > "$PR_BODY"
+
+          EXISTING_PR="$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --body-file "$PR_BODY"
+            echo "Updated existing sync PR #${EXISTING_PR}."
+          else
+            gh pr create \
+              --base "$DEFAULT_BRANCH" \
+              --head "$SYNC_BRANCH" \
+              --title "chore(sync): update verbatim TPIL4 & FPIL snapshots" \
+              --body-file "$PR_BODY"
+          fi
+
+      - name: Open or update Drift Issue if any anchor or Lean 4 snippet failed
+        if: >-
+          (steps.anchors.outcome == 'failure' || steps.lean_check.outcome == 'failure') &&
+          inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ISSUE_BODY="$(mktemp)"
+          {
+            echo "## Upstream Drift / Toolchain Breakage Detected"
+            echo ""
+            echo "- **Workflow Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "- **Anchors:** \`${{ steps.anchors.outcome }}\`"
+            echo "- **Lean 4 Snippets:** \`${{ steps.lean_check.outcome }}\`"
+            echo ""
+            if [ -f drift-report.md ]; then
+              cat drift-report.md
+            fi
+            if [ "${{ steps.lean_check.outcome }}" = "failure" ] && [ -f lean-check.log ]; then
+              echo "### Lean 4 Snippet Output (tail)"
+              echo '```text'
+              tail -n 60 lean-check.log
+              echo '```'
+            fi
+          } > "$ISSUE_BODY"
+
+          gh label create upstream-drift --color D93F0B --description "Upstream TPIL4/FPIL text or Lean 4 toolchain drift" 2>/dev/null || true
+          EXISTING_ISSUE="$(gh issue list --label upstream-drift --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING_ISSUE" ]; then
+            gh issue comment "$EXISTING_ISSUE" --body-file "$ISSUE_BODY"
+          else
+            gh issue create \
+              --title "Upstream drift detected in TPIL4/FPIL anchors or Lean 4 snippets" \
+              --label upstream-drift \
+              --body-file "$ISSUE_BODY"
+          fi
+
+      - name: Fail job if verification checks failed
+        if: >-
+          steps.anchors.outcome == 'failure' ||
+          steps.lean_check.outcome == 'failure' ||
+          steps.build_test.outcome == 'failure'
+        run: |
+          echo "::error::Upstream verification detected breakage. Check drift report / issue."
+          exit 1

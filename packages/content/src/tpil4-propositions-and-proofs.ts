@@ -471,49 +471,56 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
     variants: {
       beginner: {
         kind: "scene",
-        title: "Zipping Two Proof Tickets Into One Twin Ticket (`p ∧ q`)",
+        title: "The Two-Key Vault (`p ∧ q`)",
         takeaway:
-          "To prove “P **and** Q”, you simply staple a proof of P (`h1`) and a proof of Q (`h2`) together using `And.intro h1 h2` (or `⟨h1, h2⟩`)!",
+          "Think of `p ∧ q` as a bank vault with TWO keyholes! Hand Lean both keys (`h1 : p` and `h2 : q`) via `And.intro h1 h2` (or `⟨h1, h2⟩`) to pop it open!",
         steps: [
           {
             id: "b1",
             caption:
-              "You already hold two separate proof tickets: `h1` proves `p`, and `h2` proves `q`.",
-            durationMs: 2500,
+              "To open the `p ∧ q` vault, ONE key isn't enough — you need both the `p` key (`h1`) AND the `q` key (`h2`)!",
+            durationMs: 2600,
             highlightCode: "h1 : p   and   h2 : q",
             leanCheck: "example (p q : Prop) (h1 : p) (h2 : q) : p ∧ q := And.intro h1 h2",
+            funTip: "A proposition is a lock; a proof is a key that actually turns it!",
             visual: {
-              template: "proof-board",
-              scopeLabel: "Two separate facts on desk",
-              hypotheses: [
-                { name: "h1", type: "p", fresh: true },
-                { name: "h2", type: "q", fresh: true }
+              template: "lock-and-key",
+              mode: "and-vault",
+              lockTitle: "Twin Vault",
+              lockExpr: "p ∧ q",
+              keys: [
+                { id: "k1", label: "h1 : p", fitsLabel: "Keyhole 1", inserted: true, role: "proof" },
+                { id: "k2", label: "h2 : q", fitsLabel: "Keyhole 2", inserted: false, role: "proof" }
               ],
-              goals: [{ expr: "p ∧ q", status: "open" }]
+              unlocked: false,
+              funCaption: "One key in — still locked! Both keys must turn together."
             }
           },
           {
             id: "b2",
             caption:
-              "`And.intro h1 h2` snaps both tickets into a twin holder proving `p ∧ q`!",
+              "Insert both keys with `And.intro h1 h2` (shorthand `⟨h1, h2⟩`) — CLICK! The `p ∧ q` vault unlocks!",
             durationMs: 2800,
-            highlightCode: "And.intro h1 h2 : p ∧ q",
-            leanCheck: "example (p q : Prop) (h1 : p) (h2 : q) : p ∧ q := And.intro h1 h2",
+            highlightCode: "And.intro h1 h2 : p ∧ q   -- or ⟨h1, h2⟩",
+            leanCheck: "example (p q : Prop) (h1 : p) (h2 : q) : p ∧ q := ⟨h1, h2⟩",
             visual: {
-              template: "proof-board",
-              scopeLabel: "Snapped together!",
-              hypotheses: [
-                { name: "h1", type: "p", used: true },
-                { name: "h2", type: "q", used: true }
+              template: "lock-and-key",
+              mode: "and-vault",
+              lockTitle: "Twin Vault",
+              lockExpr: "p ∧ q",
+              keys: [
+                { id: "k1", label: "h1 : p", fitsLabel: "Keyhole 1", inserted: true, role: "proof" },
+                { id: "k2", label: "h2 : q", fitsLabel: "Keyhole 2", inserted: true, role: "proof" }
               ],
-              tactic: { name: "And.intro h1 h2", note: "Also written ⟨h1, h2⟩", active: true },
-              goals: [{ expr: "p ∧ q  ✓", status: "solved" }]
+              unlocked: true,
+              stampText: "PROVED!",
+              funCaption: "Both keys snapped into `⟨h1, h2⟩` — vault unlocked!"
             }
           },
           {
             id: "b3",
             caption:
-              "Going backward works too: from `h : p ∧ q`, pull out the left ticket with `h.left` and the right ticket with `h.right`!",
+              "Going backward works too: from a bundle `h : p ∧ q`, pull out the left key with `h.left` and the right key with `h.right`!",
             durationMs: 2700,
             highlightCode: "h.left : p   |   h.right : q",
             leanCheck: "example (p q : Prop) (h : p ∧ q) : q ∧ p := ⟨h.right, h.left⟩",
@@ -523,7 +530,7 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "andBox",
                   label: "h : p ∧ q",
-                  typeBadge: "Twin Proof Holder",
+                  typeBadge: "Key Ring",
                   role: "proof",
                   highlight: true,
                   nested: [
@@ -532,7 +539,7 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   ]
                 }
               ],
-              callout: "Swapping `p ∧ q` into `q ∧ p` is just `⟨h.right, h.left⟩`!"
+              callout: "Swapping `p ∧ q` into `q ∧ p` is just flipping the key ring: `⟨h.right, h.left⟩`!"
             }
           }
         ]
