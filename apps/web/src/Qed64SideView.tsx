@@ -146,6 +146,8 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const apiRef = useRef<Qed64ApiV1 | null>(null);
   const pendingCodeRef = useRef<string>(queuedSnippet.code);
+  const pendingLabelRef = useRef<string>(queuedSnippet.label);
+  const pendingNonceRef = useRef<number>(queuedSnippet.nonce);
   const lastAppliedNonceRef = useRef<number>(-1);
 
   // Strictly Lean Core (`init`-only, 0 bytes of Mathlib) by default
@@ -169,6 +171,8 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
   const [copied, setCopied] = useState(false);
 
   pendingCodeRef.current = queuedSnippet.code;
+  pendingLabelRef.current = queuedSnippet.label;
+  pendingNonceRef.current = queuedSnippet.nonce;
 
   const isRunning = launched && support.supported;
 
@@ -299,6 +303,8 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
       ];
 
       // Push queued snippet into QED64 right away (outranks default example)
+      lastAppliedNonceRef.current = pendingNonceRef.current;
+      setActiveLabel(pendingLabelRef.current);
       void api
         .setDocument(pendingCodeRef.current, { undoable: true, focus: false })
         .catch(() => {
@@ -325,12 +331,13 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
     }
   }, [theme]);
 
-  // Push subsequent clicked snippets into an already-running QED64 instance
+  // Reflect clicked snippet label immediately & push into QED64 once frame API is ready
   useEffect(() => {
-    if (!isRunning || !apiRef.current) return;
+    if (!isRunning) return;
     if (queuedSnippet.nonce === lastAppliedNonceRef.current) return;
-    lastAppliedNonceRef.current = queuedSnippet.nonce;
     setActiveLabel(queuedSnippet.label);
+    if (!apiRef.current) return;
+    lastAppliedNonceRef.current = queuedSnippet.nonce;
     void apiRef.current
       .setDocument(queuedSnippet.code, { undoable: true, focus: true })
       .catch(() => {
