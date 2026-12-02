@@ -2208,15 +2208,642 @@ export const PLAYER_STYLES = /* css */ `
   gap: 5px;
 }
 
+/* 13. Dependent Dial */
+.lad-dial-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+}
+
+.lad-dial-param {
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lad-ink-muted);
+}
+
+.lad-dial-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lad-dial-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--lad-border-strong);
+  background: var(--lad-surface);
+  color: var(--lad-ink);
+  font-family: var(--lad-font-mono);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.lad-dial-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--lad-accent);
+}
+
+.lad-dial-pill.is-selected {
+  background: var(--lad-type-bg);
+  border-color: var(--lad-type);
+  color: var(--lad-type);
+  box-shadow: var(--lad-shadow-sm);
+}
+
+.lad-dial-sub {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+.lad-dial-stage {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.lad-dial-input-card,
+.lad-dial-output-card {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--role-bg);
+  border: 1.6px solid var(--role-bd);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lad-dial-input-card {
+  flex: 0 0 112px;
+  justify-content: center;
+}
+
+.lad-dial-output-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  animation: ladPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lad-dial-out-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lad-dial-card-label {
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  color: var(--role-fg);
+}
+
+.lad-dial-morph-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--lad-surface);
+  color: var(--role-fg);
+  border: 1px solid var(--role-bd);
+}
+
+.lad-dial-code,
+.lad-dial-type-val {
+  font-family: var(--lad-font-mono);
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--lad-ink);
+  word-break: break-word;
+}
+
+.lad-dial-meta {
+  font-family: var(--lad-font-mono);
+  font-size: 10px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-dial-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-dial-sample code {
+  font-family: var(--lad-font-mono);
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  color: var(--lad-ink);
+}
+
+.lad-dial-conduit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.lad-dial-sig {
+  font-family: var(--lad-font-mono);
+  font-size: 10px;
+  color: var(--lad-ink-muted);
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  padding: 2px 6px;
+  border-radius: 6px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lad-dial-arrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--lad-type);
+  white-space: nowrap;
+}
+
+/* 14. Rewrite Lens */
+.lad-rw-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.lad-rw-pill {
+  appearance: none;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--lad-border-strong);
+  background: var(--lad-surface);
+  color: var(--lad-ink-muted);
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.lad-rw-pill:hover {
+  border-color: var(--lad-accent);
+  color: var(--lad-ink);
+}
+
+.lad-rw-pill.is-selected {
+  background: var(--lad-type-bg);
+  border-color: var(--lad-type);
+  color: var(--lad-type);
+  box-shadow: var(--lad-shadow-sm);
+}
+
+.lad-rw-pill.is-selected.is-proved {
+  background: var(--lad-value-bg);
+  border-color: var(--lad-value);
+  color: var(--lad-value);
+}
+
+.lad-rw-pill.is-selected.is-stuck {
+  background: var(--lad-effect-bg);
+  border-color: var(--lad-effect);
+  color: var(--lad-effect);
+}
+
+.lad-rw-sep {
+  font-size: 11px;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-rw-lens {
+  border-radius: 13px;
+  padding: 12px 14px;
+  background: var(--lad-surface-2);
+  border: 1.6px solid var(--lad-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  animation: ladFadeUp 240ms ease both;
+}
+
+.lad-rw-lens.is-proved {
+  border-color: var(--lad-value);
+  background: color-mix(in srgb, var(--lad-value-bg) 52%, var(--lad-surface));
+}
+
+.lad-rw-lens.is-stuck {
+  border-color: var(--lad-effect);
+  background: color-mix(in srgb, var(--lad-effect-bg) 48%, var(--lad-surface));
+}
+
+.lad-rw-lens-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lad-rw-status-pill {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  color: var(--lad-ink-muted);
+}
+
+.lad-rw-lens.is-proved .lad-rw-status-pill {
+  color: var(--lad-value);
+}
+
+.lad-rw-lens.is-stuck .lad-rw-status-pill {
+  color: var(--lad-effect);
+}
+
+.lad-rw-step-tag {
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  color: var(--lad-ink);
+}
+
+.lad-rw-expr {
+  font-family: var(--lad-font-mono);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  color: var(--lad-ink);
+  word-break: break-word;
+}
+
+.lad-rw-ctx {
+  color: var(--lad-ink-muted);
+}
+
+.lad-rw-focus {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: 750;
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+  border: 1px solid var(--lad-prop-border);
+}
+
+.lad-rw-focus.is-proved {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+  border-color: var(--lad-value-border);
+}
+
+.lad-rw-focus.is-stuck {
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+  border-color: var(--lad-effect-border);
+}
+
+.lad-rw-note {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--lad-ink-muted);
+}
+
+.lad-rw-note code {
+  font-family: var(--lad-font-mono);
+  font-size: 0.88em;
+  font-weight: 600;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--lad-ink);
+}
+
+/* 15. Memory & Effect Lab */
+.lad-mem-toggle {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.lad-mem-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: ladFadeUp 220ms ease both;
+}
+
+.lad-mem-owners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lad-mem-owner {
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--lad-type-bg);
+  color: var(--lad-type);
+  border: 1px solid var(--lad-type-border);
+}
+
+.lad-mem-owner.is-secondary {
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+  border-color: var(--lad-prop-border);
+}
+
+.lad-mem-rc-badge {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.lad-mem-rc-badge.is-unique {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+}
+
+.lad-mem-rc-badge.is-shared {
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+}
+
+.lad-mem-block {
+  border-radius: 11px;
+  padding: 9px 11px;
+  background: var(--lad-surface-2);
+  border: 1.5px solid var(--lad-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lad-mem-block.is-inplace {
+  border-color: var(--lad-value);
+  background: color-mix(in srgb, var(--lad-value-bg) 42%, var(--lad-surface));
+}
+
+.lad-mem-block.is-cloned {
+  border-color: var(--lad-prop);
+  background: color-mix(in srgb, var(--lad-prop-bg) 38%, var(--lad-surface));
+  animation: ladPop 260ms ease both;
+}
+
+.lad-mem-addr {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-mem-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+}
+
+.lad-mem-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 5px;
+  border-radius: 8px;
+  background: var(--lad-surface);
+  border: 1.5px solid var(--lad-border-strong);
+  font-family: var(--lad-font-mono);
+  font-size: 12px;
+  color: var(--lad-ink);
+}
+
+.lad-mem-cell.is-mutated {
+  border-color: var(--lad-value);
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+  animation: ladPop 260ms ease both;
+}
+
+.lad-mem-cell.is-cloned-cell {
+  border-color: var(--lad-prop);
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+}
+
+.lad-mem-idx {
+  font-size: 9.5px;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-layout-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: ladFadeUp 220ms ease both;
+}
+
+.lad-layout-lane {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lad-layout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.lad-layout-cost {
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.lad-layout-cost.is-slow {
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+}
+
+.lad-layout-cost.is-fast {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+}
+
+.lad-list-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.lad-list-node {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--lad-surface);
+  border: 1.5px solid var(--lad-border-strong);
+  font-family: var(--lad-font-mono);
+  font-size: 11.5px;
+}
+
+.lad-list-node.is-visited {
+  border-color: var(--lad-prop);
+  background: var(--lad-prop-bg);
+}
+
+.lad-list-node.is-hit {
+  border-color: var(--lad-value);
+  background: var(--lad-value-bg);
+  font-weight: 750;
+}
+
+.lad-list-ptr {
+  font-weight: 700;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-list-ptr.is-visited {
+  color: var(--lad-prop);
+}
+
+.lad-stack-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  animation: ladFadeUp 220ms ease both;
+}
+
+.lad-stack-card {
+  border-radius: 11px;
+  padding: 10px 11px;
+  background: var(--lad-surface-2);
+  border: 1.5px solid var(--lad-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lad-stack-card.is-rollback {
+  border-color: var(--lad-effect);
+  background: color-mix(in srgb, var(--lad-effect-bg) 36%, var(--lad-surface));
+}
+
+.lad-stack-card.is-keepstate {
+  border-color: var(--lad-prop);
+  background: color-mix(in srgb, var(--lad-prop-bg) 36%, var(--lad-surface));
+}
+
+.lad-stack-name {
+  font-family: var(--lad-font-mono);
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--lad-ink);
+}
+
+.lad-stack-sub {
+  font-size: 10.5px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-stack-trace {
+  font-size: 11px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-stack-trace code {
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  background: var(--lad-surface);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.lad-stack-out {
+  padding: 7px 9px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.lad-stack-out strong {
+  font-family: var(--lad-font-mono);
+  font-size: 11.5px;
+}
+
+.lad-stack-out.is-ok {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+}
+
+.lad-stack-out.is-err {
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+}
+
+.lad-stack-out.is-warn {
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+}
+
 @media (max-width: 520px) {
-  .lad-mb-grid {
+  .lad-mb-grid,
+  .lad-stack-compare {
     grid-template-columns: 1fr;
   }
   .lad-pipe-diagram,
   .lad-lock-stage,
-  .lad-socket-board {
+  .lad-socket-board,
+  .lad-dial-stage {
     flex-direction: column;
     align-items: stretch;
+  }
+  .lad-dial-input-card {
+    flex: 1 1 auto;
   }
   .lad-flow-svg {
     transform: rotate(90deg);

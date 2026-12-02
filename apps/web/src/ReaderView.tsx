@@ -23,7 +23,7 @@ import { CompanionStage, StagePlayer } from "@lad/player";
 import { BookSidebar } from "./BookSidebar.js";
 import { Qed64SideView } from "./Qed64SideView.js";
 
-type SideViewMode = "qed64" | "animations" | "split";
+type SideViewMode = "qed64" | "animations";
 
 function readQueryParam(key: string): string | null {
   if (typeof window === "undefined") return null;
@@ -159,7 +159,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   // Default: QED64 Live Lean 4 Side Editor enabled right away on desktop!
   const [sideMode, setSideMode] = useState<SideViewMode>(() => {
     const q = readQueryParam("mode");
-    if (q === "animations" || q === "split" || q === "qed64") return q;
+    if (q === "animations" || q === "qed64") return q;
     return "qed64";
   });
   const [qed64Launched, setQed64Launched] = useState<boolean>(() => {
@@ -407,7 +407,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       label,
       nonce: prev.nonce + 1
     }));
-    setSideMode((prev) => (prev === "split" ? "split" : "qed64"));
+    setSideMode("qed64");
     setQed64Launched(true);
   }, []);
 
@@ -653,18 +653,16 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     match?.element.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const showingQed64 = sideMode === "qed64" || sideMode === "split";
+  const showingQed64 = sideMode === "qed64";
   const bookInfo = BOOK_CATALOG[book];
 
   const workspaceClass = `verso-workspace ${tocOpen ? "has-toc" : "toc-hidden"} ${
     showingQed64 ? "is-docked-workspace" : ""
-  } ${sideMode === "split" ? "is-split-mode" : ""} ${
-    isResizing ? "is-resizing" : ""
-  }`;
+  } ${isResizing ? "is-resizing" : ""}`;
 
   const workspaceStyle =
     !isMobileLayout
-      ? ({ "--side-width": `${showingQed64 ? sideWidth : 440}px` } as React.CSSProperties)
+      ? ({ "--side-width": `${showingQed64 ? sideWidth : 450}px` } as React.CSSProperties)
       : undefined;
 
   return (
@@ -690,38 +688,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       />
 
       <div className="verso-main-col">
-        <div className="verso-doc-bar">
-          <div className="verso-breadcrumb">
-            <span className="verso-crumb-book">{bookInfo.shortTitle}</span>
-            <span aria-hidden="true">›</span>
-            <span className="verso-crumb-page">
-              {currentEntry?.num ? `${currentEntry.num} ` : ""}
-              {payload?.title ?? currentEntry?.title ?? "Loading…"}
-            </span>
-          </div>
-          <div className="verso-doc-bar-right">
-            {pageExplanations.length > 0 && (
-              <button
-                type="button"
-                className="verso-anim-jump"
-                onClick={() => setSideMode("animations")}
-                title="Jump to this page's interactive animations"
-              >
-                ✦ {pageExplanations.length} interactive animation
-                {pageExplanations.length === 1 ? "" : "s"}
-              </button>
-            )}
-            <a
-              className="verso-official-link"
-              href={payload?.officialUrl ?? bookInfo.officialRootUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Official page ↗
-            </a>
-          </div>
-        </div>
-
         <article className="reader-prose-card">
           {loadError && <p style={{ color: "crimson" }}>{loadError}</p>}
           {!payload && !loadError && (
@@ -871,23 +837,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 <span className="sideview-count">{pageExplanations.length}</span>
               )}
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sideMode === "split"}
-              className="sideview-tab"
-              onClick={() => {
-                setSideMode("split");
-                setQed64Launched(true);
-              }}
-              title="Show QED64 Lean 4 editor and interactive animations together"
-              data-testid="sideview-tab-split"
-            >
-              ◫ Both
-            </button>
           </div>
 
-          {sideMode !== "qed64" &&
+          {sideMode === "animations" &&
             (pageExplanations.length > 0 ? (
               <CompanionStage
                 explanations={pageExplanations}
@@ -900,12 +852,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 onTriggerModeChange={onTriggerModeChange}
                 onSelectExplanation={handleSelectExplanation}
                 onTryInQed64={handleTryInQed64}
-                onTogglePin={() => {
-                  if (!activeExplanation) return;
-                  setPinnedId((prev) =>
-                    prev === activeExplanation.id ? null : activeExplanation.id
-                  );
-                }}
               />
             ) : (
               <section
@@ -949,7 +895,6 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             queuedSnippet={queuedSnippet}
             activeConceptSnippet={activeConceptSnippet}
             theme={theme}
-            compactHeight={sideMode === "split"}
           />
         </div>
       )}

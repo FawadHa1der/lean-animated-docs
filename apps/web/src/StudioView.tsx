@@ -99,10 +99,10 @@ export const StudioView: React.FC<StudioViewProps> = ({
         <div>
           <h2>Animation Explorer &amp; Authoring Studio</h2>
           <p>
-            Browse all {ALL_EXPLANATIONS.length} anchored chapters &amp; concepts
-            × 4 learner lenses ({ALL_EXPLANATIONS.length * 4} interactive
-            animations across 12 visual templates), compare lenses side-by-side,
-            or live-edit scene JSON.
+            Browse all {ALL_EXPLANATIONS.length} anchored chapters &amp; dense
+            concepts × 4 learner lenses ({ALL_EXPLANATIONS.length * 4}{" "}
+            interactive animations across 15 visual templates), compare lenses
+            side-by-side, or live-edit scene JSON.
           </p>
         </div>
 

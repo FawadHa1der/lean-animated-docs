@@ -287,16 +287,32 @@ const ExtensionDockApp: React.FC<DockAppProps> = ({
     <div className="lad-scope lad-rail-shell" data-lad-theme="light">
       <div className="lad-rail-header-strip">
         <span>λ✦ Lean Animated Docs</span>
-        <button
-          type="button"
-          className="lad-icon-btn"
-          onClick={() => {
-            setCollapsed(true);
-            savePrefs({ railCollapsed: true });
-          }}
-        >
-          Hide
-        </button>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button
+            type="button"
+            className="lad-icon-btn"
+            onClick={() => {
+              if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+                chrome.runtime
+                  .sendMessage({ type: "LAD_OPEN_SIDE_PANEL" } satisfies LadRuntimeMessage)
+                  .catch(() => {});
+              }
+            }}
+            title="Open QED64 & Animations in Chrome Side Panel"
+          >
+            Side Panel
+          </button>
+          <button
+            type="button"
+            className="lad-icon-btn"
+            onClick={() => {
+              setCollapsed(true);
+              savePrefs({ railCollapsed: true });
+            }}
+          >
+            Hide
+          </button>
+        </div>
       </div>
 
       <CompanionStage
@@ -334,13 +350,6 @@ const ExtensionDockApp: React.FC<DockAppProps> = ({
                 code,
                 label
               } satisfies LadRuntimeMessage)
-              .catch(() => {});
-          }
-        }}
-        onPopToSidePanel={() => {
-          if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
-            chrome.runtime
-              .sendMessage({ type: "LAD_OPEN_SIDE_PANEL" } satisfies LadRuntimeMessage)
               .catch(() => {});
           }
         }}

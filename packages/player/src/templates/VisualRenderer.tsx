@@ -18,6 +18,11 @@ import {
   LockAndKeyView,
   ShapeSorterView
 } from "./PlayfulTemplates.js";
+import {
+  DependentDialView,
+  MemoryLabView,
+  RewriteLensView
+} from "./DeepConceptTemplates.js";
 
 export const VisualRenderer: React.FC<{ visual: VisualState }> = ({ visual }) => {
   switch (visual.template) {
@@ -45,5 +50,11 @@ export const VisualRenderer: React.FC<{ visual: VisualState }> = ({ visual }) =>
       return <AdapterSocketView visual={visual} />;
     case "domino-chain":
       return <DominoChainView visual={visual} />;
+    case "dependent-dial":
+      return <DependentDialView visual={visual} />;
+    case "rewrite-lens":
+      return <RewriteLensView visual={visual} />;
+    case "memory-lab":
+      return <MemoryLabView visual={visual} />;
   }
 };

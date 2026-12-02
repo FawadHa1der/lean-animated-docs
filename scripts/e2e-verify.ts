@@ -192,6 +192,24 @@ async function main(): Promise<void> {
       });
 
       // Verify QED64 Editor is ENABLED BY DEFAULT on desktop with strict init-only snapshot filter
+      // AND verify the "Both" tab & redundant UI clutter have been cleanly removed!
+      const splitTabCount = await page.getByTestId("sideview-tab-split").count();
+      const sideTabCount = await page.locator(".sideview-tab").count();
+      const docBarCount = await page.locator(".verso-doc-bar").count();
+      const globalLensCount = await page.getByTestId("global-persona-select").count();
+      const qedToolbarCount = await page.locator(".qed64-toolbar").count();
+      if (
+        splitTabCount !== 0 ||
+        sideTabCount !== 2 ||
+        docBarCount !== 0 ||
+        globalLensCount !== 0 ||
+        qedToolbarCount !== 0
+      ) {
+        throw new Error(
+          `Expected decluttered 2-tab UI (split=${splitTabCount}, tabs=${sideTabCount}, docBar=${docBarCount}, lens=${globalLensCount}, qedBar=${qedToolbarCount})`
+        );
+      }
+
       const qedTabSelected = await page
         .getByTestId("sideview-tab-qed64")
         .getAttribute("aria-selected");
@@ -229,13 +247,18 @@ async function main(): Promise<void> {
         path: path.join(SHOT_DIR, "tpil4-default-qed64.png")
       });
       console.log(
-        `  [PASS] TPIL4 default view: ${tpilTocCount} TOC pages, QED64 enabled by default (init-only), resizer ${beforeWidth}->${afterWidth}px.`
+        `  [PASS] Decluttered 2-tab TPIL4 view: 0 Both tab, 0 clutter bars, ${tpilTocCount} TOC chapters, QED64 default (init-only), resizer ${beforeWidth}->${afterWidth}px.`
       );
 
       // Click inline beacon -> switches cleanly to Animations tab & renders playable ShapeSorter!
       await page.getByTestId("lad-beacon-tpil4-dtt-every-expr-has-type").click();
       const stage = page.getByTestId("lad-stage-player").first();
       await stage.waitFor({ state: "visible" });
+      // Verify Hover+Pin/Follow/Calm toolbar clutter is removed
+      const oldModeToolbarCount = await page.getByTestId("lad-mode-hover-pin").count();
+      if (oldModeToolbarCount !== 0) {
+        throw new Error("Expected Hover+Pin/Follow/Calm toolbar to be removed");
+      }
       const playPause = stage.getByTestId("lad-play-pause");
       if ((await playPause.textContent())?.trim() === "Pause") {
         await playPause.click();
@@ -252,6 +275,22 @@ async function main(): Promise<void> {
       });
       console.log("  [PASS] Playable ShapeSorter peg Bonk!/Fits! interaction verified.");
 
+      // Test NEW Dense-Concept Template #13: DependentDial on TPIL4 Ch. 2 (#what-makes-dependent-type-theory-dependent)
+      await page.getByTestId("lad-jump-tpil4-dense-dependent-arrow").click();
+      await stage.getByTestId("lad-dependent-dial").waitFor({ state: "visible" });
+      if ((await playPause.textContent())?.trim() === "Pause") {
+        await playPause.click();
+      }
+      await stage.locator(".lad-dial-pill", { hasText: "false" }).click();
+      const morphedType = (await stage.locator(".lad-dial-type-val").textContent())?.trim() ?? "";
+      if (morphedType !== "String") {
+        throw new Error(`Expected DependentDial to morph to 'String' on false, got '${morphedType}'`);
+      }
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "tpil4-dependent-dial.png")
+      });
+      console.log("  [PASS] NEW DependentDial template verified (false -> String morph!).");
+
       // Verify all 4 personas produce distinct titles
       const titles = new Set<string>();
       for (const p of ["beginner", "oop", "fp", "prover"] as const) {
@@ -264,6 +303,21 @@ async function main(): Promise<void> {
       }
       await stage.getByTestId("lad-persona-beginner").click();
       console.log(`  [PASS] All 4 personas rendered distinct titles: ${[...titles].join(" | ")}`);
+
+      // Test NEW Dense-Concept Template #14: RewriteLens on TPIL4 Ch. 5 Tactics (#rewriting)
+      await page.getByTestId("toc-page-tactics").click();
+      await page.getByTestId("lad-beacon-tpil4-dense-rw-surgical").waitFor({ state: "visible" });
+      await page.getByTestId("lad-beacon-tpil4-dense-rw-surgical").click();
+      await stage.getByTestId("lad-rewrite-lens").waitFor({ state: "visible" });
+      if ((await playPause.textContent())?.trim() === "Pause") {
+        await playPause.click();
+      }
+      await stage.locator(".lad-rw-pill", { hasText: "rw [h₁]" }).click();
+      await stage.locator(".lad-rw-lens.is-proved").waitFor({ state: "visible" });
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "tpil4-rewrite-lens.png")
+      });
+      console.log("  [PASS] NEW RewriteLens template verified on TPIL4 Ch. 5 Tactics (`rw [h₂, h₁]`).");
 
       // Navigate via Left TOC to TPIL4 Ch. 8 (Induction & Recursion) -> test playable DominoChain!
       await page.getByTestId("toc-page-induction-and-recursion").click();
@@ -302,7 +356,7 @@ async function main(): Promise<void> {
       await stage.locator(".lad-socket-result.is-powered").waitFor({ state: "visible" });
       console.log("  [PASS] Full-book search & playable AdapterSocket verified on TPIL4 Ch. 10.");
 
-      /* ---------------- 2. Full FPIL Book (71 pages) + Egg Carton + Monads Dark Mode ---------------- */
+      /* ---------------- 2. Full FPIL Book (71 pages) + NEW MemoryLabs + Monads Dark Mode ---------------- */
       await page.getByTestId("switch-book-fpil").click();
       await page.getByTestId("lad-beacon-fpil-eval-algebra-machine").waitFor({
         state: "visible"
@@ -319,27 +373,52 @@ async function main(): Promise<void> {
       });
       console.log(`  [PASS] Full FPIL book loaded (${fpilStats.trim()}).`);
 
-      // Search FPIL for "Indexed Families" -> test Egg Carton Vect String 3 ShapeSorter!
-      await page.getByTestId("book-search-input").fill("Indexed Families");
+      // Test NEW Template #15a: MemoryLab (stack-order) on FPIL Ch. 7.3 Ordering Monad Transformers!
+      await page.getByTestId("book-search-input").fill("Ordering Monad Transformers");
       await page.getByTestId("book-search-results").waitFor({ state: "visible" });
       await page
         .getByTestId("book-search-results")
-        .locator(".toc-search-hit", { hasText: "Indexed Families" })
+        .locator(".toc-search-hit", { hasText: "Ordering Monad Transformers" })
         .first()
         .click();
-      await page.getByTestId("lad-beacon-fpil-dependent-vect-carton").waitFor({
-        state: "visible"
-      });
-      await page.getByTestId("lad-beacon-fpil-dependent-vect-carton").click();
-      await stage.getByTestId("lad-shape-sorter").waitFor({ state: "visible" });
-      const cartonSlots = await stage.locator(".lad-carton-cell").count();
-      if (cartonSlots !== 3) {
-        throw new Error(`Expected 3 egg carton slots on Vect String 3, got ${cartonSlots}`);
+      await page.getByTestId("lad-beacon-fpil-dense-transformer-order").waitFor({ state: "visible" });
+      await page.getByTestId("lad-beacon-fpil-dense-transformer-order").click();
+      await stage.getByTestId("lad-memory-lab").waitFor({ state: "visible" });
+      if ((await playPause.textContent())?.trim() === "Pause") {
+        await playPause.click();
       }
+      await stage.locator(".lad-mini-chip", { hasText: "Run Cleanly" }).click();
+      await stage.locator(".lad-stack-card.is-clean").first().waitFor({ state: "visible" });
+      await stage.locator(".lad-mini-chip", { hasText: "Trigger Error" }).click();
+      await stage.locator(".lad-stack-card.is-rollback").waitFor({ state: "visible" });
+      await stage.locator(".lad-stack-card.is-keepstate").waitFor({ state: "visible" });
       await page.screenshot({
-        path: path.join(SHOT_DIR, "fpil-egg-carton-animation.png")
+        path: path.join(SHOT_DIR, "fpil-transformer-order-lab.png")
       });
-      console.log("  [PASS] FPIL Ch. 8 Indexed Families Egg Carton (Vect String 3) verified.");
+      console.log("  [PASS] NEW MemoryLab (stack-order rollback vs keep-state) verified on FPIL Ch. 7.3.");
+
+      // Test NEW Template #15b: MemoryLab (refcount) on FPIL Ch. 10.6 Insertion Sort & Array Mutation!
+      await page.getByTestId("book-search-input").fill("Insertion Sort and Array Mutation");
+      await page.getByTestId("book-search-results").waitFor({ state: "visible" });
+      await page
+        .getByTestId("book-search-results")
+        .locator(".toc-search-hit", { hasText: "Insertion Sort" })
+        .first()
+        .click();
+      await page.getByTestId("lad-beacon-fpil-dense-rc-inplace").waitFor({ state: "visible" });
+      await page.getByTestId("lad-beacon-fpil-dense-rc-inplace").click();
+      await stage.getByTestId("lad-memory-lab").waitFor({ state: "visible" });
+      if ((await playPause.textContent())?.trim() === "Pause") {
+        await playPause.click();
+      }
+      await stage.locator(".lad-mini-chip", { hasText: "RC = 2" }).click();
+      await stage.locator(".lad-mem-block.is-cloned").waitFor({ state: "visible" });
+      await stage.locator(".lad-mini-chip", { hasText: "RC = 1" }).click();
+      await stage.locator(".lad-mem-block.is-inplace").waitFor({ state: "visible" });
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "fpil-refcount-memory-lab.png")
+      });
+      console.log("  [PASS] NEW MemoryLab (RC = 1 in-place vs RC = 2 clone) verified on FPIL Ch. 10.6.");
 
       // Search FPIL for "The Monad Type Class" -> test Dark Mode + interactive Railway switch!
       await page.getByTestId("book-search-input").fill("The Monad Type Class");
@@ -354,7 +433,6 @@ async function main(): Promise<void> {
       });
       await page.getByTestId("lad-beacon-fpil-monad-typeclass").click();
       await page.getByTestId("theme-toggle").click();
-      // Step to b2 which has the live track switch toggle!
       const monadPause = stage.getByTestId("lad-play-pause");
       if ((await monadPause.textContent())?.trim() === "Pause") {
         await monadPause.click();
@@ -366,7 +444,7 @@ async function main(): Promise<void> {
       });
       console.log("  [PASS] FPIL Monads Railway + Dark Mode verified.");
 
-      // Switch back to Light Mode and verify Animation Studio (140 animations)
+      // Switch back to Light Mode and verify Animation Studio (260 animations!)
       await page.getByTestId("theme-toggle").click();
       await page.getByTestId("nav-studio").click();
       await page.getByTestId("studio-compare-btn").click();
@@ -375,7 +453,7 @@ async function main(): Promise<void> {
       await page.screenshot({
         path: path.join(SHOT_DIR, "studio-compare-4-personas.png")
       });
-      console.log("  [PASS] Animation Studio 140-scene explorer & 4-persona comparison verified.");
+      console.log("  [PASS] Animation Studio 260-animation explorer & 4-persona comparison verified.");
 
       /* ---------------- 3. Strictly init-only Proxy & /qed64-embed Bridge ---------------- */
       const initIdxRes = await fetch(`${baseUrl}/snapshots/init-only/index.json`);

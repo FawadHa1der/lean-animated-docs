@@ -7,19 +7,7 @@ import {
   type PersonaId
 } from "@lad/core";
 import { VisualRenderer } from "./templates/VisualRenderer.js";
-
-function renderInlineRichText(text: string): React.ReactNode {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return <code key={idx}>{part.slice(1, -1)}</code>;
-    }
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={idx}>{part.slice(2, -2)}</strong>;
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
+import { renderInlineRichText } from "./richText.js";
 
 export interface StagePlayerProps {
   explanation: ParagraphExplanation;
@@ -215,20 +203,6 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
       >
         {asset.kind === "scene" && currentStep && (
           <React.Fragment key={`${explanation.id}-${personaUsed}-${currentStep.id}`}>
-            {steps.length > 1 && (
-              <div className="lad-step-ribbon">
-                <span className="lad-step-ribbon-badge">
-                  Step {clampedStepIndex + 1} of {steps.length}
-                </span>
-                <span className="lad-step-ribbon-hint">
-                  {isAtEnd
-                    ? "Done — click Replay or any dot"
-                    : isPlaying
-                      ? "Playing step by step"
-                      : "Paused — use ← → or dots"}
-                </span>
-              </div>
-            )}
             <VisualRenderer visual={currentStep.visual} />
             {(currentStep.highlightCode || currentStep.leanCheck) && (
               <div className="lad-code-bar">

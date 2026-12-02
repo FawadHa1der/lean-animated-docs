@@ -9,7 +9,7 @@ import { ALL_EXPLANATIONS, BOOK_PAGES } from "../index.js";
 describe("@lad/content library integrity", () => {
   it("validates every explanation against Zod schema and ensures unique IDs", () => {
     const seenIds = new Set<string>();
-    expect(ALL_EXPLANATIONS.length).toBe(35);
+    expect(ALL_EXPLANATIONS.length).toBe(65);
 
     for (const entry of ALL_EXPLANATIONS) {
       const parsed = ParagraphExplanationSchema.safeParse(entry);
@@ -19,7 +19,7 @@ describe("@lad/content library integrity", () => {
     }
   });
 
-  it("provides all 4 personas for every anchored paragraph (140 total animations)", () => {
+  it("provides all 4 personas for every anchored paragraph (260 total animations)", () => {
     let totalVariants = 0;
     for (const entry of ALL_EXPLANATIONS) {
       for (const persona of PERSONAS) {
@@ -28,10 +28,10 @@ describe("@lad/content library integrity", () => {
         totalVariants += 1;
       }
     }
-    expect(totalVariants).toBe(140);
+    expect(totalVariants).toBe(260);
   });
 
-  it("exercises all 12 visual primitives including the 4 interactive playful templates", () => {
+  it("exercises all 15 visual primitives including the 7 interactive playful & deep-concept templates", () => {
     const usedTemplates = new Set<VisualTemplateId>();
     for (const entry of ALL_EXPLANATIONS) {
       for (const asset of Object.values(entry.variants)) {
@@ -54,7 +54,10 @@ describe("@lad/content library integrity", () => {
       "shape-sorter",
       "lock-and-key",
       "adapter-socket",
-      "domino-chain"
+      "domino-chain",
+      "dependent-dial",
+      "rewrite-lens",
+      "memory-lab"
     ];
     for (const t of expected) {
       expect(usedTemplates.has(t), `Template ${t} should be covered`).toBe(true);
