@@ -1,11 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Lean Animated Docs",
-  "version": "0.1.0",
-  "description": "Interactive multi-persona animated explanations for Theorem Proving in Lean 4 and Functional Programming in Lean.",
+  "version": "0.2.0",
+  "description": "Interactive multi-persona animated explanations and docked QED64 Lean 4 side window for TPIL4 and FPIL.",
   "permissions": ["storage", "sidePanel"],
+  "cross_origin_opener_policy": {
+    "value": "same-origin"
+  },
+  "cross_origin_embedder_policy": {
+    "value": "require-corp"
+  },
   "host_permissions": [
     "https://leanprover.github.io/theorem_proving_in_lean4/*",
+    "https://lean-lang.org/theorem_proving_in_lean4/*",
     "https://lean-lang.org/functional_programming_in_lean/*",
     "https://leanprover.github.io/functional_programming_in_lean/*"
   ],
@@ -24,6 +31,7 @@
     {
       "matches": [
         "https://leanprover.github.io/theorem_proving_in_lean4/*",
+        "https://lean-lang.org/theorem_proving_in_lean4/*",
         "https://lean-lang.org/functional_programming_in_lean/*",
         "https://leanprover.github.io/functional_programming_in_lean/*"
       ],

@@ -1,8 +1,26 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+
+async function findFreePort(): Promise<number> {
+  return await new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const addr = srv.address();
+      if (!addr || typeof addr === "string") {
+        srv.close(() => reject(new Error("Could not allocate ephemeral port")));
+        return;
+      }
+      const { port } = addr;
+      srv.close(() => resolve(port));
+    });
+  });
+}
 
 async function findChromiumBinary(): Promise<string> {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -56,14 +74,24 @@ async function waitForServer(url: string, timeoutMs = 15000): Promise<void> {
 async function main(): Promise<void> {
   await fs.mkdir(SHOT_DIR, { recursive: true });
 
+  const port = await findFreePort();
   // Start preview server for apps/web in its own process group for clean teardown
   const server = spawn(
     "pnpm",
-    ["--filter", "@lad/web", "preview", "--port", "4173", "--host", "127.0.0.1"],
+    [
+      "--filter",
+      "@lad/web",
+      "preview",
+      "--port",
+      String(port),
+      "--strictPort",
+      "--host",
+      "127.0.0.1"
+    ],
     { stdio: "ignore", detached: true }
   );
 
-  const baseUrl = "http://127.0.0.1:4173";
+  const baseUrl = `http://127.0.0.1:${port}`;
 
   const chromiumPath = await findChromiumBinary();
   console.log("Using Chromium binary:", chromiumPath);
@@ -86,7 +114,18 @@ async function main(): Promise<void> {
       });
       const page = await ctx.newPage();
       const pageErrors: string[] = [];
-      page.on("pageerror", (e) => pageErrors.push(e.message));
+      page.on("pageerror", (e) => {
+        const stack = e.stack ?? "";
+        // QED64's bundled lean4monaco/vscode extension host emits a benign
+        // `$onExtensionActivationError: unsupported` from `/assets/` in headless Chrome.
+        if (
+          stack.includes("$onExtensionActivationError") &&
+          stack.includes("/assets/")
+        ) {
+          return;
+        }
+        pageErrors.push(e.message);
+      });
 
       await page.goto(baseUrl, { waitUntil: "networkidle" });
       await page.getByTestId("lad-beacon-tpil4-dtt-composite-types").waitFor({
@@ -155,6 +194,78 @@ async function main(): Promise<void> {
       });
       console.log("  [PASS] Animation Studio 4-persona comparison verified.");
 
+      /* ---- 1b. Strictly init-only snapshot index & Docked QED64 Side Window ---- */
+      const initIdxRes = await fetch(`${baseUrl}/snapshots/init-only/index.json`);
+      if (!initIdxRes.ok) {
+        throw new Error(`Expected 200 on /snapshots/init-only/index.json, got ${initIdxRes.status}`);
+      }
+      const initIdx = (await initIdxRes.json()) as {
+        schema?: string;
+        snapshots?: Array<{ name?: string }>;
+      };
+      const snapNames = (initIdx.snapshots ?? []).map((s) => s.name);
+      if (initIdx.schema !== "qed64.snapshot-index/v1" || snapNames.join(",") !== "init") {
+        throw new Error(`Expected strictly init-only index, got ${JSON.stringify(initIdx)}`);
+      }
+      console.log("  [PASS] /snapshots/init-only/index.json strictly serves ['init'] (zero Mathlib).");
+
+      const embedRes = await fetch(`${baseUrl}/qed64-embed?env=init&dip=1`);
+      const embedCorp = embedRes.headers.get("cross-origin-resource-policy");
+      const embedDip = embedRes.headers.get("document-isolation-policy");
+      const embedHtml = await embedRes.text();
+      if (
+        !embedRes.ok ||
+        embedCorp !== "cross-origin" ||
+        embedDip !== "isolate-and-require-corp" ||
+        !embedHtml.includes("snapshots=snapshots%2Finit-only")
+      ) {
+        throw new Error(
+          `/qed64-embed check failed: status=${embedRes.status}, corp=${embedCorp}, dip=${embedDip}`
+        );
+      }
+      console.log("  [PASS] /qed64-embed bridge verified (CORP cross-origin + DIP + init-only).");
+
+      // Return to Reader, open docked QED64 Side Window, test drag-to-resize & instant Try in QED64
+      await page.getByTestId("nav-reader").click();
+      await page.getByTestId("sideview-tab-qed64").waitFor({ state: "visible" });
+      const mathlibRequests: string[] = [];
+      page.on("request", (req) => {
+        if (/mathlib/i.test(req.url()) && req.url().includes(".snapz")) {
+          mathlibRequests.push(req.url());
+        }
+      });
+
+      await page.getByTestId("sideview-tab-qed64").click();
+      const resizer = page.getByTestId("sideview-resizer");
+      await resizer.waitFor({ state: "visible" });
+      const beforeWidth = Number(await resizer.getAttribute("aria-valuenow"));
+      await resizer.focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(120);
+      const afterWidth = Number(await resizer.getAttribute("aria-valuenow"));
+      if (!(afterWidth > beforeWidth)) {
+        throw new Error(`Expected sideview-resizer width to increase (${beforeWidth} -> ${afterWidth})`);
+      }
+      console.log(`  [PASS] Docked QED64 side window resizer verified (${beforeWidth}px -> ${afterWidth}px).`);
+
+      // Click "∎ Try in QED64" directly on a tutorial code block -> instant in-window boot with init-only
+      const firstProseQed = page.locator(".lad-prose-qed-btn").first();
+      await firstProseQed.click();
+      const qedIframe = page.getByTestId("qed64-iframe");
+      await qedIframe.waitFor({ state: "visible", timeout: 10000 });
+      const iframeSrc = (await qedIframe.getAttribute("src")) ?? "";
+      if (!iframeSrc.includes("snapshots=snapshots%2Finit-only")) {
+        throw new Error(`Expected init-only QED64 iframe src, got: ${iframeSrc}`);
+      }
+      await page.waitForTimeout(1200);
+      if (mathlibRequests.length > 0) {
+        throw new Error(`Unexpected Mathlib snapshot request(s): ${mathlibRequests.join(", ")}`);
+      }
+      await page.screenshot({
+        path: path.join(SHOT_DIR, "reader-qed64-docked-side-window.png")
+      });
+      console.log("  [PASS] Instant docked QED64 side window verified (init-only, 0 Mathlib requests).");
+
       if (pageErrors.length > 0) {
         throw new Error(`Page errors detected: ${pageErrors.join("; ")}`);
       }
@@ -190,7 +301,7 @@ async function main(): Promise<void> {
       await browser.close();
     }
 
-    /* ---------------- 3. Chrome MV3 Extension Live Injection Test ---------------- */
+    /* ---------------- 3. Chrome MV3 Extension Live Injection & Side Panel COI Test ---------------- */
     const extPath = path.resolve(process.cwd(), "apps/extension/dist");
     const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), "lad-ext-profile-"));
     try {
@@ -223,14 +334,37 @@ async function main(): Promise<void> {
           `Expected >= 5 extension beacons on live TPIL4 page, got ${injectedBeacons}`
         );
       }
+      const injectedQedBtns = await extPage.locator(".lad-ext-qed-btn").count();
+      if (injectedQedBtns < 3) {
+        throw new Error(
+          `Expected >= 3 Try in QED64 buttons on live TPIL4 page, got ${injectedQedBtns}`
+        );
+      }
       // Click a beacon on the live TPIL4 page and screenshot
       await extPage.locator(".lad-ext-beacon").nth(1).click();
       await extPage.waitForTimeout(450);
       await extPage.screenshot({
         path: path.join(SHOT_DIR, "extension-live-tpil4.png")
       });
+
+      // Verify MV3 Side Panel page runs cross-origin isolated (COOP + COEP)
+      let serviceWorker = extCtx.serviceWorkers()[0];
+      if (!serviceWorker) {
+        serviceWorker = await extCtx.waitForEvent("serviceworker", { timeout: 5000 });
+      }
+      const extId = new URL(serviceWorker.url()).host;
+      const spPage = await extCtx.newPage();
+      await spPage.goto(`chrome-extension://${extId}/sidepanel.html`, {
+        waitUntil: "domcontentloaded"
+      });
+      const spIsolated = await spPage.evaluate(() => window.crossOriginIsolated);
+      if (!spIsolated) {
+        throw new Error("Expected Chrome Extension sidepanel.html to be crossOriginIsolated");
+      }
+      await spPage.getByTestId("sp-tab-qed64").click();
+      await spPage.getByTestId("sp-qed64-launch").waitFor({ state: "visible" });
       console.log(
-        `  [PASS] Chrome MV3 Extension injected ${injectedBeacons} beacons + Shadow DOM rail LIVE on leanprover.github.io!`
+        `  [PASS] Chrome MV3 Extension injected ${injectedBeacons} beacons + ${injectedQedBtns} QED64 buttons LIVE, and sidepanel.html is crossOriginIsolated=true!`
       );
       await extCtx.close();
     } finally {

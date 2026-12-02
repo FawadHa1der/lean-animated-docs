@@ -76,6 +76,9 @@ export async function proxyToQed64(
   outHeaders.set("Cross-Origin-Opener-Policy", "same-origin");
   outHeaders.set("Cross-Origin-Embedder-Policy", "require-corp");
   outHeaders.set("Cross-Origin-Resource-Policy", "same-origin");
+  if (incoming.searchParams.get("dip") === "1") {
+    outHeaders.set("Document-Isolation-Policy", "isolate-and-require-corp");
+  }
 
   return new Response(upstreamRes.body, {
     status: upstreamRes.status,
