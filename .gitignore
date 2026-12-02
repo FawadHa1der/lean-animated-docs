@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-tpil4/
+dist-fpil/
 .vite/
 .turbo/
 *.log
@@ -7,3 +9,5 @@ dist/
 test-results/
 playwright-report/
 artifacts-out/
+drift-report.md
+drift-report.json

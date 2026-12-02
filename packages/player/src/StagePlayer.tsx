@@ -295,8 +295,13 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
             {renderInlineRichText(currentStep.caption)}
           </p>
         )}
+        {asset.kind === "scene" && currentStep?.funTip && (
+          <p className="lad-fun-tip">
+            ✦ {renderInlineRichText(currentStep.funTip)}
+          </p>
+        )}
         <p className="lad-takeaway">
-          <strong>Key idea:</strong> {renderInlineRichText(asset.takeaway)}
+          <strong>Aha! Rule of thumb:</strong> {renderInlineRichText(asset.takeaway)}
         </p>
       </div>
 

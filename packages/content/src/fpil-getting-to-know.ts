@@ -289,17 +289,24 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
           {
             id: "b3",
             caption:
-              "Now drop `8` into that mini-machine (`(maximum 5) 8`). Out pops the final answer: `8`!",
-            durationMs: 2700,
+              "Now drop ANY number into that `maxWith5` mini-machine — try clicking the input chips below to see it run live!",
+            durationMs: 2900,
             highlightCode: "(maximum 5) 8  =  8",
-            leanCheck: "def myMax3 (n k : Nat) : Nat := if n < k then k else n\nexample : (myMax3 5) 8 = 8 := rfl",
+            leanCheck: "def myMax3 (n k : Nat) : Nat := if n < k then k else n\nexample : (myMax3 5) 8 = 8 := rfl\nexample : (myMax3 5) 2 = 5 := rfl",
+            funTip: "Tap `2`, `5`, `8`, or `42` below to feed `maxWith5` live!",
             visual: {
               template: "function-pipe",
               machineName: "maxWith5",
               machineSignature: "Nat → Nat",
               input: { label: "8", type: "Nat", stage: "consumed" },
-              stages: [{ label: "if 5 < 8 then 8 else 5", sublabel: "compare!", active: true, role: "value" }],
-              output: { label: "8", type: "Nat", visible: true, role: "value" }
+              stages: [{ label: "if 5 < k then k else 5", sublabel: "compare with 5!", active: true, role: "value" }],
+              output: { label: "8", type: "Nat", visible: true, role: "value" },
+              interactiveInputs: [
+                { label: "2", result: "5", note: "5 wins over 2!" },
+                { label: "5", result: "5", note: "Tie — returns 5!" },
+                { label: "8", result: "8", note: "8 is bigger than 5!" },
+                { label: "42", result: "42", note: "42 zooms right through!" }
+              ]
             }
           }
         ]

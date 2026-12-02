@@ -1575,12 +1575,648 @@ export const PLAYER_STYLES = /* css */ `
   color: var(--lad-type);
 }
 
+/* ============================================================================
+ * Playful Interactive Templates (ShapeSorter, LockAndKey, AdapterSocket, Domino)
+ * ============================================================================ */
+@keyframes ladBonk {
+  0% { transform: translateX(0); }
+  20% { transform: translateX(-7px) rotate(-1.5deg); }
+  45% { transform: translateX(7px) rotate(1.5deg); }
+  70% { transform: translateX(-4px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes ladFitPop {
+  0% { transform: scale(0.96); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.lad-fun-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lad-fun-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lad-fun-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lad-accent);
+}
+
+.lad-fun-prompt {
+  font-size: 11px;
+  color: var(--lad-ink-subtle);
+  font-weight: 550;
+}
+
+.lad-fun-tip {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--lad-prop-bg);
+  border: 1px solid var(--lad-prop-border);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lad-ink);
+}
+
+.lad-rail-pill.is-bypass {
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+  border-color: var(--lad-effect-border);
+}
+
+/* Interactive mini chips & visitor bars */
+.lad-visitor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--lad-surface-2);
+  border: 1px dashed var(--lad-border-strong);
+  font-size: 11.5px;
+}
+
+.lad-visitor-label {
+  font-weight: 650;
+  color: var(--lad-ink-muted);
+}
+
+.lad-visitor-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.lad-visitor-verdict {
+  font-weight: 650;
+  color: var(--lad-value);
+}
+
+.lad-mini-chip {
+  appearance: none;
+  border: 1px solid var(--lad-border-strong);
+  background: var(--lad-surface);
+  color: var(--lad-ink);
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.lad-mini-chip:hover {
+  border-color: var(--lad-accent);
+  color: var(--lad-accent);
+}
+
+.lad-mini-chip.is-active {
+  background: var(--lad-accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* 9. Shape Sorter */
+.lad-sorter-slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--lad-surface);
+  border: 2px solid var(--lad-type-border);
+  box-shadow: var(--lad-shadow-sm);
+}
+
+.lad-sorter-slot.is-fit {
+  border-color: var(--lad-value);
+  background: color-mix(in srgb, var(--lad-value-bg) 55%, var(--lad-surface));
+  animation: ladFitPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lad-sorter-slot.is-bonk {
+  border-color: var(--lad-effect);
+  background: color-mix(in srgb, var(--lad-effect-bg) 55%, var(--lad-surface));
+  animation: ladBonk 380ms ease;
+}
+
+.lad-sorter-shape-svg {
+  width: 60px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+.lad-sorter-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lad-sorter-slot-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lad-ink);
+}
+
+.lad-sorter-slot-hint {
+  font-size: 11.5px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-sorter-reaction {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.lad-sorter-reaction.is-fit {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+}
+
+.lad-sorter-reaction.is-bonk {
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+}
+
+.lad-carton-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.lad-carton-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--lad-surface);
+  border: 1.5px solid var(--lad-type-border);
+  font-family: var(--lad-font-mono);
+  font-size: 11.5px;
+}
+
+.lad-carton-idx {
+  font-size: 10px;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-peg-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.lad-peg-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--lad-border-strong);
+  background: var(--lad-surface);
+  color: var(--lad-ink);
+  font-family: var(--lad-font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.lad-peg-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--lad-accent);
+}
+
+.lad-peg-btn.is-selected.is-fit {
+  background: var(--lad-value-bg);
+  border-color: var(--lad-value);
+  color: var(--lad-value);
+  font-weight: 700;
+}
+
+.lad-peg-btn.is-selected.is-bonk {
+  background: var(--lad-effect-bg);
+  border-color: var(--lad-effect);
+  color: var(--lad-effect);
+  font-weight: 700;
+}
+
+.lad-peg-val {
+  font-weight: 700;
+}
+
+.lad-peg-type {
+  font-size: 10.5px;
+  opacity: 0.78;
+}
+
+/* 10. Lock & Key */
+.lad-lock-stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 13px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+}
+
+.lad-lock-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1 1 46%;
+  min-width: 0;
+}
+
+.lad-key-chip {
+  appearance: none;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--lad-surface);
+  border: 1.5px solid var(--lad-proof-border);
+  color: var(--lad-ink);
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.lad-key-chip.is-inserted {
+  background: var(--lad-proof-bg);
+  border-color: var(--lad-proof);
+  transform: translateX(4px);
+}
+
+.lad-key-svg {
+  width: 24px;
+  height: 14px;
+  color: var(--lad-proof);
+  flex-shrink: 0;
+}
+
+.lad-key-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lad-key-code {
+  font-family: var(--lad-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lad-ink);
+}
+
+.lad-key-note {
+  font-size: 10.5px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-lock-arrow {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--lad-ink-subtle);
+  flex-shrink: 0;
+}
+
+.lad-lock-arrow.is-unlocked {
+  color: var(--lad-value);
+}
+
+.lad-padlock-card {
+  flex: 1 1 48%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--lad-surface);
+  border: 1.8px solid var(--lad-prop-border);
+  transition: border-color 280ms ease, background 280ms ease;
+}
+
+.lad-padlock-card.is-unlocked {
+  border-color: var(--lad-value);
+  background: color-mix(in srgb, var(--lad-value-bg) 52%, var(--lad-surface));
+  animation: ladFitPop 340ms ease;
+}
+
+.lad-padlock-svg {
+  width: 50px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.lad-padlock-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lad-padlock-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--lad-ink);
+}
+
+.lad-witness-pill {
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--lad-type);
+  background: var(--lad-type-bg);
+  padding: 2px 7px;
+  border-radius: 6px;
+  align-self: flex-start;
+}
+
+.lad-padlock-stamp {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lad-prop);
+}
+
+.lad-padlock-stamp.is-unlocked {
+  color: var(--lad-value);
+}
+
+/* 11. Adapter Socket */
+.lad-socket-board {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 13px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+}
+
+.lad-socket-wall {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--lad-surface);
+  border: 1.8px solid var(--lad-type-border);
+  flex: 0 0 auto;
+}
+
+.lad-socket-wall.is-powered {
+  border-color: var(--lad-type);
+}
+
+.lad-socket-face {
+  width: 24px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--lad-type-bg);
+  border: 1.5px solid var(--lad-type);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.lad-socket-prong {
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--lad-type);
+}
+
+.lad-socket-title {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--lad-ink);
+}
+
+.lad-socket-sig {
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-socket-cable {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.lad-socket-cable.is-powered {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+}
+
+.lad-socket-cable.is-missing {
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+}
+
+.lad-socket-result {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--lad-surface);
+  border: 1.8px solid var(--lad-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lad-socket-result.is-powered {
+  border-color: var(--lad-value);
+  background: color-mix(in srgb, var(--lad-value-bg) 45%, var(--lad-surface));
+}
+
+.lad-socket-result.is-missing {
+  border-color: var(--lad-effect);
+  background: color-mix(in srgb, var(--lad-effect-bg) 45%, var(--lad-surface));
+}
+
+.lad-socket-res-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.lad-socket-res-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--lad-ink-muted);
+}
+
+.lad-socket-out {
+  font-family: var(--lad-font-mono);
+  font-weight: 700;
+  color: var(--lad-value);
+}
+
+/* 12. Domino Chain */
+.lad-domino-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 6px;
+  padding: 18px 12px 12px;
+  border-radius: 13px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+  min-height: 118px;
+}
+
+.lad-domino-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lad-domino-check {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--lad-value);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.lad-domino-check.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lad-domino-tile {
+  width: 52px;
+  height: 62px;
+  border-radius: 8px;
+  background: var(--lad-surface);
+  border: 2px solid var(--lad-type-border);
+  box-shadow: var(--lad-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  transform-origin: bottom right;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, background 220ms ease;
+}
+
+.lad-domino-tile.is-highlight {
+  border-color: var(--lad-prop);
+  background: var(--lad-prop-bg);
+}
+
+.lad-domino-tile.is-fallen {
+  transform: rotate(34deg) translateX(4px);
+  border-color: var(--lad-value);
+  background: var(--lad-value-bg);
+}
+
+.lad-domino-num {
+  font-family: var(--lad-font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--lad-ink);
+}
+
+.lad-domino-dots {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-domino-note {
+  font-family: var(--lad-font-mono);
+  font-size: 9.5px;
+  color: var(--lad-ink-muted);
+  text-align: center;
+  max-width: 64px;
+}
+
+.lad-domino-gap {
+  align-self: center;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.lad-domino-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lad-domino-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lad-ink-muted);
+  flex: 1 1 200px;
+}
+
+.lad-domino-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
 @media (max-width: 520px) {
   .lad-mb-grid {
     grid-template-columns: 1fr;
   }
-  .lad-pipe-diagram {
+  .lad-pipe-diagram,
+  .lad-lock-stage,
+  .lad-socket-board {
     flex-direction: column;
+    align-items: stretch;
   }
   .lad-flow-svg {
     transform: rotate(90deg);
