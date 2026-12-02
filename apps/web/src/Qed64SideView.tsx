@@ -75,7 +75,6 @@ export interface Qed64SideViewProps {
   /** Current active concept's combined verified Lean snippet for quick sync. */
   activeConceptSnippet: { code: string; label: string } | null;
   theme: "light" | "dark";
-  compactHeight?: boolean;
 }
 
 const MEMORY64_PROBE = Uint8Array.of(
@@ -141,8 +140,7 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
   onUnload,
   queuedSnippet,
   activeConceptSnippet,
-  theme,
-  compactHeight = false
+  theme
 }) => {
   const support = useMemo(() => detectMemory64Support(), []);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -432,16 +430,26 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
             ∎
           </span>
           <div className="qed64-title-text">
-            <div className="qed64-title">QED64 Side Window</div>
+            <div className="qed64-title">QED64</div>
             <div className="qed64-sub" title={activeLabel}>
-              {isRunning
-                ? activeLabel
-                : "Lean 4.36 Core (WebAssembly 64-bit · No Mathlib)"}
+              {isRunning ? activeLabel : "Lean 4.36 Core"}
             </div>
           </div>
         </div>
 
         <div className="qed64-actions">
+          {isRunning && activeConceptSnippet && (
+            <button
+              type="button"
+              className="qed64-tool-btn"
+              onClick={handleLoadConcept}
+              title={`Load “${activeConceptSnippet.label}” into QED64`}
+              data-testid="qed64-sync-concept-btn"
+            >
+              ↻ Load concept
+            </button>
+          )}
+
           <div
             className="qed64-env-toggle"
             role="group"
@@ -583,29 +591,6 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
         </div>
       ) : (
         <>
-          <div className="qed64-toolbar">
-            {activeConceptSnippet ? (
-              <button
-                type="button"
-                className="qed64-tool-btn"
-                onClick={handleLoadConcept}
-                title="Load the active animated paragraph's Lean 4 code into QED64"
-                data-testid="qed64-sync-concept-btn"
-              >
-                ↻ Load “{activeConceptSnippet.label}”
-              </button>
-            ) : (
-              <span className="qed64-tool-hint">
-                Click <strong>∎ Try in QED64</strong> on any example to load it here
-              </span>
-            )}
-            <span className="qed64-tool-meta">
-              {envMode === "init"
-                ? "Lean Core (init only · 0 MB Mathlib)"
-                : "Mathlib widening enabled"}
-            </span>
-          </div>
-
           {phase === "headerRefused" && envMode === "init" && (
             <div
               className="qed64-refused-banner"
@@ -630,9 +615,7 @@ export const Qed64SideView: React.FC<Qed64SideViewProps> = ({
             </div>
           )}
 
-          <div
-            className={`qed64-frame-wrap ${compactHeight ? "is-compact" : ""}`}
-          >
+          <div className="qed64-frame-wrap">
             {bootSrc && (
               <iframe
                 key={frameKey}

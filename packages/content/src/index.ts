@@ -3,25 +3,31 @@ import { BOOK_CATALOG, BOOK_PAGES } from "./books.js";
 import { TPIL4_DTT_EXPLANATIONS } from "./tpil4-dependent-type-theory.js";
 import { TPIL4_PROP_EXPLANATIONS } from "./tpil4-propositions-and-proofs.js";
 import { TPIL4_ALL_CHAPTERS_EXPLANATIONS } from "./tpil4-all-chapters.js";
+import { TPIL4_DENSE_CONCEPTS } from "./tpil4-dense-concepts.js";
 import { FPIL_CH1_EXPLANATIONS } from "./fpil-getting-to-know.js";
 import { FPIL_MONAD_EXPLANATIONS } from "./fpil-monads.js";
 import { FPIL_ALL_CHAPTERS_EXPLANATIONS } from "./fpil-all-chapters.js";
+import { FPIL_DENSE_CONCEPTS } from "./fpil-dense-concepts.js";
 
 export { BOOK_CATALOG, BOOK_PAGES, type BookInfo } from "./books.js";
 export { TPIL4_DTT_EXPLANATIONS } from "./tpil4-dependent-type-theory.js";
 export { TPIL4_PROP_EXPLANATIONS } from "./tpil4-propositions-and-proofs.js";
 export { TPIL4_ALL_CHAPTERS_EXPLANATIONS } from "./tpil4-all-chapters.js";
+export { TPIL4_DENSE_CONCEPTS } from "./tpil4-dense-concepts.js";
 export { FPIL_CH1_EXPLANATIONS } from "./fpil-getting-to-know.js";
 export { FPIL_MONAD_EXPLANATIONS } from "./fpil-monads.js";
 export { FPIL_ALL_CHAPTERS_EXPLANATIONS } from "./fpil-all-chapters.js";
+export { FPIL_DENSE_CONCEPTS } from "./fpil-dense-concepts.js";
 
 export const ALL_EXPLANATIONS: readonly ParagraphExplanation[] = [
   ...TPIL4_DTT_EXPLANATIONS,
   ...TPIL4_PROP_EXPLANATIONS,
   ...TPIL4_ALL_CHAPTERS_EXPLANATIONS,
+  ...TPIL4_DENSE_CONCEPTS,
   ...FPIL_CH1_EXPLANATIONS,
   ...FPIL_MONAD_EXPLANATIONS,
-  ...FPIL_ALL_CHAPTERS_EXPLANATIONS
+  ...FPIL_ALL_CHAPTERS_EXPLANATIONS,
+  ...FPIL_DENSE_CONCEPTS
 ];
 
 export function getExplanationsForPage(

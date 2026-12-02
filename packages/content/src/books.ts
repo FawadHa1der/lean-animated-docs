@@ -78,21 +78,35 @@ export const BOOK_PAGES: readonly BookPageMeta[] = [
   makePage("tpil4", "The-Conversion-Tactic-Mode/", "11. The Conversion Tactic Mode", "TPIL4 · Ch. 11"),
   makePage("tpil4", "Axioms-and-Computation/", "12. Axioms and Computation", "TPIL4 · Ch. 12"),
 
-  /* ---------- FPIL: Every Chapter & Interlude ---------- */
+  /* ---------- FPIL: Every Chapter, Interlude & Dense Concept Page ---------- */
   makePage("fpil", "Getting-to-Know-Lean/Evaluating-Expressions/", "1.1. Evaluating Expressions", "FPIL · Ch. 1.1"),
   makePage("fpil", "Getting-to-Know-Lean/Types/", "1.2. Types", "FPIL · Ch. 1.2"),
   makePage("fpil", "Getting-to-Know-Lean/Functions-and-Definitions/", "1.3. Functions and Definitions", "FPIL · Ch. 1.3"),
   makePage("fpil", "Getting-to-Know-Lean/Structures/", "1.4. Structures", "FPIL · Ch. 1.4"),
   makePage("fpil", "Getting-to-Know-Lean/Datatypes-and-Patterns/", "1.5. Datatypes and Patterns", "FPIL · Ch. 1.5"),
   makePage("fpil", "Getting-to-Know-Lean/Polymorphism/", "1.6. Polymorphism", "FPIL · Ch. 1.6"),
+  makePage("fpil", "Getting-to-Know-Lean/Additional-Conveniences/", "1.8. Additional Conveniences", "FPIL · Ch. 1.8"),
   makePage("fpil", "Hello___-World___/Step-By-Step/", "2.2. Step By Step", "FPIL · Ch. 2.2"),
+  makePage("fpil", "Hello___-World___/Additional-Conveniences/", "2.5. Additional Conveniences", "FPIL · Ch. 2.5"),
   makePage("fpil", "Interlude___-Propositions___-Proofs___-and-Indexing/", "3. Interlude: Propositions, Proofs, and Indexing", "FPIL · Interlude 1"),
   makePage("fpil", "Overloading-and-Type-Classes/Positive-Numbers/", "4.1. Positive Numbers", "FPIL · Ch. 4.1"),
+  makePage("fpil", "Overloading-and-Type-Classes/Type-Classes-and-Polymorphism/", "4.2. Type Classes and Polymorphism", "FPIL · Ch. 4.2"),
+  makePage("fpil", "Overloading-and-Type-Classes/Arrays-and-Indexing/", "4.4. Arrays and Indexing", "FPIL · Ch. 4.4"),
+  makePage("fpil", "Overloading-and-Type-Classes/Coercions/", "4.6. Coercions", "FPIL · Ch. 4.6"),
+  makePage("fpil", "Monads/One-API___-Many-Applications/", "5.1. One API, Many Applications", "FPIL · Ch. 5.1"),
   makePage("fpil", "Monads/The-Monad-Type-Class/", "5.2. The Monad Type Class", "FPIL · Ch. 5.2"),
   makePage("fpil", "Monads/do--Notation-for-Monads/", "5.3. do-Notation for Monads", "FPIL · Ch. 5.3"),
+  makePage("fpil", "Functors___-Applicative-Functors___-and-Monads/Structures-and-Inheritance/", "6.1. Structures and Inheritance", "FPIL · Ch. 6.1"),
   makePage("fpil", "Functors___-Applicative-Functors___-and-Monads/Applicative-Functors/", "6.2. Applicative Functors", "FPIL · Ch. 6.2"),
+  makePage("fpil", "Functors___-Applicative-Functors___-and-Monads/Alternatives/", "6.4. Alternatives", "FPIL · Ch. 6.4"),
   makePage("fpil", "Monad-Transformers/A-Monad-Construction-Kit/", "7.2. A Monad Construction Kit", "FPIL · Ch. 7.2"),
+  makePage("fpil", "Monad-Transformers/Ordering-Monad-Transformers/", "7.3. Ordering Monad Transformers", "FPIL · Ch. 7.3"),
   makePage("fpil", "Programming-with-Dependent-Types/Indexed-Families/", "8.1. Indexed Families", "FPIL · Ch. 8.1"),
+  makePage("fpil", "Programming-with-Dependent-Types/The-Universe-Design-Pattern/", "8.2. The Universe Design Pattern", "FPIL · Ch. 8.2"),
+  makePage("fpil", "Programming-with-Dependent-Types/Pitfalls-of-Programming-with-Dependent-Types/", "8.5. Pitfalls of Programming with Dependent Types", "FPIL · Ch. 8.5"),
   makePage("fpil", "Interlude___-Tactics___-Induction___-and-Proofs/", "9. Interlude: Tactics, Induction, and Proofs", "FPIL · Interlude 2"),
-  makePage("fpil", "Programming___-Proving___-and-Performance/Tail-Recursion/", "10.1. Tail Recursion", "FPIL · Ch. 10.1")
+  makePage("fpil", "Programming___-Proving___-and-Performance/Tail-Recursion/", "10.1. Tail Recursion", "FPIL · Ch. 10.1"),
+  makePage("fpil", "Programming___-Proving___-and-Performance/Proving-Equivalence/", "10.2. Proving Equivalence", "FPIL · Ch. 10.2"),
+  makePage("fpil", "Programming___-Proving___-and-Performance/Arrays-and-Termination/", "10.3. Arrays and Termination", "FPIL · Ch. 10.3"),
+  makePage("fpil", "Programming___-Proving___-and-Performance/Insertion-Sort-and-Array-Mutation/", "10.6. Insertion Sort and Array Mutation", "FPIL · Ch. 10.6")
 ] as const;

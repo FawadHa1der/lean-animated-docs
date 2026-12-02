@@ -333,6 +333,72 @@ export const DominoChainVisualSchema = z.object({
   interactive: z.boolean().default(true)
 });
 
+/* ---------- 13. Dependent Dial (Playable Value-to-Type Morph) ---------- */
+export const DependentDialVisualSchema = z.object({
+  template: z.literal("dependent-dial"),
+  title: z.string(),
+  signature: z.string(),
+  inputParam: z.string(),
+  promptHint: z.string().optional(),
+  cases: z
+    .array(
+      z.object({
+        id: z.string(),
+        inputValue: z.string(),
+        inputBadge: z.string().optional(),
+        resultingType: z.string(),
+        sampleOutput: z.string(),
+        note: z.string(),
+        role: SemanticRoleSchema.default("type"),
+        selected: z.boolean().optional()
+      })
+    )
+    .min(2)
+    .max(5)
+});
+
+/* ---------- 14. Rewrite Lens (Playable rw / simp / calc / Equality Stepper) ---------- */
+export const RewriteLensVisualSchema = z.object({
+  template: z.literal("rewrite-lens"),
+  title: z.string(),
+  goalBadge: z.string().optional(),
+  promptHint: z.string().optional(),
+  steps: z
+    .array(
+      z.object({
+        id: z.string(),
+        actionLabel: z.string(),
+        ruleNote: z.string(),
+        beforeExpr: z.string(),
+        focusExpr: z.string(),
+        afterExpr: z.string().default(""),
+        status: z.enum(["start", "rewriting", "stuck", "proved"]).default("rewriting"),
+        selected: z.boolean().optional()
+      })
+    )
+    .min(2)
+    .max(5)
+});
+
+/* ---------- 15. Memory & Effect Lab (RC In-Place, Array vs List, Transformer Order) ---------- */
+export const MemoryLabVisualSchema = z.object({
+  template: z.literal("memory-lab"),
+  mode: z.enum(["refcount", "layout", "stack-order"]),
+  title: z.string(),
+  promptHint: z.string().optional(),
+  cells: z.array(z.string()).optional(),
+  mutateIndex: z.number().int().min(0).optional(),
+  mutateValue: z.string().optional(),
+  defaultShared: z.boolean().optional(),
+  targetIndex: z.number().int().min(0).optional(),
+  initialState: z.string().optional(),
+  updatedState: z.string().optional(),
+  successValue: z.string().optional(),
+  errorLabel: z.string().optional(),
+  defaultError: z.boolean().optional(),
+  callout: z.string().optional()
+});
+
 export const VisualStateSchema = z.discriminatedUnion("template", [
   TypedBoxesVisualSchema,
   FunctionPipeVisualSchema,
@@ -345,7 +411,10 @@ export const VisualStateSchema = z.discriminatedUnion("template", [
   ShapeSorterVisualSchema,
   LockAndKeyVisualSchema,
   AdapterSocketVisualSchema,
-  DominoChainVisualSchema
+  DominoChainVisualSchema,
+  DependentDialVisualSchema,
+  RewriteLensVisualSchema,
+  MemoryLabVisualSchema
 ]);
 export type VisualState = z.infer<typeof VisualStateSchema>;
 export type VisualTemplateId = VisualState["template"];

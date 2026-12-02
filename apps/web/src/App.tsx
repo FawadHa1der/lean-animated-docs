@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  PERSONAS,
   type BookId,
   type PersonaId,
   type TriggerMode
@@ -49,11 +48,7 @@ export const App: React.FC = () => {
     return "beginner";
   });
 
-  const [triggerMode, setTriggerMode] = useState<TriggerMode>(() => {
-    const m = localStorage.getItem("lad-trigger-mode");
-    if (m === "hover-pin" || m === "scroll-spy" || m === "click-only") return m;
-    return "hover-pin";
-  });
+  const [triggerMode, setTriggerMode] = useState<TriggerMode>("click-only");
 
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const saved = localStorage.getItem("lad-theme");
@@ -156,12 +151,7 @@ export const App: React.FC = () => {
               <span className="brand-mark" aria-hidden="true">
                 LEAN
               </span>
-              <div className="brand-copy">
-                <h1 className="brand-title">{bookInfo.title}</h1>
-                <div className="brand-sub">
-                  Verbatim Verso Edition · Live QED64 + Interactive Animations
-                </div>
-              </div>
+              <h1 className="brand-title">{bookInfo.title}</h1>
             </button>
           </div>
 
@@ -234,23 +224,6 @@ export const App: React.FC = () => {
           </div>
 
           <div className="topbar-right">
-            <label className="lens-picker">
-              <span className="lens-label">Lens:</span>
-              <select
-                value={persona}
-                onChange={(e) => setPersona(e.target.value as PersonaId)}
-                aria-label="Global learner persona"
-                className="btn"
-                data-testid="global-persona-select"
-              >
-                {PERSONAS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
             <button
               type="button"
               className="btn"

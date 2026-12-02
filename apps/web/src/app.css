@@ -686,78 +686,6 @@ a {
   padding: 14px 20px 56px;
 }
 
-.verso-doc-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 12px;
-}
-
-.verso-breadcrumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-muted);
-  min-width: 0;
-}
-
-.verso-crumb-book {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 11px;
-  color: var(--accent);
-}
-
-.verso-crumb-page {
-  font-weight: 600;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.verso-doc-bar-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.verso-anim-jump {
-  appearance: none;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-bg);
-  color: var(--accent);
-  font-family: var(--font-sans);
-  font-size: 11.5px;
-  font-weight: 650;
-  padding: 3px 9px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 130ms ease;
-}
-
-.verso-anim-jump:hover {
-  background: var(--accent);
-  color: #ffffff;
-}
-
-.verso-official-link {
-  font-size: 12px;
-  font-weight: 550;
-  text-decoration: none;
-}
-
-.verso-official-link:hover {
-  text-decoration: underline;
-}
-
 .sideview-resizer {
   position: sticky;
   top: 58px;
@@ -805,8 +733,10 @@ a {
 
 .reader-stage-col {
   position: sticky;
-  top: 58px;
-  padding: 12px 14px 12px 4px;
+  top: 54px;
+  max-height: calc(100vh - 54px);
+  overflow-y: auto;
+  padding: 12px 14px 16px 4px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -814,13 +744,8 @@ a {
 }
 
 .verso-workspace.is-docked-workspace .reader-stage-col {
-  height: calc(100vh - 58px);
-}
-
-.verso-workspace.is-split-mode .reader-stage-col {
-  height: auto;
-  max-height: calc(100vh - 58px);
-  overflow-y: auto;
+  height: calc(100vh - 54px);
+  overflow: hidden;
 }
 
 /* Prev / Next Pagination Footer (Official Verso Style) */
@@ -1256,25 +1181,25 @@ a {
   overflow-x: auto;
 }
 
-/* Annotated Paragraph Treatment & Margin Beacon */
+/* Annotated Paragraph Treatment & Margin Beacon (calm, editorial at rest) */
 .verso-prose p[data-lad-anchor] {
-  padding: 10px 14px 10px 16px;
-  margin-left: -16px;
-  margin-right: -14px;
-  border-left: 3px solid var(--accent-border);
-  border-radius: 0 10px 10px 0;
-  background: color-mix(in srgb, var(--accent-bg) 38%, transparent);
+  padding: 4px 10px 4px 14px;
+  margin-left: -14px;
+  margin-right: -10px;
+  border-left: 2.5px solid var(--accent-border);
+  border-radius: 0 8px 8px 0;
+  background: transparent;
 }
 
 .verso-prose p[data-lad-anchor]:hover,
 .verso-prose p[data-lad-active="true"] {
   border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-bg) 75%, transparent);
+  background: color-mix(in srgb, var(--accent-bg) 42%, transparent);
 }
 
 .verso-prose p[data-lad-pinned="true"] {
   border-left-color: var(--emerald);
-  background: color-mix(in srgb, var(--emerald-bg) 70%, transparent);
+  background: color-mix(in srgb, var(--emerald-bg) 44%, transparent);
 }
 
 .lad-beacon-btn {
@@ -1504,7 +1429,7 @@ a {
 /* ---------- Companion Side-View Tabs & QED64 Panel ---------- */
 .sideview-tabs {
   display: grid;
-  grid-template-columns: 1fr 1.15fr 0.75fr;
+  grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
