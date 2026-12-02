@@ -2,7 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import katex from "katex";
 import {
+  collectLeanCodeTargets,
+  extractCleanLeanFromElement,
+  isErrorAnnotatedElement,
   isInsideVersoTooltipToken,
+  lookupSnippetEntry,
   resolveAnchors,
   resolveVariant,
   type BookId,
@@ -54,51 +58,6 @@ function buildConceptLeanSnippet(
     label,
     code: `-- ${label} (${exp.anchor.book.toUpperCase()})\n${body}\n`
   };
-}
-
-function lookupRunnableSnippet(
-  blockEl: HTMLElement,
-  snippets: Record<string, string> | undefined
-): string | null {
-  if (!snippets) return null;
-  const candidates: string[] = [];
-  if (blockEl.id) candidates.push(blockEl.id);
-  const childWithId = blockEl.querySelector<HTMLElement>("[id^='--verso-unique-']");
-  if (childWithId?.id) candidates.push(childWithId.id);
-  const parentWithId = blockEl.closest<HTMLElement>("[id^='--verso-unique-']");
-  if (parentWithId?.id) candidates.push(parentWithId.id);
-  for (const id of candidates) {
-    const found = snippets[id];
-    if (found && found.trim().length > 0) return found.trim();
-  }
-  return null;
-}
-
-function extractCleanLeanFromProseBlock(blockEl: HTMLElement): string {
-  const clone = blockEl.cloneNode(true) as HTMLElement;
-  const removeSelectors = [
-    ".hidden",
-    ".hover-info",
-    ".tactic-state",
-    ".tactic-toggle",
-    ".copy-button",
-    ".lean-output",
-    ".lad-prose-qed-btn"
-  ];
-  for (const sel of removeSelectors) {
-    clone.querySelectorAll(sel).forEach((el) => el.remove());
-  }
-  const childBlocks = Array.from(
-    clone.querySelectorAll<HTMLElement>("code.hl.lean.block")
-  );
-  const raw =
-    childBlocks.length > 0
-      ? childBlocks
-          .map((c) => (c.textContent ?? "").replace(/\u00a0/g, " ").trimEnd())
-          .filter((t) => t.trim().length > 0)
-          .join("\n")
-      : (clone.textContent ?? "").replace(/\u00a0/g, " ");
-  return raw.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /**
@@ -542,31 +501,45 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       });
     }
 
-    // 3d. Inject "∎ Try in QED64" buttons on Lean code blocks (preferring Verso's self-contained runnableSnippets!)
-    const codeTargets: HTMLElement[] = [];
-    container.querySelectorAll<HTMLElement>(".example").forEach((el) => {
-      codeTargets.push(el);
-    });
-    container
-      .querySelectorAll<HTMLElement>("code.hl.lean.block")
-      .forEach((el) => {
-        if (!el.closest(".example, .eval-steps, .hidden")) {
-          codeTargets.push(el);
-        }
-      });
+    // 3d. Inject "∎ Try in QED64" (or "∎ Inspect error") buttons using Lean-4.36-verified self-contained snippets
+    const codeTargets = collectLeanCodeTargets(container);
 
     codeTargets.forEach((blockEl, idx) => {
+      const { key, code: verifiedCode, meta } = lookupSnippetEntry(
+        blockEl,
+        idx,
+        payload.runnableSnippets,
+        payload.snippetMeta
+      );
+
+      // Skip non-runnable signature printouts, schematic `…` templates, or partial fragments
+      if (meta?.status === "non-runnable") return;
+
       const runnable =
-        lookupRunnableSnippet(blockEl, payload.runnableSnippets) ??
-        extractCleanLeanFromProseBlock(blockEl);
-      if (!runnable || runnable.length < 4) return;
+        verifiedCode ?? extractCleanLeanFromElement(blockEl, { keepHidden: true });
+      if (!runnable || runnable.length < 3) return;
+
+      const isErrDemo =
+        meta?.status === "expected-error" ||
+        (!meta && isErrorAnnotatedElement(blockEl));
 
       blockEl.classList.add("has-qed-action");
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "lad-prose-qed-btn";
-      btn.textContent = "∎ Try in QED64";
-      btn.title = "Load and run this Lean 4 snippet in the QED64 editor";
+      btn.className = isErrDemo
+        ? "lad-prose-qed-btn is-error-demo"
+        : "lad-prose-qed-btn";
+      btn.textContent = isErrDemo ? "∎ Inspect error" : "∎ Try in QED64";
+      btn.setAttribute("data-snippet-key", key);
+      btn.setAttribute(
+        "data-snippet-status",
+        isErrDemo ? "expected-error" : "verified"
+      );
+      btn.title = isErrDemo
+        ? "This example intentionally triggers a Lean error — inspect the exact error in QED64"
+        : meta?.hasContext
+          ? "Load and run in QED64 (includes required setup from this chapter)"
+          : "Load and run this Lean 4 snippet in the QED64 editor";
       const onClick = (e: MouseEvent) => {
         e.stopPropagation();
         handleTryInQed64(

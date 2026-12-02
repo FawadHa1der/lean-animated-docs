@@ -545,6 +545,19 @@ export interface BookManifest {
   searchIndex: BookSearchEntry[];
 }
 
+export type RunnableSnippetStatus =
+  | "verified"
+  | "expected-error"
+  | "non-runnable";
+
+export interface RunnableSnippetMeta {
+  status: RunnableSnippetStatus;
+  /** True when earlier page/chapter declarations or Lean Core helpers were prepended. */
+  hasContext?: boolean;
+  /** Set when a bare expression was wrapped in `#eval` or `#check` to run standalone. */
+  wrapped?: "eval" | "check";
+}
+
 export interface SyncedBookPage {
   book: BookId;
   pagePath: string;
@@ -556,5 +569,6 @@ export interface SyncedBookPage {
   syncedAt: string;
   sections: TocHeading[];
   runnableSnippets: Record<string, string>;
+  snippetMeta?: Record<string, RunnableSnippetMeta>;
   mainHtml: string;
 }
