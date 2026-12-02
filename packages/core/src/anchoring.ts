@@ -116,7 +116,7 @@ export function detectVersoLocation(urlString: string): VersoLocation | null {
   };
 
   if (
-    host === "leanprover.github.io" &&
+    (host === "leanprover.github.io" || host === "lean-lang.org") &&
     pathname.startsWith("/theorem_proving_in_lean4/")
   ) {
     return {

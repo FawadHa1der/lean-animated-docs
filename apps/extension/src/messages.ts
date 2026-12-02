@@ -12,6 +12,11 @@ export const DEFAULT_PREFS: LadPrefs = {
   railCollapsed: false
 };
 
+export interface Qed64SnippetPayload {
+  code: string;
+  label: string;
+}
+
 export type LadRuntimeMessage =
   | {
       type: "LAD_PAGE_STATE";
@@ -19,8 +24,10 @@ export type LadRuntimeMessage =
       pinnedId: string | null;
       pageExplanationIds: string[];
       pageTitle: string;
+      pendingSnippet?: Qed64SnippetPayload | null;
     }
   | { type: "LAD_OPEN_SIDE_PANEL" }
+  | { type: "LAD_TRY_IN_QED64"; code: string; label: string }
   | { type: "LAD_SELECT_FROM_PANEL"; explanationId: string; pin: boolean }
   | { type: "LAD_REQUEST_STATE" };
 

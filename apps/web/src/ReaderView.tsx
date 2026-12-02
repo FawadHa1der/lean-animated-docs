@@ -69,10 +69,17 @@ function extractCleanLeanFromProseBlock(blockEl: HTMLElement): string {
   for (const sel of removeSelectors) {
     clone.querySelectorAll(sel).forEach((el) => el.remove());
   }
-  return (clone.textContent ?? "")
-    .replace(/\u00a0/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  const childBlocks = Array.from(
+    clone.querySelectorAll<HTMLElement>("code.hl.lean.block")
+  );
+  const raw =
+    childBlocks.length > 0
+      ? childBlocks
+          .map((c) => (c.textContent ?? "").replace(/\u00a0/g, " ").trimEnd())
+          .filter((t) => t.trim().length > 0)
+          .join("\n")
+      : (clone.textContent ?? "").replace(/\u00a0/g, " ");
+  return raw.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /**
@@ -116,13 +123,19 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [mobileSlotEl, setMobileSlotEl] = useState<HTMLDivElement | null>(null);
   const [sideMode, setSideMode] = useState<SideViewMode>("animations");
   const [qed64Launched, setQed64Launched] = useState<boolean>(false);
-  const [qed64Wide, setQed64Wide] = useState<boolean>(false);
+  const [sideWidth, setSideWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return 580;
+    const saved = Number(window.localStorage.getItem("lad-side-width"));
+    if (Number.isFinite(saved) && saved >= 380 && saved <= 1100) return saved;
+    return Math.min(720, Math.max(520, Math.round(window.innerWidth * 0.46)));
+  });
+  const [isResizing, setIsResizing] = useState<boolean>(false);
   const [queuedSnippet, setQueuedSnippet] = useState<{
     code: string;
     label: string;
     nonce: number;
   }>({
-    code: "-- Lean 4.36 Playground (QED64)\n#check (42 : Nat)\n#check (true : Bool)\n#eval 2 + 2\n",
+    code: "-- Lean 4.36 Core (QED64 · init only)\n#check (42 : Nat)\n#check (true : Bool)\n#eval 2 + 2\n",
     label: "Expressions & Types",
     nonce: 0
   });
@@ -155,6 +168,45 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     [selectedPage]
   );
 
+  const clampSideWidth = useCallback((raw: number): number => {
+    if (typeof window === "undefined") return Math.max(380, Math.min(900, raw));
+    const maxAllowed = Math.max(440, Math.round(window.innerWidth * 0.66));
+    return Math.round(Math.max(380, Math.min(maxAllowed, raw)));
+  }, []);
+
+  const handleResizePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const target = e.currentTarget;
+      target.setPointerCapture(e.pointerId);
+      setIsResizing(true);
+
+      const onMove = (ev: PointerEvent) => {
+        const next = clampSideWidth(window.innerWidth - ev.clientX - 16);
+        setSideWidth(next);
+      };
+      const onEnd = () => {
+        setIsResizing(false);
+        target.removeEventListener("pointermove", onMove);
+        target.removeEventListener("pointerup", onEnd);
+        target.removeEventListener("pointercancel", onEnd);
+      };
+      target.addEventListener("pointermove", onMove);
+      target.addEventListener("pointerup", onEnd);
+      target.addEventListener("pointercancel", onEnd);
+    },
+    [clampSideWidth]
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem("lad-side-width", String(sideWidth));
+    } catch {
+      // ignore storage failure
+    }
+  }, [sideWidth]);
+
   const handleTryInQed64 = useCallback((code: string, label: string) => {
     setQueuedSnippet((prev) => ({
       code,
@@ -162,6 +214,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       nonce: prev.nonce + 1
     }));
     setSideMode((prev) => (prev === "split" ? "split" : "qed64"));
+    // Clicking "Try in QED64" is explicit user intent: boot directly inside the docked side window
+    setQed64Launched(true);
   }, []);
 
   // Fetch synced chapter HTML
@@ -409,8 +463,14 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
   const showingQed64 = sideMode === "qed64" || sideMode === "split";
   const layoutClass = `reader-layout ${
-    showingQed64 ? (qed64Wide ? "is-qed-wide" : "is-qed-open") : ""
-  } ${sideMode === "split" ? "is-split-mode" : ""}`;
+    showingQed64 ? "is-docked-workspace" : ""
+  } ${sideMode === "split" ? "is-split-mode" : ""} ${
+    isResizing ? "is-resizing" : ""
+  }`;
+  const layoutStyle =
+    showingQed64 && !isMobileLayout
+      ? ({ "--side-width": `${sideWidth}px` } as React.CSSProperties)
+      : undefined;
 
   return (
     <div>
@@ -463,7 +523,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         </div>
       </div>
 
-      <div className={layoutClass}>
+      <div className={layoutClass} style={layoutStyle}>
         <article className="reader-prose-card">
           {loadError && <p style={{ color: "crimson" }}>{loadError}</p>}
           {!payload && !loadError && (
@@ -495,6 +555,36 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             )}
         </article>
 
+        {!isMobileLayout && showingQed64 && (
+          <div
+            className="sideview-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize QED64 side window"
+            aria-valuenow={sideWidth}
+            tabIndex={0}
+            title="Drag to resize side window (double-click to reset)"
+            data-testid="sideview-resizer"
+            onPointerDown={handleResizePointerDown}
+            onDoubleClick={() =>
+              setSideWidth(
+                clampSideWidth(Math.round(window.innerWidth * 0.46))
+              )
+            }
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                setSideWidth((w) => clampSideWidth(w + 40));
+              } else if (e.key === "ArrowRight") {
+                e.preventDefault();
+                setSideWidth((w) => clampSideWidth(w - 40));
+              }
+            }}
+          >
+            <span className="sideview-resizer-grip" aria-hidden="true" />
+          </div>
+        )}
+
         {!isMobileLayout && (
           <div className="reader-stage-col">
             <div
@@ -520,7 +610,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 onClick={() => setSideMode("qed64")}
                 data-testid="sideview-tab-qed64"
               >
-                ∎ QED64 Live Lean
+                ∎ QED64 Side Window
                 {qed64Launched && (
                   <span className="sideview-live-dot" aria-label="running" />
                 )}
@@ -531,7 +621,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 aria-selected={sideMode === "split"}
                 className="sideview-tab"
                 onClick={() => setSideMode("split")}
-                title="Show animation and QED64 Lean 4 editor together"
+                title="Show animation and QED64 Lean 4 side window together"
                 data-testid="sideview-tab-split"
               >
                 ◫ Both
@@ -566,8 +656,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               onUnload={() => setQed64Launched(false)}
               queuedSnippet={queuedSnippet}
               activeConceptSnippet={activeConceptSnippet}
-              wide={qed64Wide}
-              onToggleWide={() => setQed64Wide((w) => !w)}
+              theme={theme}
               compactHeight={sideMode === "split"}
             />
           </div>

@@ -82,6 +82,12 @@ describe("detectVersoLocation", () => {
 
     expect(
       detectVersoLocation(
+        "https://lean-lang.org/theorem_proving_in_lean4/Dependent-Type-Theory/"
+      )
+    ).toEqual({ book: "tpil4", pagePath: "Dependent-Type-Theory/" });
+
+    expect(
+      detectVersoLocation(
         "https://lean-lang.org/functional_programming_in_lean/Monads/The-Monad-Type-Class/"
       )
     ).toEqual({ book: "fpil", pagePath: "Monads/The-Monad-Type-Class/" });

@@ -62,6 +62,35 @@ p[data-lad-ext-pinned="true"] .lad-ext-beacon {
   color: #ffffff;
   border-color: transparent;
 }
+.lad-ext-has-qed {
+  position: relative;
+}
+.lad-ext-qed-btn {
+  position: absolute;
+  top: 7px;
+  right: 38px;
+  appearance: none;
+  border: 1px solid rgba(37, 88, 184, 0.34);
+  background: rgba(255, 255, 255, 0.94);
+  color: #2558b8;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.78;
+  z-index: 3;
+}
+.lad-ext-has-qed:hover .lad-ext-qed-btn,
+.lad-ext-qed-btn:focus-visible {
+  opacity: 1;
+}
+.lad-ext-qed-btn:hover {
+  background: #2558b8;
+  color: #ffffff;
+  border-color: transparent;
+}
 @media screen and (min-width: 1120px) {
   html.lad-ext-rail-open main {
     margin-right: 424px !important;
@@ -297,6 +326,17 @@ const ExtensionDockApp: React.FC<DockAppProps> = ({
             prev === activeExplanation.id ? null : activeExplanation.id
           );
         }}
+        onTryInQed64={(code, label) => {
+          if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+            chrome.runtime
+              .sendMessage({
+                type: "LAD_TRY_IN_QED64",
+                code,
+                label
+              } satisfies LadRuntimeMessage)
+              .catch(() => {});
+          }
+        }}
         onPopToSidePanel={() => {
           if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
             chrome.runtime
@@ -384,6 +424,70 @@ function bootstrapExtensionContentScript(): void {
 
     element.addEventListener("mouseleave", clearHover);
   }
+
+  // Inject subtle "∎ Try in QED64" buttons onto official Lean code examples
+  const extractCleanLean = (blockEl: HTMLElement): string => {
+    const clone = blockEl.cloneNode(true) as HTMLElement;
+    const strip = [
+      ".hidden",
+      ".hover-info",
+      ".tactic-state",
+      ".tactic-toggle",
+      ".copy-button",
+      ".lean-output",
+      ".lad-ext-qed-btn"
+    ];
+    for (const sel of strip) {
+      clone.querySelectorAll(sel).forEach((el) => el.remove());
+    }
+    const childBlocks = Array.from(
+      clone.querySelectorAll<HTMLElement>("code.hl.lean.block")
+    );
+    const raw =
+      childBlocks.length > 0
+        ? childBlocks
+            .map((c) => (c.textContent ?? "").replace(/\u00a0/g, " ").trimEnd())
+            .filter((t) => t.trim().length > 0)
+            .join("\n")
+        : (clone.textContent ?? "").replace(/\u00a0/g, " ");
+    return raw.replace(/\n{3,}/g, "\n\n").trim();
+  };
+
+  const codeTargets: HTMLElement[] = [];
+  document.querySelectorAll<HTMLElement>("main .example").forEach((el) => {
+    codeTargets.push(el);
+  });
+  document
+    .querySelectorAll<HTMLElement>("main code.hl.lean.block")
+    .forEach((el) => {
+      if (!el.closest(".example, .eval-steps, .hidden")) {
+        codeTargets.push(el);
+      }
+    });
+
+  codeTargets.forEach((blockEl, idx) => {
+    const code = extractCleanLean(blockEl);
+    if (!code || code.length < 4) return;
+    blockEl.classList.add("lad-ext-has-qed");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lad-ext-qed-btn";
+    btn.textContent = "∎ Try in QED64";
+    btn.title = "Open and run this Lean 4 snippet in the docked QED64 Side Panel";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+        chrome.runtime
+          .sendMessage({
+            type: "LAD_TRY_IN_QED64",
+            code: `-- ${document.title} · Example ${idx + 1}\n${code}\n`,
+            label: `Example ${idx + 1}`
+          } satisfies LadRuntimeMessage)
+          .catch(() => {});
+      }
+    });
+    blockEl.appendChild(btn);
+  });
 
   // Scroll-Spy observer for Follow-Reading mode
   const observer = new IntersectionObserver(
