@@ -31,6 +31,7 @@ export interface StagePlayerProps {
   onClose?: () => void;
   autoPlay?: boolean;
   compact?: boolean;
+  onTryInQed64?: (code: string, label: string) => void;
 }
 
 const SPEEDS = [0.75, 1, 1.5] as const;
@@ -44,7 +45,8 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
   onTogglePin,
   onClose,
   autoPlay = true,
-  compact = false
+  compact = false,
+  onTryInQed64
 }) => {
   const resolved = useMemo(
     () => resolveVariant(explanation, persona),
@@ -59,42 +61,41 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(autoPlay && !prefersReducedMotion);
   const [speedIdx, setSpeedIdx] = useState(1);
-  const [progress, setProgress] = useState(0);
 
   const speed = SPEEDS[speedIdx] ?? 1;
 
   // Reset playback when switching paragraph or persona
   useEffect(() => {
     setStepIndex(0);
-    setProgress(0);
     setIsPlaying(autoPlay && !prefersReducedMotion);
   }, [explanation.id, persona, autoPlay, prefersReducedMotion]);
 
   const steps = resolved?.asset.kind === "scene" ? resolved.asset.steps : [];
-  const currentStep = steps[Math.min(stepIndex, Math.max(steps.length - 1, 0))];
+  const lastStepIndex = Math.max(steps.length - 1, 0);
+  const clampedStepIndex = Math.min(stepIndex, lastStepIndex);
+  const currentStep = steps[clampedStepIndex];
+  const isAtEnd = steps.length > 1 && clampedStepIndex >= lastStepIndex;
 
   useEffect(() => {
     if (!isPlaying || steps.length <= 1 || !currentStep) {
       return;
     }
+    if (clampedStepIndex >= lastStepIndex) {
+      setIsPlaying(false);
+      return;
+    }
 
     const totalMs = Math.max(800, Math.round(currentStep.durationMs / speed));
-    const tickMs = 80;
-    let elapsed = 0;
-
-    const timer = window.setInterval(() => {
-      elapsed += tickMs;
-      const pct = Math.min(100, (elapsed / totalMs) * 100);
-      setProgress(pct);
-      if (elapsed >= totalMs) {
-        setStepIndex((prev) => (prev + 1) % steps.length);
-        setProgress(0);
-        elapsed = 0;
+    const timer = window.setTimeout(() => {
+      const next = clampedStepIndex + 1;
+      setStepIndex(next);
+      if (next >= lastStepIndex) {
+        setIsPlaying(false);
       }
-    }, tickMs);
+    }, totalMs);
 
-    return () => window.clearInterval(timer);
-  }, [isPlaying, stepIndex, steps.length, currentStep, speed]);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, clampedStepIndex, lastStepIndex, steps.length, currentStep, speed]);
 
   if (!resolved) {
     return null;
@@ -106,7 +107,17 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
     if (steps.length === 0) return;
     const wrapped = ((next % steps.length) + steps.length) % steps.length;
     setStepIndex(wrapped);
-    setProgress(0);
+  };
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (isAtEnd) {
+      setStepIndex(0);
+    }
+    setIsPlaying(true);
   };
 
   return (
@@ -121,14 +132,14 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
         if (e.key === "ArrowRight") {
           e.preventDefault();
           setIsPlaying(false);
-          goStep(stepIndex + 1);
+          goStep(clampedStepIndex + 1);
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
           setIsPlaying(false);
-          goStep(stepIndex - 1);
+          goStep(clampedStepIndex - 1);
         } else if (e.key === " ") {
           e.preventDefault();
-          setIsPlaying((p) => !p);
+          handleTogglePlay();
         }
       }}
     >
@@ -204,11 +215,48 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
       >
         {asset.kind === "scene" && currentStep && (
           <React.Fragment key={`${explanation.id}-${personaUsed}-${currentStep.id}`}>
+            {steps.length > 1 && (
+              <div className="lad-step-ribbon">
+                <span className="lad-step-ribbon-badge">
+                  Step {clampedStepIndex + 1} of {steps.length}
+                </span>
+                <span className="lad-step-ribbon-hint">
+                  {isAtEnd
+                    ? "Done — click Replay or any dot"
+                    : isPlaying
+                      ? "Playing step by step"
+                      : "Paused — use ← → or dots"}
+                </span>
+              </div>
+            )}
             <VisualRenderer visual={currentStep.visual} />
-            {currentStep.highlightCode && (
-              <pre className="lad-code-chip" data-testid="lad-code-chip">
-                {currentStep.highlightCode}
-              </pre>
+            {(currentStep.highlightCode || currentStep.leanCheck) && (
+              <div className="lad-code-bar">
+                <div className="lad-code-bar-head">
+                  <span className="lad-code-bar-label">In Lean 4</span>
+                  {onTryInQed64 && (currentStep.leanCheck || currentStep.highlightCode) && (
+                    <button
+                      type="button"
+                      className="lad-qed-mini-btn"
+                      onClick={() => {
+                        const snippet = (currentStep.leanCheck ?? currentStep.highlightCode ?? "").trim();
+                        const titleText = explanation.conceptTag.replace(/`/g, "");
+                        onTryInQed64(
+                          `-- ${titleText} (Step ${clampedStepIndex + 1}/${steps.length})\n${snippet}\n`,
+                          titleText
+                        );
+                      }}
+                      title="Open and typecheck this Lean 4 snippet live in QED64"
+                      data-testid="lad-try-qed64-btn"
+                    >
+                      ∎ Try in QED64
+                    </button>
+                  )}
+                </div>
+                <pre className="lad-code-chip" data-testid="lad-code-chip">
+                  {currentStep.highlightCode ?? currentStep.leanCheck}
+                </pre>
+              </div>
             )}
           </React.Fragment>
         )}
@@ -253,87 +301,87 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
       </div>
 
       {asset.kind === "scene" && steps.length > 1 && (
-        <>
-          <div className="lad-progress-track" aria-hidden="true">
-            <div
-              className="lad-progress-fill"
-              style={{
-                width: isPlaying
-                  ? `${((stepIndex + progress / 100) / steps.length) * 100}%`
-                  : `${((stepIndex + 1) / steps.length) * 100}%`
+        <div className="lad-controls">
+          <div className="lad-controls-left">
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                goStep(clampedStepIndex - 1);
               }}
-            />
+              aria-label="Previous step"
+              data-testid="lad-prev-step"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={handleTogglePlay}
+              aria-label={
+                isPlaying
+                  ? "Pause animation"
+                  : isAtEnd
+                    ? "Replay animation"
+                    : "Play animation"
+              }
+              data-testid="lad-play-pause"
+            >
+              {isPlaying ? "Pause" : isAtEnd ? "Replay" : "Play"}
+            </button>
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                goStep(clampedStepIndex + 1);
+              }}
+              aria-label="Next step"
+              data-testid="lad-next-step"
+            >
+              →
+            </button>
           </div>
 
-          <div className="lad-controls">
-            <div className="lad-controls-left">
+          <div className="lad-step-dots" role="group" aria-label="Animation steps">
+            {steps.map((s, idx) => (
               <button
+                key={s.id}
                 type="button"
-                className="lad-icon-btn"
+                className="lad-step-dot"
+                data-state={
+                  idx < clampedStepIndex
+                    ? "done"
+                    : idx === clampedStepIndex
+                      ? "active"
+                      : "upcoming"
+                }
+                aria-label={`Step ${idx + 1} of ${steps.length}`}
+                aria-current={idx === clampedStepIndex ? "step" : undefined}
                 onClick={() => {
                   setIsPlaying(false);
-                  goStep(stepIndex - 1);
+                  goStep(idx);
                 }}
-                aria-label="Previous step"
-                data-testid="lad-prev-step"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                className="lad-icon-btn"
-                onClick={() => setIsPlaying((p) => !p)}
-                aria-label={isPlaying ? "Pause animation" : "Play animation"}
-                data-testid="lad-play-pause"
-              >
-                {isPlaying ? "Pause" : "Play"}
-              </button>
-              <button
-                type="button"
-                className="lad-icon-btn"
-                onClick={() => {
-                  setIsPlaying(false);
-                  goStep(stepIndex + 1);
-                }}
-                aria-label="Next step"
-                data-testid="lad-next-step"
-              >
-                →
-              </button>
-            </div>
-
-            <div className="lad-step-dots" role="group" aria-label="Animation steps">
-              {steps.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="lad-step-dot"
-                  aria-label={`Step ${idx + 1} of ${steps.length}`}
-                  aria-current={idx === stepIndex ? "step" : undefined}
-                  onClick={() => {
-                    setIsPlaying(false);
-                    goStep(idx);
-                  }}
-                />
-              ))}
-              <span className="lad-step-counter">
-                {stepIndex + 1}/{steps.length}
-              </span>
-            </div>
-
-            <div className="lad-controls-right">
-              <button
-                type="button"
-                className="lad-icon-btn"
-                onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-                title="Cycle playback speed"
-                data-testid="lad-speed-btn"
-              >
-                {speed}x
-              </button>
-            </div>
+              />
+            ))}
+            <span className="lad-step-counter">
+              Step {clampedStepIndex + 1}/{steps.length}
+            </span>
           </div>
-        </>
+
+          <div className="lad-controls-right">
+            <button
+              type="button"
+              className="lad-icon-btn"
+              onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+              title="Cycle playback speed"
+              data-testid="lad-speed-btn"
+            >
+              {speed}x
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

@@ -18,6 +18,7 @@ export interface CompanionStageProps {
   onSelectExplanation: (explanation: ParagraphExplanation, pin: boolean) => void;
   onTogglePin: () => void;
   onPopToSidePanel?: () => void;
+  onTryInQed64?: (code: string, label: string) => void;
 }
 
 const MODE_OPTIONS: readonly { id: TriggerMode; label: string; hint: string }[] = [
@@ -49,7 +50,8 @@ export const CompanionStage: React.FC<CompanionStageProps> = ({
   onTriggerModeChange,
   onSelectExplanation,
   onTogglePin,
-  onPopToSidePanel
+  onPopToSidePanel,
+  onTryInQed64
 }) => {
   return (
     <aside
@@ -99,6 +101,7 @@ export const CompanionStage: React.FC<CompanionStageProps> = ({
           theme={theme}
           pinned={pinnedId === activeExplanation.id}
           onTogglePin={onTogglePin}
+          onTryInQed64={onTryInQed64}
         />
       ) : (
         <div className="lad-empty-stage">

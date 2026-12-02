@@ -1,6 +1,16 @@
 import React from "react";
 import type { VisualState } from "@lad/core";
 
+function renderInlineCode(text: string): React.ReactNode {
+  return text.split(/(`[^`]+`)/g).map((part, i) =>
+    part.startsWith("`") && part.endsWith("`") ? (
+      <code key={i}>{part.slice(1, -1)}</code>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+}
+
 type MentalBridgeProps = {
   visual: Extract<VisualState, { template: "mental-bridge" }>;
 };
@@ -10,11 +20,17 @@ export const MentalBridgeView: React.FC<MentalBridgeProps> = ({ visual }) => {
     <div className="lad-mb-wrap lad-step-anim">
       <div className="lad-mb-grid">
         <div className="lad-mb-pane">
-          <div className="lad-mb-pane-head">{visual.fromLang}</div>
+          <div className="lad-mb-pane-head">
+            <span className="lad-mb-tag">Familiar</span>
+            <span>{visual.fromLang}</span>
+          </div>
           <pre>{visual.fromCode}</pre>
         </div>
         <div className="lad-mb-pane is-lean">
-          <div className="lad-mb-pane-head">{visual.toLang}</div>
+          <div className="lad-mb-pane-head">
+            <span className="lad-mb-tag is-lean">In Lean</span>
+            <span>{visual.toLang}</span>
+          </div>
           <pre>{visual.toCode}</pre>
         </div>
       </div>
@@ -24,17 +40,22 @@ export const MentalBridgeView: React.FC<MentalBridgeProps> = ({ visual }) => {
           <div
             key={`mb-${idx}`}
             className={`lad-mb-map-row ${m.active ? "is-active" : ""}`}
+            style={{ animationDelay: `${idx * 85}ms` }}
           >
-            <code>{m.fromTerm}</code>
-            <span aria-hidden="true">⟶</span>
-            <code style={{ color: "var(--lad-type)" }}>{m.toTerm}</code>
+            <code className="lad-mb-from">{m.fromTerm}</code>
+            <span className="lad-mb-arrow" aria-hidden="true">
+              ⟶
+            </span>
+            <code className="lad-mb-to">{m.toTerm}</code>
             <span className="lad-mb-note">{m.note}</span>
           </div>
         ))}
       </div>
 
       {visual.insightBanner && (
-        <div className="lad-callout">{visual.insightBanner}</div>
+        <div className="lad-callout">
+          {renderInlineCode(visual.insightBanner)}
+        </div>
       )}
     </div>
   );
@@ -46,42 +67,41 @@ type InductiveTreeProps = {
 
 export const InductiveTreeView: React.FC<InductiveTreeProps> = ({ visual }) => {
   const count = visual.branches.length;
+  const hasActive = visual.branches.some((b) => b.active);
+
   return (
     <div className="lad-tree-wrap lad-step-anim">
       <div className="lad-tree-root">
-        <div
-          style={{
-            fontFamily: "var(--lad-font-mono)",
-            fontSize: 13,
-            fontWeight: 700,
-            color: "var(--lad-ink)"
-          }}
-        >
-          {visual.rootLabel}
-        </div>
-        <div style={{ fontSize: 10.5, color: "var(--lad-type)", fontWeight: 600 }}>
-          {visual.rootType}
-        </div>
+        <div className="lad-tree-root-kicker">VALUE TO INSPECT</div>
+        <div className="lad-tree-root-label">{visual.rootLabel}</div>
+        <div className="lad-tree-root-type">{visual.rootType}</div>
       </div>
 
       <svg
-        viewBox="0 0 320 28"
-        style={{ width: "100%", maxWidth: 340, height: 26, overflow: "visible" }}
+        viewBox="0 0 320 34"
+        style={{ width: "100%", maxWidth: 350, height: 32, overflow: "visible" }}
         aria-hidden="true"
       >
         {visual.branches.map((b, idx) => {
           const x = ((idx + 0.5) / count) * 320;
           const active = Boolean(b.active);
+          const pathD = `M 160 0 C 160 16, ${x} 14, ${x} 34`;
           return (
-            <path
-              key={`edge-${idx}`}
-              d={`M 160 0 C 160 14, ${x} 12, ${x} 28`}
-              fill="none"
-              stroke={active ? "var(--lad-accent)" : "var(--lad-border-strong)"}
-              strokeWidth={active ? 2.2 : 1.5}
-              strokeDasharray={active ? "5 3" : undefined}
-              className={active ? "lad-flow-line" : undefined}
-            />
+            <g key={`edge-${idx}`}>
+              <path
+                d={pathD}
+                fill="none"
+                stroke={active ? "var(--lad-accent)" : "var(--lad-border-strong)"}
+                strokeWidth={active ? 2.5 : 1.5}
+                strokeDasharray={active ? "5 4" : undefined}
+                className={active ? "lad-flow-line is-active" : undefined}
+              />
+              {active && (
+                <circle r="3.5" fill="var(--lad-accent)">
+                  <animateMotion dur="1.5s" repeatCount="indefinite" path={pathD} />
+                </circle>
+              )}
+            </g>
           );
         })}
       </svg>
@@ -91,34 +111,18 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({ visual }) => {
           <div
             key={`br-${idx}`}
             className={`lad-tree-branch lad-role-${b.role} ${
-              b.active ? "is-active" : ""
+              b.active ? "is-active" : hasActive ? "is-dim" : ""
             }`}
+            style={{ animationDelay: `${idx * 90}ms` }}
           >
-            <div
-              style={{
-                fontFamily: "var(--lad-font-mono)",
-                fontSize: 12,
-                fontWeight: 700,
-                color: b.active ? "var(--role-fg)" : "var(--lad-ink)"
-              }}
-            >
-              {b.ctor}
+            <div className="lad-tree-branch-top">
+              <span className="lad-tree-ctor">{b.ctor}</span>
+              {b.active && <span className="lad-tree-match">✓ Match</span>}
             </div>
-            <div style={{ fontSize: 11, color: "var(--lad-ink-muted)", marginTop: 2 }}>
-              {b.payload}
-            </div>
+            <div className="lad-tree-payload">{b.payload}</div>
             {b.result && (
-              <div
-                style={{
-                  fontFamily: "var(--lad-font-mono)",
-                  fontSize: 11,
-                  color: "var(--lad-ink)",
-                  marginTop: 5,
-                  paddingTop: 4,
-                  borderTop: "1px dashed var(--lad-border)"
-                }}
-              >
-                → {b.result}
+              <div className="lad-tree-result">
+                <span>Result ⟹</span> <strong>{b.result}</strong>
               </div>
             )}
           </div>
@@ -135,8 +139,9 @@ type MonadRailwayProps = {
 export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
   const n = visual.stations.length;
   const width = 420;
-  const happyY = 44;
-  const bypassY = 108;
+  const railTopY = 22;
+  const stationY = 68;
+  const bypassY = 138;
   const padX = 58;
   const span = width - padX * 2;
   const xs = visual.stations.map((_, i) =>
@@ -145,38 +150,41 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
 
   const clampedIdx = Math.min(Math.max(visual.token.atStation, 0), n - 1);
   const tokenX = xs[clampedIdx] ?? padX;
-  const tokenY = visual.token.track === "happy" ? happyY : bypassY;
+  const onHappy = visual.token.track === "happy";
+  const tokenY = onHappy ? railTopY : bypassY;
 
   return (
     <div className="lad-rail-wrap lad-step-anim">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          fontSize: 11.5
-        }}
-      >
+      <div className="lad-rail-legend">
         <strong style={{ color: "var(--lad-ink)" }}>{visual.monadName}</strong>
-        <span style={{ color: "var(--lad-value)", fontWeight: 600 }}>
-          ● {visual.happyLabel}
-        </span>
+        <span className="lad-rail-pill is-happy">✓ {visual.happyLabel}</span>
       </div>
 
       <svg
         className="lad-rail-svg"
-        viewBox={`0 0 ${width} 148`}
+        viewBox={`0 0 ${width} 176`}
         role="img"
         aria-label={`${visual.monadName} railway pipeline`}
       >
-        {/* Happy Track */}
+        {/* Top carrier rail (keeps animated train above station boxes with zero text overlap) */}
         <line
           x1={22}
-          y1={happyY}
+          y1={railTopY}
           x2={width - 22}
-          y2={happyY}
+          y2={railTopY}
           stroke="var(--lad-value-border)"
-          strokeWidth="4"
+          strokeWidth="2"
+          strokeDasharray="3 4"
+        />
+
+        {/* Happy Track connecting stations */}
+        <line
+          x1={22}
+          y1={stationY}
+          x2={width - 22}
+          y2={stationY}
+          stroke="var(--lad-value-border)"
+          strokeWidth="4.5"
           strokeLinecap="round"
         />
 
@@ -196,47 +204,62 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
         {visual.stations.map((st, idx) => {
           const x = xs[idx]!;
           const tripped = st.status === "short-circuit";
+          const switchPath = `M ${x} ${stationY + 22} C ${x + 14} ${stationY + 46}, ${x + 10} ${bypassY - 18}, ${Math.min(x + 34, width - 26)} ${bypassY}`;
           return (
-            <path
-              key={`sw-${idx}`}
-              d={`M ${x} ${happyY} C ${x + 18} ${happyY + 26}, ${x + 14} ${bypassY - 20}, ${Math.min(x + 38, width - 26)} ${bypassY}`}
-              fill="none"
-              stroke={tripped ? "var(--lad-effect)" : "var(--lad-border-strong)"}
-              strokeWidth={tripped ? 3 : 1.5}
-            />
+            <g key={`sw-${idx}`}>
+              <path
+                d={switchPath}
+                fill="none"
+                stroke={tripped ? "var(--lad-effect)" : "var(--lad-border-strong)"}
+                strokeWidth={tripped ? 3.2 : 1.5}
+                strokeDasharray={tripped ? "5 3" : undefined}
+                className={tripped ? "lad-flow-line" : undefined}
+              />
+              {tripped && (
+                <circle r="3.5" fill="var(--lad-effect)">
+                  <animateMotion
+                    dur="1.4s"
+                    repeatCount="indefinite"
+                    path={switchPath}
+                  />
+                </circle>
+              )}
+            </g>
           );
         })}
 
         {/* Stations */}
         {visual.stations.map((st, idx) => {
           const x = xs[idx]!;
-          const fill =
-            st.status === "short-circuit"
-              ? "var(--lad-effect-bg)"
-              : st.status === "pass" || st.status === "active"
-                ? "var(--lad-value-bg)"
-                : "var(--lad-surface)";
-          const stroke =
-            st.status === "short-circuit"
-              ? "var(--lad-effect)"
-              : st.status === "pass" || st.status === "active"
-                ? "var(--lad-value)"
-                : "var(--lad-border-strong)";
+          const isShort = st.status === "short-circuit";
+          const isSkipped = !onHappy && idx > clampedIdx;
+          const isActive = st.status === "active";
+          const fill = isShort
+            ? "var(--lad-effect-bg)"
+            : st.status === "pass" || isActive
+              ? "var(--lad-value-bg)"
+              : "var(--lad-surface)";
+          const stroke = isShort
+            ? "var(--lad-effect)"
+            : st.status === "pass" || isActive
+              ? "var(--lad-value)"
+              : "var(--lad-border-strong)";
           return (
-            <g key={`st-${idx}`}>
+            <g key={`st-${idx}`} opacity={isSkipped ? 0.45 : 1}>
               <rect
-                x={x - 42}
-                y={happyY - 22}
-                width={84}
+                x={x - 46}
+                y={stationY - 22}
+                width={92}
                 height={44}
                 rx={10}
                 fill={fill}
                 stroke={stroke}
-                strokeWidth={st.status === "active" || st.status === "short-circuit" ? 2.2 : 1.4}
+                strokeWidth={isActive || isShort ? 2.4 : 1.4}
+                strokeDasharray={isSkipped ? "4 3" : undefined}
               />
               <text
                 x={x}
-                y={happyY - 4}
+                y={stationY - 4}
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight="700"
@@ -247,36 +270,39 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
               </text>
               <text
                 x={x}
-                y={happyY + 12}
+                y={stationY + 12}
                 textAnchor="middle"
                 fontSize="9.5"
                 fill="var(--lad-ink-muted)"
                 fontFamily="var(--lad-font-sans)"
               >
-                {st.op}
+                {isSkipped ? "skipped" : st.op}
               </text>
             </g>
           );
         })}
 
-        {/* Animated Token Pill */}
+        {/* Animated Train Token Pill (never covers station text) */}
         <g
           style={{
             transform: `translate(${tokenX}px, ${tokenY}px)`,
             transition: "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)"
           }}
         >
+          {onHappy && (
+            <path
+              d="M 0 13 L -5 21 L 5 21 Z"
+              fill="var(--lad-value)"
+              opacity="0.9"
+            />
+          )}
           <rect
-            x={-36}
+            x={-40}
             y={-13}
-            width={72}
+            width={80}
             height={26}
             rx={13}
-            fill={
-              visual.token.track === "happy"
-                ? "var(--lad-value)"
-                : "var(--lad-effect)"
-            }
+            fill={onHappy ? "var(--lad-value)" : "var(--lad-effect)"}
           />
           <text
             x={0}
@@ -292,11 +318,11 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({ visual }) => {
         </g>
 
         <text
-          x={24}
-          y={136}
-          fontSize="10"
+          x={22}
+          y={166}
+          fontSize="10.5"
           fill="var(--lad-effect)"
-          fontWeight="600"
+          fontWeight="650"
           fontFamily="var(--lad-font-sans)"
         >
           ⇣ {visual.bypassLabel}
@@ -311,52 +337,62 @@ type UniverseTowerProps = {
 };
 
 export const UniverseTowerView: React.FC<UniverseTowerProps> = ({ visual }) => {
+  const total = visual.levels.length;
   return (
     <div className="lad-tower-wrap lad-step-anim">
-      {visual.levels.map((lvl, idx) => (
-        <div
-          key={`lvl-${idx}`}
-          className={`lad-tower-floor lad-role-${lvl.role ?? "type"} ${
-            lvl.active ? "is-active" : ""
-          }`}
-        >
-          <div>
+      <div className="lad-tower-shaft">
+        {visual.levels.map((lvl, idx) => {
+          const floorNum = total - 1 - idx;
+          return (
             <div
-              style={{
-                fontFamily: "var(--lad-font-mono)",
-                fontSize: 13,
-                fontWeight: 700,
-                color: lvl.active ? "var(--role-fg)" : "var(--lad-ink)"
-              }}
+              key={`lvl-${idx}`}
+              className={`lad-tower-row ${lvl.active ? "is-active" : ""}`}
+              style={{ animationDelay: `${idx * 85}ms` }}
             >
-              {lvl.name}
-            </div>
-            <div style={{ fontSize: 11, color: "var(--lad-ink-muted)" }}>
-              {lvl.subtitle}
-            </div>
-          </div>
+              <div className="lad-tower-elevator" aria-hidden="true">
+                <span className="lad-tower-floor-num">F{floorNum}</span>
+                {idx > 0 && <span className="lad-tower-up">↑</span>}
+              </div>
 
-          <div className="lad-tower-items">
-            {lvl.items.map((item) => (
-              <span
-                key={item}
-                className={`lad-tower-item ${
-                  lvl.highlightItem === item ? "is-hl" : ""
+              <div
+                className={`lad-tower-floor lad-role-${lvl.role ?? "type"} ${
+                  lvl.active ? "is-active" : ""
                 }`}
               >
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
+                <div>
+                  <div className="lad-tower-name">
+                    <span>{lvl.name}</span>
+                    {lvl.active && (
+                      <span className="lad-tower-here">current level</span>
+                    )}
+                  </div>
+                  <div className="lad-tower-sub">{lvl.subtitle}</div>
+                </div>
+
+                <div className="lad-tower-items">
+                  {lvl.items.map((item) => (
+                    <span
+                      key={item}
+                      className={`lad-tower-item ${
+                        lvl.highlightItem === item ? "is-hl" : ""
+                      }`}
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       {visual.elevator && (
         <div className="lad-callout">
           <strong style={{ fontFamily: "var(--lad-font-mono)" }}>
             {visual.elevator.term}
           </strong>{" "}
-          — {visual.elevator.relationNote}
+          — {renderInlineCode(visual.elevator.relationNote)}
         </div>
       )}
     </div>
