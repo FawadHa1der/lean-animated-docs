@@ -3042,13 +3042,38 @@ export const PLAYER_STYLES = /* css */ `
 .lad-scope .lad-fun-prompt code,
 .lad-scope .lad-socket-out code,
 .lad-scope .lad-socket-behavior code,
-.lad-scope .lad-dial-sample-text code {
+.lad-scope .lad-dial-sample-text code,
+.lad-scope .lad-mb-from code,
+.lad-scope .lad-mb-to code {
   font-family: var(--lad-font-mono);
   font-size: 0.92em;
   font-weight: 650;
   background: color-mix(in srgb, currentColor 10%, transparent);
   padding: 0 3px;
   border-radius: 4px;
+}
+
+.lad-scope .lad-mb-from,
+.lad-scope .lad-mb-to {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.lad-scope .lad-mb-from.is-rich,
+.lad-scope .lad-mb-to.is-rich {
+  font-family: var(--lad-font-sans);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.lad-scope .lad-mb-from.is-rich {
+  color: var(--lad-ink);
+}
+
+.lad-scope .lad-mb-to.is-rich {
+  color: var(--lad-type);
 }
 
 .lad-scope .lad-ch-head code {

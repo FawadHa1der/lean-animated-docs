@@ -26,6 +26,10 @@ function truncateSvg(text: string, maxChars: number): string {
   return `${chars.slice(0, Math.max(1, maxChars - 1)).join("")}…`;
 }
 
+function hasInlineMarkdown(text: string): boolean {
+  return text.includes("`") || /\*\*[^*]+\*\*/.test(text);
+}
+
 /* ============================================================================
  * 5. MENTAL BRIDGE
  * ============================================================================ */
@@ -67,11 +71,23 @@ export const MentalBridgeView: React.FC<MentalBridgeProps> = ({
             className={`lad-mb-map-row ${m.active ? "is-active" : ""}`}
             style={{ animationDelay: reducedMotion ? "0ms" : `${idx * 85}ms` }}
           >
-            <code className="lad-mb-from">{m.fromTerm}</code>
+            {hasInlineMarkdown(m.fromTerm) ? (
+              <span className="lad-mb-from is-rich">
+                {renderInlineRichText(m.fromTerm)}
+              </span>
+            ) : (
+              <code className="lad-mb-from">{m.fromTerm}</code>
+            )}
             <span className="lad-mb-arrow" aria-hidden="true">
               ⟶
             </span>
-            <code className="lad-mb-to">{m.toTerm}</code>
+            {hasInlineMarkdown(m.toTerm) ? (
+              <span className="lad-mb-to is-rich">
+                {renderInlineRichText(m.toTerm)}
+              </span>
+            ) : (
+              <code className="lad-mb-to">{m.toTerm}</code>
+            )}
             <span className="lad-mb-note">{renderInlineRichText(m.note)}</span>
           </div>
         ))}
@@ -189,8 +205,8 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({
               </button>
             ) : (
               <span className="lad-tree-probe">
-                <span aria-hidden="true">◎</span> Probe:{" "}
-                {renderInlineRichText(visual.probe.label)}
+                <span aria-hidden="true">◎</span>
+                <span>Probe: {renderInlineRichText(visual.probe.label)}</span>
               </span>
             )}
           </div>
