@@ -25,6 +25,7 @@ interface MountedView {
   container: HTMLDivElement;
   root: Root;
   rerender: (node: React.ReactElement) => void;
+  unmount: () => void;
 }
 
 const mountedViews: MountedView[] = [];
@@ -37,6 +38,7 @@ function mount(node: React.ReactElement): MountedView {
   act(() => {
     root.render(node);
   });
+  let isUnmounted = false;
   const handle: MountedView = {
     container,
     root,
@@ -44,6 +46,18 @@ function mount(node: React.ReactElement): MountedView {
       act(() => {
         root.render(nextNode);
       });
+    },
+    unmount: () => {
+      if (isUnmounted) return;
+      isUnmounted = true;
+      const idx = mountedViews.indexOf(handle);
+      if (idx >= 0) {
+        mountedViews.splice(idx, 1);
+      }
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
     }
   };
   mountedViews.push(handle);
@@ -93,11 +107,7 @@ function setMatchMedia(impl: typeof window.matchMedia | undefined): void {
 
 afterEach(() => {
   while (mountedViews.length > 0) {
-    const view = mountedViews.pop()!;
-    act(() => {
-      view.root.unmount();
-    });
-    view.container.remove();
+    mountedViews[mountedViews.length - 1]!.unmount();
   }
   vi.useRealTimers();
   setMatchMedia(originalMatchMedia);
@@ -816,9 +826,7 @@ describe("Feature #12 — Reactive window.matchMedia prefers-reduced-motion SMIL
     expect(view.container.querySelector(".lad-step-counter")?.textContent).toBe("Step 2/3");
 
     // Unmount cleans up listener
-    act(() => {
-      view.root.unmount();
-    });
+    view.unmount();
     expect(removeSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -859,9 +867,7 @@ describe("Feature #12 — Reactive window.matchMedia prefers-reduced-motion SMIL
     ).toBe("true");
     expect(findSmilNodes(view.container)).toHaveLength(0);
 
-    act(() => {
-      view.root.unmount();
-    });
+    view.unmount();
     expect(removeListenerSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -34,6 +34,15 @@ function readQueryParam(key: string): string | null {
   return new URLSearchParams(window.location.search).get(key);
 }
 
+function getMaxSideWidth(vpWidth: number, hasTocGridTrack: boolean): number {
+  const tocTrack = hasTocGridTrack && vpWidth >= 1280 ? 260 : 0;
+  const resizerTrack = 12;
+  const minMainWidth = 320;
+  const availableMax = vpWidth - tocTrack - resizerTrack - minMainWidth;
+  const ratioMax = Math.round(vpWidth * 0.62);
+  return Math.min(1040, Math.max(380, Math.min(ratioMax, availableMax)));
+}
+
 function buildConceptLeanSnippet(
   exp: ParagraphExplanation | null,
   persona: PersonaId
@@ -128,10 +137,18 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     return !isNarrow;
   });
 
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1440
+  );
+
   const [sideWidth, setSideWidth] = useState<number>(() => {
     if (typeof window === "undefined") return 560;
-    const saved = Number(window.localStorage.getItem("lad-side-width"));
-    if (Number.isFinite(saved) && saved >= 380 && saved <= 1040) return saved;
+    try {
+      const saved = Number(window.localStorage.getItem("lad-side-width"));
+      if (Number.isFinite(saved) && saved >= 380 && saved <= 1040) return saved;
+    } catch {
+      // ignore storage access failure
+    }
     return Math.min(640, Math.max(460, Math.round(window.innerWidth * 0.42)));
   });
   const [isResizing, setIsResizing] = useState<boolean>(false);
@@ -155,10 +172,13 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const pinnedRef = useRef<string | null>(null);
   const triggerModeRef = useRef<TriggerMode>(triggerMode);
   const sideModeRef = useRef<SideViewMode>(sideMode);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+  const hasTocGridTrackRef = useRef<boolean>(tocOpen);
 
   pinnedRef.current = pinnedId;
   triggerModeRef.current = triggerMode;
   sideModeRef.current = sideMode;
+  hasTocGridTrackRef.current = tocOpen;
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -168,6 +188,26 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setViewportWidth(window.innerWidth);
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isMobileLayout) {
+      resizeCleanupRef.current?.();
+    }
+  }, [isMobileLayout]);
 
   const animationCounts = useMemo(
     () => getExplanationCountsByPage(book),
@@ -322,10 +362,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   }, [payload, sectionHash]);
 
   const clampSideWidth = useCallback((raw: number): number => {
-    if (typeof window === "undefined") return Math.max(380, Math.min(1040, raw));
-    const maxAllowed = Math.min(
-      1040,
-      Math.max(440, Math.round(window.innerWidth * 0.62))
+    if (typeof window === "undefined") {
+      return Math.round(Math.max(380, Math.min(1040, raw)));
+    }
+    const maxAllowed = getMaxSideWidth(
+      window.innerWidth,
+      hasTocGridTrackRef.current
     );
     return Math.round(Math.max(380, Math.min(maxAllowed, raw)));
   }, []);
@@ -333,31 +375,59 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const handleResizePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault();
+      resizeCleanupRef.current?.();
+
       const target = e.currentTarget;
+      const capturedPointerId = e.pointerId;
       try {
-        target.setPointerCapture(e.pointerId);
+        target.setPointerCapture(capturedPointerId);
       } catch {
         // ignore environments or synthetic events without pointer capture
       }
       setIsResizing(true);
 
+      let cleaned = false;
       const onMove = (ev: PointerEvent) => {
-        const viewportWidth =
+        if (
+          typeof ev.pointerId === "number" &&
+          typeof capturedPointerId === "number" &&
+          ev.pointerId !== capturedPointerId
+        ) {
+          return;
+        }
+        const currentViewportWidth =
           document.documentElement.clientWidth || window.innerWidth;
-        const next = clampSideWidth(viewportWidth - ev.clientX - 6);
+        const next = clampSideWidth(currentViewportWidth - ev.clientX - 6);
         setSideWidth(next);
       };
       const onEnd = (ev: PointerEvent) => {
-        setIsResizing(false);
-        try {
-          target.releasePointerCapture(ev.pointerId);
-        } catch {
-          // ignore if pointer was not captured
+        if (
+          typeof ev.pointerId === "number" &&
+          typeof capturedPointerId === "number" &&
+          ev.pointerId !== capturedPointerId
+        ) {
+          return;
         }
+        cleanup();
+      };
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onEnd);
         window.removeEventListener("pointercancel", onEnd);
+        try {
+          target.releasePointerCapture(capturedPointerId);
+        } catch {
+          // ignore if pointer was not captured or element detached
+        }
+        setIsResizing(false);
+        if (resizeCleanupRef.current === cleanup) {
+          resizeCleanupRef.current = null;
+        }
       };
+
+      resizeCleanupRef.current = cleanup;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onEnd);
       window.addEventListener("pointercancel", onEnd);
@@ -642,13 +712,16 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
   const showingQed64 = sideMode === "qed64";
   const bookInfo = BOOK_CATALOG[book];
+  const hasTocGridTrack = tocOpen;
+  const maxSideWidth = getMaxSideWidth(viewportWidth, hasTocGridTrack);
+  const effectiveSideWidth = Math.min(Math.max(380, sideWidth), maxSideWidth);
 
   const workspaceClass = `verso-workspace ${tocOpen ? "has-toc" : "toc-hidden"} ${
     showingQed64 ? "is-docked-workspace" : ""
   } ${isResizing ? "is-resizing" : ""}`;
 
   const workspaceStyle = !isMobileLayout
-    ? ({ "--side-width": `${sideWidth}px` } as React.CSSProperties)
+    ? ({ "--side-width": `${effectiveSideWidth}px` } as React.CSSProperties)
     : undefined;
 
   return (
@@ -770,8 +843,8 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               : "Resize animations side panel"
           }
           aria-valuemin={380}
-          aria-valuemax={1040}
-          aria-valuenow={sideWidth}
+          aria-valuemax={maxSideWidth}
+          aria-valuenow={effectiveSideWidth}
           tabIndex={0}
           title="Drag to resize side panel (double-click to reset)"
           data-testid="sideview-resizer"
@@ -782,10 +855,22 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") {
               e.preventDefault();
-              setSideWidth((w) => clampSideWidth(w + 40));
+              setSideWidth((w) => {
+                const currentEffective = Math.min(
+                  Math.max(380, w),
+                  maxSideWidth
+                );
+                return clampSideWidth(currentEffective + 40);
+              });
             } else if (e.key === "ArrowRight") {
               e.preventDefault();
-              setSideWidth((w) => clampSideWidth(w - 40));
+              setSideWidth((w) => {
+                const currentEffective = Math.min(
+                  Math.max(380, w),
+                  maxSideWidth
+                );
+                return clampSideWidth(currentEffective - 40);
+              });
             }
           }}
         >

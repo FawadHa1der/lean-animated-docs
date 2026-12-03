@@ -62,7 +62,7 @@ export const CompanionStage: React.FC<CompanionStageProps> = ({
         list.scrollLeft += pillRect.right - listRect.right + 8;
       }
     }
-  }, [activeExplanation?.id]);
+  }, [activeExplanation?.id, explanations.length]);
 
   return (
     <aside

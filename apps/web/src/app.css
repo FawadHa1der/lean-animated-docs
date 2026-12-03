@@ -1317,6 +1317,7 @@ a {
   border-color: var(--accent);
 }
 
+[data-theme="dark"] .studio-search-input,
 [data-theme="dark"] .studio-template-select {
   color-scheme: dark;
 }
