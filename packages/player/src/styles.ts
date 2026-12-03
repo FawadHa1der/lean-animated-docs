@@ -1510,13 +1510,16 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 /* ---------- Companion Dock & Controls ---------- */
-.lad-companion {
+.lad-scope.lad-companion {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
-.lad-toolbar {
+.lad-scope .lad-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1526,9 +1529,48 @@ export const PLAYER_STYLES = /* css */ `
   background: var(--lad-surface);
   border: 1px solid var(--lad-border);
   box-shadow: var(--lad-shadow-sm);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
-.lad-mode-group {
+.lad-scope .lad-jump-panel {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.lad-scope .lad-jump-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+  min-width: 0;
+}
+
+.lad-scope .lad-jump-heading {
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-scope .lad-jump-count {
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--lad-ink-muted);
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  flex-shrink: 0;
+}
+
+.lad-scope .lad-mode-group {
   display: inline-flex;
   background: var(--lad-surface-2);
   padding: 2px;
@@ -1536,7 +1578,7 @@ export const PLAYER_STYLES = /* css */ `
   gap: 2px;
 }
 
-.lad-mode-btn {
+.lad-scope .lad-mode-btn {
   appearance: none;
   border: none;
   background: transparent;
@@ -1549,13 +1591,13 @@ export const PLAYER_STYLES = /* css */ `
   cursor: pointer;
 }
 
-.lad-mode-btn[aria-pressed="true"] {
+.lad-scope .lad-mode-btn[aria-pressed="true"] {
   background: var(--lad-surface);
   color: var(--lad-ink);
   box-shadow: var(--lad-shadow-sm);
 }
 
-.lad-empty-stage {
+.lad-scope .lad-empty-stage {
   background: var(--lad-surface);
   border: 1px dashed var(--lad-border-strong);
   border-radius: 14px;
@@ -1564,26 +1606,50 @@ export const PLAYER_STYLES = /* css */ `
   color: var(--lad-ink-muted);
 }
 
-.lad-empty-stage h3 {
+.lad-scope .lad-empty-stage h3 {
   margin: 0 0 6px;
   font-family: var(--lad-font-serif);
   font-size: 17px;
   color: var(--lad-ink);
 }
 
-.lad-empty-stage p {
+.lad-scope .lad-empty-stage p {
   margin: 0 0 12px;
   font-size: 13px;
 }
 
-.lad-concept-list {
+.lad-scope .lad-concept-list {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
+  align-content: flex-start;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  max-height: 104px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lad-border-strong) transparent;
 }
 
-.lad-concept-jump {
+.lad-scope .lad-concept-list::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.lad-scope .lad-concept-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lad-scope .lad-concept-list::-webkit-scrollbar-thumb {
+  background: var(--lad-border-strong);
+  border-radius: 999px;
+}
+
+.lad-scope .lad-concept-jump {
   appearance: none;
   border: 1px solid var(--lad-border);
   background: var(--lad-bg);
@@ -1591,16 +1657,34 @@ export const PLAYER_STYLES = /* css */ `
   font-family: var(--lad-font-sans);
   font-size: 11.5px;
   font-weight: 550;
+  line-height: 1.3;
   padding: 5px 10px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 140ms ease;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.lad-concept-jump:hover, .lad-concept-jump.is-current {
+.lad-scope .lad-concept-jump:hover {
   background: var(--lad-type-bg);
   border-color: var(--lad-type-border);
   color: var(--lad-type);
+}
+
+.lad-scope .lad-concept-jump.is-current,
+.lad-scope .lad-concept-jump.is-current:hover {
+  background: var(--lad-accent);
+  border-color: transparent;
+  color: var(--lad-accent-ink);
+  font-weight: 650;
+}
+
+.lad-scope .lad-concept-jump:focus-visible {
+  outline: 2px solid var(--lad-accent);
+  outline-offset: 2px;
 }
 
 /* ============================================================================

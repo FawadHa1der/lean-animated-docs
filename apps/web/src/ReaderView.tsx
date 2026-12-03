@@ -322,8 +322,11 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   }, [payload, sectionHash]);
 
   const clampSideWidth = useCallback((raw: number): number => {
-    if (typeof window === "undefined") return Math.max(380, Math.min(900, raw));
-    const maxAllowed = Math.max(440, Math.round(window.innerWidth * 0.62));
+    if (typeof window === "undefined") return Math.max(380, Math.min(1040, raw));
+    const maxAllowed = Math.min(
+      1040,
+      Math.max(440, Math.round(window.innerWidth * 0.62))
+    );
     return Math.round(Math.max(380, Math.min(maxAllowed, raw)));
   }, []);
 
@@ -331,22 +334,33 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault();
       const target = e.currentTarget;
-      target.setPointerCapture(e.pointerId);
+      try {
+        target.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore environments or synthetic events without pointer capture
+      }
       setIsResizing(true);
 
       const onMove = (ev: PointerEvent) => {
-        const next = clampSideWidth(window.innerWidth - ev.clientX - 16);
+        const viewportWidth =
+          document.documentElement.clientWidth || window.innerWidth;
+        const next = clampSideWidth(viewportWidth - ev.clientX - 6);
         setSideWidth(next);
       };
-      const onEnd = () => {
+      const onEnd = (ev: PointerEvent) => {
         setIsResizing(false);
-        target.removeEventListener("pointermove", onMove);
-        target.removeEventListener("pointerup", onEnd);
-        target.removeEventListener("pointercancel", onEnd);
+        try {
+          target.releasePointerCapture(ev.pointerId);
+        } catch {
+          // ignore if pointer was not captured
+        }
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+        window.removeEventListener("pointercancel", onEnd);
       };
-      target.addEventListener("pointermove", onMove);
-      target.addEventListener("pointerup", onEnd);
-      target.addEventListener("pointercancel", onEnd);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
     },
     [clampSideWidth]
   );
@@ -633,10 +647,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     showingQed64 ? "is-docked-workspace" : ""
   } ${isResizing ? "is-resizing" : ""}`;
 
-  const workspaceStyle =
-    !isMobileLayout
-      ? ({ "--side-width": `${showingQed64 ? sideWidth : 450}px` } as React.CSSProperties)
-      : undefined;
+  const workspaceStyle = !isMobileLayout
+    ? ({ "--side-width": `${sideWidth}px` } as React.CSSProperties)
+    : undefined;
 
   return (
     <div className={workspaceClass} style={workspaceStyle}>
@@ -746,15 +759,21 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
         </article>
       </div>
 
-      {!isMobileLayout && showingQed64 && (
+      {!isMobileLayout && (
         <div
           className="sideview-resizer"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize QED64 side window"
+          aria-label={
+            showingQed64
+              ? "Resize QED64 side window"
+              : "Resize animations side panel"
+          }
+          aria-valuemin={380}
+          aria-valuemax={1040}
           aria-valuenow={sideWidth}
           tabIndex={0}
-          title="Drag to resize side window (double-click to reset)"
+          title="Drag to resize side panel (double-click to reset)"
           data-testid="sideview-resizer"
           onPointerDown={handleResizePointerDown}
           onDoubleClick={() =>
