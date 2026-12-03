@@ -23,6 +23,14 @@ import {
   MemoryLabView,
   RewriteLensView
 } from "./DeepConceptTemplates.js";
+import {
+  BalanceScaleView,
+  BouncerGateView,
+  KitchenAssemblyView,
+  RealWorldLedgerView,
+  ScopeCurtainView,
+  VendingMachineView
+} from "./AnalogyWorldTemplates.js";
 
 export interface VisualRendererProps {
   visual: VisualState;
@@ -31,7 +39,12 @@ export interface VisualRendererProps {
   reducedMotion?: boolean;
 }
 
-export const VisualRenderer: React.FC<VisualRendererProps> = ({ visual }) => {
+export const VisualRenderer: React.FC<VisualRendererProps> = ({
+  visual,
+  persona,
+  onInteract,
+  reducedMotion
+}) => {
   switch (visual.template) {
     case "typed-boxes":
       return <TypedBoxesView visual={visual} />;
@@ -63,59 +76,59 @@ export const VisualRenderer: React.FC<VisualRendererProps> = ({ visual }) => {
       return <RewriteLensView visual={visual} />;
     case "memory-lab":
       return <MemoryLabView visual={visual} />;
-    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
     case "balance-scale":
       return (
-        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-balance-scale">
-          <div className="lad-fun-head">
-            <span className="lad-fun-kicker">{visual.title}</span>
-          </div>
-        </div>
+        <BalanceScaleView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
       );
-    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
     case "vending-machine":
       return (
-        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-vending-machine">
-          <div className="lad-fun-head">
-            <span className="lad-fun-kicker">{visual.title}</span>
-          </div>
-        </div>
+        <VendingMachineView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
       );
-    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
     case "bouncer-gate":
       return (
-        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-bouncer-gate">
-          <div className="lad-fun-head">
-            <span className="lad-fun-kicker">{visual.title}</span>
-          </div>
-        </div>
+        <BouncerGateView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
       );
-    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
     case "kitchen-assembly":
       return (
-        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-kitchen-assembly">
-          <div className="lad-fun-head">
-            <span className="lad-fun-kicker">{visual.title}</span>
-          </div>
-        </div>
+        <KitchenAssemblyView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
       );
-    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
     case "real-world-ledger":
       return (
-        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-real-world-ledger">
-          <div className="lad-fun-head">
-            <span className="lad-fun-kicker">{visual.title}</span>
-          </div>
-        </div>
+        <RealWorldLedgerView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
       );
-    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
     case "scope-curtain":
       return (
-        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-scope-curtain">
-          <div className="lad-fun-head">
-            <span className="lad-fun-kicker">{visual.title}</span>
-          </div>
-        </div>
+        <ScopeCurtainView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
       );
     default: {
       const _exhaustive: never = visual;

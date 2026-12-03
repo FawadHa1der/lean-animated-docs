@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   PERSONAS,
   PERSONA_MAP,
@@ -6,8 +6,20 @@ import {
   type ParagraphExplanation,
   type PersonaId
 } from "@lad/core";
+import { AnalogyIconSvg } from "./templates/AnalogyIcons.js";
 import { VisualRenderer } from "./templates/VisualRenderer.js";
 import { renderInlineRichText } from "./richText.js";
+
+function getReducedMotionQuery(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return null;
+  }
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)") ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export interface StagePlayerProps {
   explanation: ParagraphExplanation;
@@ -41,22 +53,60 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
     [explanation, persona]
   );
 
-  const prefersReducedMotion = useMemo(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
+    Boolean(getReducedMotionQuery()?.matches)
+  );
+  const reducedMotionRef = useRef(prefersReducedMotion);
+  reducedMotionRef.current = prefersReducedMotion;
+
+  useEffect(() => {
+    const mq = getReducedMotionQuery();
+    if (!mq) return;
+    setPrefersReducedMotion(Boolean(mq.matches));
+    const handleChange = (event?: MediaQueryListEvent) => {
+      const next =
+        typeof (event as Partial<MediaQueryListEvent> | undefined)?.matches === "boolean"
+          ? (event as MediaQueryListEvent).matches
+          : Boolean(mq.matches);
+      setPrefersReducedMotion(next);
+    };
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", handleChange);
+      return () => mq.removeEventListener("change", handleChange);
+    }
+    if (typeof mq.addListener === "function") {
+      mq.addListener(handleChange);
+      return () => {
+        if (typeof mq.removeListener === "function") {
+          mq.removeListener(handleChange);
+        }
+      };
+    }
+    return undefined;
   }, []);
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(autoPlay && !prefersReducedMotion);
+  const [isPlaying, setIsPlaying] = useState(() => autoPlay && !prefersReducedMotion);
   const [speedIdx, setSpeedIdx] = useState(1);
 
   const speed = SPEEDS[speedIdx] ?? 1;
 
-  // Reset playback when switching paragraph or persona
+  const handleInteract = useCallback(() => {
+    setIsPlaying(false);
+  }, []);
+
+  // Reset playback when switching paragraph, persona, or autoPlay prop
   useEffect(() => {
     setStepIndex(0);
-    setIsPlaying(autoPlay && !prefersReducedMotion);
-  }, [explanation.id, persona, autoPlay, prefersReducedMotion]);
+    setIsPlaying(autoPlay && !reducedMotionRef.current);
+  }, [explanation.id, persona, autoPlay]);
+
+  // Pause autoplay if reduced-motion activates at runtime without resetting stepIndex
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setIsPlaying(false);
+    }
+  }, [prefersReducedMotion]);
 
   const steps = resolved?.asset.kind === "scene" ? resolved.asset.steps : [];
   const lastStepIndex = Math.max(steps.length - 1, 0);
@@ -112,11 +162,30 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
     <section
       className="lad-scope lad-stage-card"
       data-lad-theme={theme}
+      data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       data-testid="lad-stage-player"
       aria-label={`Visual explanation: ${asset.title}`}
       tabIndex={0}
       onKeyDown={(e) => {
         if (steps.length === 0) return;
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName ?? "";
+        const isFormControl =
+          tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+        if (
+          e.key === " " &&
+          target !== e.currentTarget &&
+          Boolean(
+            target?.closest?.(
+              'button, a, input, select, textarea, [role="button"], [role="tab"]'
+            )
+          )
+        ) {
+          return;
+        }
+        if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && isFormControl) {
+          return;
+        }
         if (e.key === "ArrowRight") {
           e.preventDefault();
           setIsPlaying(false);
@@ -197,13 +266,80 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
         </div>
       )}
 
+      {asset.kind === "scene" && asset.analogy && (
+        <div
+          className={`lad-analogy-frame${compact ? " is-compact" : ""}`}
+          data-testid="lad-analogy-frame"
+        >
+          <div className="lad-analogy-top">
+            <span className="lad-analogy-icon" aria-hidden="true">
+              <AnalogyIconSvg icon={asset.analogy.icon} />
+            </span>
+            <div className="lad-analogy-copy">
+              <div className="lad-analogy-world">
+                {renderInlineRichText(asset.analogy.world)}
+              </div>
+              <div className="lad-analogy-setting">
+                {renderInlineRichText(asset.analogy.setting)}
+              </div>
+            </div>
+          </div>
+          {asset.analogy.bridge && asset.analogy.bridge.length > 0 && (
+            <div
+              className="lad-analogy-bridge"
+              aria-label="Real life to Lean mapping"
+            >
+              {asset.analogy.bridge.map((item, idx) => {
+                const familiarText = item.familiar?.trim();
+                return (
+                  <span key={`${item.realLife}-${idx}`} className="lad-analogy-chip">
+                    <span className="lad-analogy-real">
+                      {renderInlineRichText(item.realLife)}
+                    </span>
+                    <span className="lad-analogy-arrow" aria-hidden="true">
+                      ↔
+                    </span>
+                    <code className="lad-analogy-lean">
+                      {item.inLean.replace(/`/g, "")}
+                    </code>
+                    {familiarText && (
+                      <>
+                        <span className="lad-analogy-arrow" aria-hidden="true">
+                          ↔
+                        </span>
+                        <span className="lad-analogy-familiar">
+                          {renderInlineRichText(familiarText)}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       <div
         className="lad-canvas"
         style={compact ? { minHeight: 185, padding: "14px 12px 10px" } : undefined}
       >
         {asset.kind === "scene" && currentStep && (
-          <React.Fragment key={`${explanation.id}-${personaUsed}-${currentStep.id}`}>
-            <VisualRenderer visual={currentStep.visual} />
+          <>
+            {currentStep.stepBadge?.trim() && (
+              <div className="lad-step-ribbon">
+                <span className="lad-step-ribbon-badge" data-testid="lad-step-badge">
+                  {renderInlineRichText(currentStep.stepBadge.trim())}
+                </span>
+              </div>
+            )}
+            <VisualRenderer
+              key={`${explanation.id}-${personaUsed}-${currentStep.visual.template}`}
+              visual={currentStep.visual}
+              persona={personaUsed}
+              onInteract={handleInteract}
+              reducedMotion={prefersReducedMotion}
+            />
             {(currentStep.highlightCode || currentStep.leanCheck) && (
               <div className="lad-code-bar">
                 <div className="lad-code-bar-head">
@@ -232,7 +368,7 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
                 </pre>
               </div>
             )}
-          </React.Fragment>
+          </>
         )}
 
         {asset.kind === "video" && (

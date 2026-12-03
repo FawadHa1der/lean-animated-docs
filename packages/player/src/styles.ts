@@ -1,3 +1,5 @@
+import { PLAYER_WORLD_STYLES } from "./styles-worlds.js";
+
 /**
  * Shared Vanilla CSS design system for the Lean Animated Docs Stage Player
  * and Companion UI. Exported as a string so both the Web App and the Chrome
@@ -2849,4 +2851,4 @@ export const PLAYER_STYLES = /* css */ `
     transform: rotate(90deg);
   }
 }
-`;
+` + "\n" + PLAYER_WORLD_STYLES;
