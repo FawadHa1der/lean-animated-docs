@@ -1393,9 +1393,14 @@ a {
   position: relative;
 }
 
+.verso-prose pre.has-qed-action,
+.verso-prose code.hl.lean.block.has-qed-action {
+  padding-top: 34px;
+}
+
 .lad-prose-qed-btn {
   position: absolute;
-  top: 8px;
+  top: 7px;
   right: 8px;
   appearance: none;
   border: 1px solid var(--border-strong);
@@ -1422,6 +1427,36 @@ a {
 .verso-prose .has-qed-action .lad-prose-qed-btn:hover,
 .lad-prose-qed-btn:hover {
   background: var(--accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.lad-prose-qed-btn.is-error-demo {
+  border-color: rgba(217, 119, 6, 0.42);
+  color: #b45309;
+  background: color-mix(in srgb, rgba(217, 119, 6, 0.08) 70%, var(--surface));
+}
+
+[data-theme="dark"] .lad-prose-qed-btn.is-error-demo {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.36);
+}
+
+.verso-prose .has-qed-action:hover .lad-prose-qed-btn.is-error-demo,
+.lad-prose-qed-btn.is-error-demo:focus-visible {
+  opacity: 1;
+  border-color: rgba(217, 119, 6, 0.65);
+  color: #b45309;
+}
+
+[data-theme="dark"] .verso-prose .has-qed-action:hover .lad-prose-qed-btn.is-error-demo,
+[data-theme="dark"] .lad-prose-qed-btn.is-error-demo:focus-visible {
+  color: #fcd34d;
+}
+
+.verso-prose .has-qed-action .lad-prose-qed-btn.is-error-demo:hover,
+.lad-prose-qed-btn.is-error-demo:hover {
+  background: #d97706;
   color: #ffffff;
   border-color: transparent;
 }
@@ -2053,6 +2088,10 @@ a {
     display: block;
     overflow-x: auto;
     max-width: 100%;
+  }
+  .verso-prose pre.has-qed-action,
+  .verso-prose code.hl.lean.block.has-qed-action {
+    padding-top: 12px;
   }
   .lad-prose-qed-btn {
     display: none;

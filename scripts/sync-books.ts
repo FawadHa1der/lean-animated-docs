@@ -375,15 +375,33 @@ async function processPage(
     metaHint.title || (h1El ? cleanHeadingText(h1El) : cfg.title) || cfg.title;
   const slug = pagePathToSlug(pagePath);
   const mainHtml = main.innerHTML;
-  const contentHash = sha256Hex(
-    JSON.stringify({ mainHtml, runnableSnippets, sections })
-  ).slice(0, 16);
 
   const prev = existingBySlug.get(slug);
-  const syncedAt =
-    prev && prev.contentHash === contentHash
-      ? prev.syncedAt
-      : new Date().toISOString();
+  const htmlUnchanged =
+    Boolean(prev) &&
+    prev!.mainHtml === mainHtml &&
+    JSON.stringify(prev!.sections) === JSON.stringify(sections) &&
+    Boolean(prev!.snippetMeta);
+
+  const finalRunnableSnippets = htmlUnchanged
+    ? prev!.runnableSnippets
+    : runnableSnippets;
+  const finalSnippetMeta = htmlUnchanged ? prev!.snippetMeta : undefined;
+
+  const contentHash = htmlUnchanged
+    ? prev!.contentHash
+    : sha256Hex(
+        JSON.stringify({
+          mainHtml,
+          runnableSnippets: finalRunnableSnippets,
+          snippetMeta: finalSnippetMeta,
+          sections
+        })
+      ).slice(0, 16);
+
+  const syncedAt = htmlUnchanged
+    ? prev!.syncedAt
+    : new Date().toISOString();
 
   const searchEntries = buildPageSearchEntries(
     main,
@@ -403,7 +421,8 @@ async function processPage(
     contentHash,
     syncedAt,
     sections,
-    runnableSnippets,
+    runnableSnippets: finalRunnableSnippets,
+    ...(finalSnippetMeta ? { snippetMeta: finalSnippetMeta } : {}),
     mainHtml
   };
 

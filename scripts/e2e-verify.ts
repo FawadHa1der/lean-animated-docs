@@ -242,12 +242,27 @@ async function main(): Promise<void> {
         throw new Error(`Expected sideview-resizer width to increase (${beforeWidth} -> ${afterWidth})`);
       }
 
-      await page.waitForTimeout(800);
+      // Verify Lean-4.36-verified Try in QED64 and Inspect error buttons on TPIL4 Ch. 2
+      const tpilVerifiedBtns = await page.locator(".lad-prose-qed-btn[data-snippet-status='verified']").count();
+      const tpilErrDemoBtns = await page.locator(".lad-prose-qed-btn[data-snippet-status='expected-error']").count();
+      if (tpilVerifiedBtns < 55 || tpilErrDemoBtns < 1) {
+        throw new Error(
+          `Expected >= 55 verified and >= 1 expected-error QED64 buttons on TPIL4 Ch. 2, got verified=${tpilVerifiedBtns}, expectedError=${tpilErrDemoBtns}`
+        );
+      }
+      await page.locator(".lad-prose-qed-btn[data-snippet-status='verified']").first().click();
+      await page.waitForTimeout(200);
+      const qedSubAfterClick = (await page.locator(".qed64-sub").textContent()) ?? "";
+      if (!qedSubAfterClick.includes("Ex. 1")) {
+        throw new Error(`Expected QED64 subtitle to load Ex. 1 after click, got: ${qedSubAfterClick}`);
+      }
+
+      await page.waitForTimeout(600);
       await page.screenshot({
         path: path.join(SHOT_DIR, "tpil4-default-qed64.png")
       });
       console.log(
-        `  [PASS] Decluttered 2-tab TPIL4 view: 0 Both tab, 0 clutter bars, ${tpilTocCount} TOC chapters, QED64 default (init-only), resizer ${beforeWidth}->${afterWidth}px.`
+        `  [PASS] Decluttered 2-tab TPIL4 view: 0 Both tab, 0 clutter bars, ${tpilTocCount} TOC chapters, ${tpilVerifiedBtns} verified + ${tpilErrDemoBtns} error-demo QED64 buttons, resizer ${beforeWidth}->${afterWidth}px.`
       );
 
       // Click inline beacon -> switches cleanly to Animations tab & renders playable ShapeSorter!
@@ -365,13 +380,23 @@ async function main(): Promise<void> {
       if (!fpilStats.includes("71 verbatim pages")) {
         throw new Error(`Expected FPIL sidebar stats to include '71 verbatim pages', got: ${fpilStats}`);
       }
+      // Verify FPIL Ch. 1.1 verified (including wrapped bare expressions) & expected-error QED64 buttons
+      const fpilEvalVerified = await page.locator(".lad-prose-qed-btn[data-snippet-status='verified']").count();
+      const fpilEvalErrDemo = await page.locator(".lad-prose-qed-btn[data-snippet-status='expected-error']").count();
+      if (fpilEvalVerified < 6 || fpilEvalErrDemo < 1) {
+        throw new Error(
+          `Expected >= 6 verified and >= 1 expected-error QED64 buttons on FPIL Ch. 1.1, got verified=${fpilEvalVerified}, expectedError=${fpilEvalErrDemo}`
+        );
+      }
       // Switch to QED64 tab to capture FPIL default-style reading + live QED64
       await page.getByTestId("sideview-tab-qed64").click();
       await page.waitForTimeout(350);
       await page.screenshot({
         path: path.join(SHOT_DIR, "fpil-default-qed64.png")
       });
-      console.log(`  [PASS] Full FPIL book loaded (${fpilStats.trim()}).`);
+      console.log(
+        `  [PASS] Full FPIL book loaded (${fpilStats.trim()}, ${fpilEvalVerified} verified + ${fpilEvalErrDemo} error-demo QED64 buttons on Ch. 1.1).`
+      );
 
       // Test NEW Template #15a: MemoryLab (stack-order) on FPIL Ch. 7.3 Ordering Monad Transformers!
       await page.getByTestId("book-search-input").fill("Ordering Monad Transformers");

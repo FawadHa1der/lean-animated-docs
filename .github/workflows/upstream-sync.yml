@@ -46,8 +46,27 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Crawl latest verbatim TPIL4 & FPIL Verso books
-        run: pnpm sync:books
+      - name: Cache elan / Lean 4 toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-stable-${{ runner.os }}-v1
+
+      - name: Setup Lean 4 (elan) toolchain
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -fsSL https://elan.lean-lang.org/elan-init.sh \
+              | sh -s -- -y --default-toolchain stable --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+
+      - name: Crawl latest verbatim TPIL4 & FPIL Verso books & build verified QED64 snippets
+        run: |
+          pnpm --filter @lad/core build
+          pnpm sync:books
+          pnpm build:book-snippets
 
       - name: Detect upstream verbatim book diff
         id: diff
@@ -68,23 +87,13 @@ jobs:
           pnpm --filter @lad/core --filter @lad/content --filter @lad/player build
           pnpm check:anchors --local --markdown drift-report.md --json drift-report.json
 
-      - name: Cache elan / Lean 4 toolchain
-        uses: actions/cache@v4
-        with:
-          path: ~/.elan
-          key: elan-stable-${{ runner.os }}-v1
-
-      - name: Verify all embedded Lean 4 snippets against Lean 4 stable
+      - name: Verify all embedded animation & book QED64 Lean 4 snippets
         id: lean_check
         continue-on-error: true
         run: |
-          if [ ! -x "$HOME/.elan/bin/elan" ]; then
-            curl -fsSL https://elan.lean-lang.org/elan-init.sh \
-              | sh -s -- -y --default-toolchain stable --no-modify-path
-          fi
           export PATH="$HOME/.elan/bin:$PATH"
           lean --version
-          pnpm check:lean 2>&1 | tee lean-check.log
+          (pnpm check:lean && pnpm check:book-snippets) 2>&1 | tee lean-check.log
 
       - name: Run unit tests & build all 3 site bundles
         id: build_test

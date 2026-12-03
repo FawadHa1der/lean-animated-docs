@@ -69,7 +69,7 @@ jobs:
           path: ~/.elan
           key: elan-stable-${{ runner.os }}-v1
 
-      - name: Install Lean 4 (elan) & verify all 294 embedded Lean snippets
+      - name: Install Lean 4 (elan) & verify all animation + TPIL4/FPIL QED64 snippets
         run: |
           if [ ! -x "$HOME/.elan/bin/elan" ]; then
             curl -fsSL https://elan.lean-lang.org/elan-init.sh \
@@ -79,8 +79,9 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           lean --version
           pnpm check:lean
+          pnpm check:book-snippets
 
-      - name: Verify all 35 live TPIL4 & FPIL upstream paragraph anchors
+      - name: Verify all 65 live TPIL4 & FPIL upstream paragraph anchors
         run: pnpm check:anchors
 
       - name: Cache Playwright Chromium browser

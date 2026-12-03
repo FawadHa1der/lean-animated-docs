@@ -12,8 +12,10 @@
     "test:watch": "vitest",
     "typecheck": "pnpm -r typecheck",
     "sync:books": "tsx scripts/sync-books.ts",
+    "build:book-snippets": "tsx scripts/build-book-snippets.ts",
     "check:anchors": "tsx scripts/check-anchors.ts",
     "check:lean": "tsx scripts/check-lean.ts",
+    "check:book-snippets": "tsx scripts/check-book-snippets.ts",
     "export:gif": "tsx scripts/export-gif.ts",
     "test:e2e": "tsx scripts/e2e-verify.ts"
   },

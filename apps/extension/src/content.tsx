@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import {
+  collectLeanCodeTargets,
   detectVersoLocation,
+  extractCleanLeanFromElement,
+  isErrorAnnotatedElement,
   isInsideVersoTooltipToken,
   resolveAnchors,
   type ParagraphExplanation,
@@ -435,54 +438,22 @@ function bootstrapExtensionContentScript(): void {
   }
 
   // Inject subtle "∎ Try in QED64" buttons onto official Lean code examples
-  const extractCleanLean = (blockEl: HTMLElement): string => {
-    const clone = blockEl.cloneNode(true) as HTMLElement;
-    const strip = [
-      ".hidden",
-      ".hover-info",
-      ".tactic-state",
-      ".tactic-toggle",
-      ".copy-button",
-      ".lean-output",
-      ".lad-ext-qed-btn"
-    ];
-    for (const sel of strip) {
-      clone.querySelectorAll(sel).forEach((el) => el.remove());
-    }
-    const childBlocks = Array.from(
-      clone.querySelectorAll<HTMLElement>("code.hl.lean.block")
-    );
-    const raw =
-      childBlocks.length > 0
-        ? childBlocks
-            .map((c) => (c.textContent ?? "").replace(/\u00a0/g, " ").trimEnd())
-            .filter((t) => t.trim().length > 0)
-            .join("\n")
-        : (clone.textContent ?? "").replace(/\u00a0/g, " ");
-    return raw.replace(/\n{3,}/g, "\n\n").trim();
-  };
-
-  const codeTargets: HTMLElement[] = [];
-  document.querySelectorAll<HTMLElement>("main .example").forEach((el) => {
-    codeTargets.push(el);
-  });
-  document
-    .querySelectorAll<HTMLElement>("main code.hl.lean.block")
-    .forEach((el) => {
-      if (!el.closest(".example, .eval-steps, .hidden")) {
-        codeTargets.push(el);
-      }
-    });
+  // (keeping Verso `.hidden` setup blocks so TPIL4 examples compile standalone!)
+  const mainEl = document.querySelector("main") ?? document.body;
+  const codeTargets = collectLeanCodeTargets(mainEl);
 
   codeTargets.forEach((blockEl, idx) => {
-    const code = extractCleanLean(blockEl);
+    const code = extractCleanLeanFromElement(blockEl, { keepHidden: true });
     if (!code || code.length < 4) return;
+    const isErrDemo = isErrorAnnotatedElement(blockEl);
     blockEl.classList.add("lad-ext-has-qed");
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "lad-ext-qed-btn";
-    btn.textContent = "∎ Try in QED64";
-    btn.title = "Open and run this Lean 4 snippet in the docked QED64 Side Panel";
+    btn.textContent = isErrDemo ? "∎ Inspect error" : "∎ Try in QED64";
+    btn.title = isErrDemo
+      ? "This example intentionally triggers a Lean error — inspect it in the QED64 Side Panel"
+      : "Open and run this Lean 4 snippet in the docked QED64 Side Panel";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
