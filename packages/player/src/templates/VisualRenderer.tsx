@@ -47,35 +47,140 @@ export const VisualRenderer: React.FC<VisualRendererProps> = ({
 }) => {
   switch (visual.template) {
     case "typed-boxes":
-      return <TypedBoxesView visual={visual} />;
+      return (
+        <TypedBoxesView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "function-pipe":
-      return <FunctionPipeView visual={visual} />;
+      return (
+        <FunctionPipeView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "proof-board":
-      return <ProofBoardView visual={visual} />;
+      return (
+        <ProofBoardView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "curry-howard":
-      return <CurryHowardView visual={visual} />;
+      return (
+        <CurryHowardView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "mental-bridge":
-      return <MentalBridgeView visual={visual} />;
+      return (
+        <MentalBridgeView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "inductive-tree":
-      return <InductiveTreeView visual={visual} />;
+      return (
+        <InductiveTreeView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "monad-railway":
-      return <MonadRailwayView visual={visual} />;
+      return (
+        <MonadRailwayView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "universe-tower":
-      return <UniverseTowerView visual={visual} />;
+      return (
+        <UniverseTowerView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "shape-sorter":
-      return <ShapeSorterView visual={visual} />;
+      return (
+        <ShapeSorterView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "lock-and-key":
-      return <LockAndKeyView visual={visual} />;
+      return (
+        <LockAndKeyView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "adapter-socket":
-      return <AdapterSocketView visual={visual} />;
+      return (
+        <AdapterSocketView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "domino-chain":
-      return <DominoChainView visual={visual} />;
+      return (
+        <DominoChainView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "dependent-dial":
-      return <DependentDialView visual={visual} />;
+      return (
+        <DependentDialView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "rewrite-lens":
-      return <RewriteLensView visual={visual} />;
+      return (
+        <RewriteLensView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "memory-lab":
-      return <MemoryLabView visual={visual} />;
+      return (
+        <MemoryLabView
+          visual={visual}
+          persona={persona}
+          onInteract={onInteract}
+          reducedMotion={reducedMotion}
+        />
+      );
     case "balance-scale":
       return (
         <BalanceScaleView

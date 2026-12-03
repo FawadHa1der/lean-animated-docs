@@ -1,5 +1,12 @@
-import React from "react";
-import type { SemanticRole, VisualState } from "@lad/core";
+import React, { useState } from "react";
+import type { PersonaId, SemanticRole, VisualState } from "@lad/core";
+import { renderInlineRichText } from "../richText.js";
+
+type CoreCommonProps = {
+  persona?: PersonaId;
+  onInteract?: () => void;
+  reducedMotion?: boolean;
+};
 
 const RoleIcon: React.FC<{ role: SemanticRole }> = ({ role }) => {
   switch (role) {
@@ -105,71 +112,85 @@ const RoleIcon: React.FC<{ role: SemanticRole }> = ({ role }) => {
   }
 };
 
-function renderCallout(text: string): React.ReactNode {
-  return text.split(/(`[^`]+`)/g).map((part, i) =>
-    part.startsWith("`") && part.endsWith("`") ? (
-      <code key={i}>{part.slice(1, -1)}</code>
-    ) : (
-      <React.Fragment key={i}>{part}</React.Fragment>
-    )
+const AnimatedFlowArrow: React.FC<{
+  label?: string;
+  active?: boolean;
+  dashed?: boolean;
+  reducedMotion?: boolean;
+}> = ({ label, active = true, dashed = false, reducedMotion = false }) => {
+  const showActive = active && !dashed;
+  const strokeColor = showActive ? "var(--lad-accent)" : "var(--lad-ink-subtle)";
+
+  return (
+    <div className="lad-box-arrow" aria-hidden="true">
+      {label && <span className="lad-arrow-pill">{renderInlineRichText(label)}</span>}
+      <svg className="lad-flow-svg" viewBox="0 0 38 18">
+        <line
+          x1="2"
+          y1="9"
+          x2="30"
+          y2="9"
+          stroke={strokeColor}
+          strokeWidth="2"
+          strokeDasharray={dashed ? "4 3" : showActive && !reducedMotion ? "4 4" : undefined}
+          className={
+            dashed
+              ? "lad-flow-line-dashed"
+              : showActive && !reducedMotion
+                ? "lad-flow-line is-active"
+                : undefined
+          }
+        />
+        <polyline
+          points="26,4.5 33,9 26,13.5"
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {showActive && !reducedMotion && (
+          <circle r="3" cy="9" fill="var(--lad-accent)" className="lad-flow-bead">
+            <animate
+              attributeName="cx"
+              from="4"
+              to="30"
+              dur="1.45s"
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="opacity"
+              values="0;1;1;0"
+              keyTimes="0;0.15;0.82;1"
+              dur="1.45s"
+              repeatCount="indefinite"
+            />
+          </circle>
+        )}
+        {showActive && reducedMotion && (
+          <circle cx="17" cy="9" r="2.6" fill="var(--lad-accent)" />
+        )}
+      </svg>
+    </div>
   );
-}
+};
 
-const AnimatedFlowArrow: React.FC<{ label?: string; active?: boolean }> = ({
-  label,
-  active = true
-}) => (
-  <div className="lad-box-arrow" aria-hidden="true">
-    {label && <span className="lad-arrow-pill">{label}</span>}
-    <svg className="lad-flow-svg" viewBox="0 0 38 18">
-      <line
-        x1="2"
-        y1="9"
-        x2="30"
-        y2="9"
-        className={`lad-flow-line ${active ? "is-active" : ""}`}
-      />
-      <polyline
-        points="26,4.5 33,9 26,13.5"
-        fill="none"
-        stroke={active ? "var(--lad-accent)" : "currentColor"}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {active && (
-        <circle r="3" cy="9" fill="var(--lad-accent)" className="lad-flow-bead">
-          <animate
-            attributeName="cx"
-            from="4"
-            to="30"
-            dur="1.45s"
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="opacity"
-            values="0;1;1;0"
-            keyTimes="0;0.15;0.82;1"
-            dur="1.45s"
-            repeatCount="indefinite"
-          />
-        </circle>
-      )}
-    </svg>
-  </div>
-);
-
-type TypedBoxesProps = {
+type TypedBoxesProps = CoreCommonProps & {
   visual: Extract<VisualState, { template: "typed-boxes" }>;
 };
 
-export const TypedBoxesView: React.FC<TypedBoxesProps> = ({ visual }) => {
+export const TypedBoxesView: React.FC<TypedBoxesProps> = ({
+  visual,
+  reducedMotion = false
+}) => {
   const arrowAfter = (boxId: string) =>
     visual.arrows?.find((a) => a.from === boxId);
 
   return (
     <div
       className="lad-step-anim"
+      data-testid="lad-tpl-typed-boxes"
+      data-reduced-motion={reducedMotion ? "true" : "false"}
       style={{ display: "flex", flexDirection: "column", gap: 11 }}
     >
       <div className="lad-boxes-row">
@@ -181,7 +202,7 @@ export const TypedBoxesView: React.FC<TypedBoxesProps> = ({ visual }) => {
                 className={`lad-tbox lad-role-${box.role} ${
                   box.highlight ? "is-highlight" : ""
                 } ${box.muted ? "is-muted" : ""}`}
-                style={{ animationDelay: `${boxIdx * 110}ms` }}
+                style={{ animationDelay: reducedMotion ? "0ms" : `${boxIdx * 110}ms` }}
               >
                 <div className="lad-tbox-top">
                   <span className="lad-tbox-badge">
@@ -207,7 +228,11 @@ export const TypedBoxesView: React.FC<TypedBoxesProps> = ({ visual }) => {
                       <span
                         key={`${box.id}-n-${idx}`}
                         className={`lad-tbox-chip lad-role-${item.role}`}
-                        style={{ animationDelay: `${(boxIdx + idx + 1) * 90}ms` }}
+                        style={{
+                          animationDelay: reducedMotion
+                            ? "0ms"
+                            : `${(boxIdx + idx + 1) * 90}ms`
+                        }}
                       >
                         <RoleIcon role={item.role} />
                         <span>{item.label}</span>
@@ -217,33 +242,50 @@ export const TypedBoxesView: React.FC<TypedBoxesProps> = ({ visual }) => {
                   </div>
                 )}
               </div>
-              {arrow && <AnimatedFlowArrow label={arrow.label} active />}
+              {arrow && (
+                <AnimatedFlowArrow
+                  label={arrow.label}
+                  active={!arrow.dashed}
+                  dashed={Boolean(arrow.dashed)}
+                  reducedMotion={reducedMotion}
+                />
+              )}
             </React.Fragment>
           );
         })}
       </div>
 
       {visual.callout && (
-        <div className="lad-callout">{renderCallout(visual.callout)}</div>
+        <div className="lad-callout">{renderInlineRichText(visual.callout)}</div>
       )}
     </div>
   );
 };
 
-type FunctionPipeProps = {
+type FunctionPipeProps = CoreCommonProps & {
   visual: Extract<VisualState, { template: "function-pipe" }>;
 };
 
-export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
-  const [pickedInputIdx, setPickedInputIdx] = React.useState<number | null>(null);
+export const FunctionPipeView: React.FC<FunctionPipeProps> = ({
+  visual,
+  onInteract,
+  reducedMotion = false
+}) => {
+  const [prevVisual, setPrevVisual] = useState(visual);
+  const [pickedInputIdx, setPickedInputIdx] = useState<number | null>(null);
 
-  React.useEffect(() => {
+  if (prevVisual !== visual) {
+    setPrevVisual(visual);
     setPickedInputIdx(null);
-  }, [visual]);
+  }
 
   const interactiveInputs = visual.interactiveInputs ?? [];
+  const safePickedIdx =
+    pickedInputIdx !== null && interactiveInputs.length > 0
+      ? Math.min(Math.max(pickedInputIdx, 0), interactiveInputs.length - 1)
+      : null;
   const picked =
-    pickedInputIdx !== null ? interactiveInputs[pickedInputIdx] ?? null : null;
+    safePickedIdx !== null ? interactiveInputs[safePickedIdx] ?? null : null;
 
   const displayInput = picked ? picked.label : visual.input.label;
   const displayOutput = picked ? picked.result : visual.output.label;
@@ -252,7 +294,11 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
   const hasActiveStage = picked ? true : visual.stages.some((s) => s.active);
 
   return (
-    <div className="lad-pipe-wrap lad-step-anim">
+    <div
+      className="lad-pipe-wrap lad-step-anim"
+      data-testid="lad-tpl-function-pipe"
+      data-reduced-motion={reducedMotion ? "true" : "false"}
+    >
       <div className="lad-pipe-header">
         <span className="lad-pipe-name">{visual.machineName}</span>
         <span className="lad-pipe-sig">{visual.machineSignature}</span>
@@ -272,12 +318,15 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
           </div>
         </div>
 
-        <AnimatedFlowArrow active={inConsumed || hasActiveStage} />
+        <AnimatedFlowArrow
+          active={inConsumed || hasActiveStage}
+          reducedMotion={reducedMotion}
+        />
 
         <div className="lad-pipe-col lad-pipe-col-machine">
           <div className="lad-pipe-col-label">
             <svg
-              className={`lad-gear-ico ${hasActiveStage ? "is-spinning" : ""}`}
+              className={`lad-gear-ico ${hasActiveStage && !reducedMotion ? "is-spinning" : ""}`}
               viewBox="0 0 16 16"
               aria-hidden="true"
             >
@@ -306,16 +355,23 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
                   st.active || picked ? "is-active" : ""
                 }`}
               >
-                <div className="lad-pipe-stage-label">{st.label}</div>
+                <div className="lad-pipe-stage-label">
+                  {renderInlineRichText(st.label)}
+                </div>
                 {st.sublabel && (
-                  <div className="lad-pipe-stage-sub">{st.sublabel}</div>
+                  <div className="lad-pipe-stage-sub">
+                    {renderInlineRichText(st.sublabel)}
+                  </div>
                 )}
               </div>
             ))}
           </div>
         </div>
 
-        <AnimatedFlowArrow active={outputVisible} />
+        <AnimatedFlowArrow
+          active={outputVisible}
+          reducedMotion={reducedMotion}
+        />
 
         <div className="lad-pipe-col">
           <div className="lad-pipe-col-label">OUTPUT</div>
@@ -339,37 +395,54 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({ visual }) => {
           <div className="lad-visitor-pills">
             {interactiveInputs.map((item, idx) => (
               <button
-                key={item.label}
+                key={`${item.label}-${idx}`}
                 type="button"
-                className={`lad-mini-chip ${pickedInputIdx === idx ? "is-active" : ""}`}
-                onClick={() => setPickedInputIdx(idx)}
+                className={`lad-mini-chip ${safePickedIdx === idx ? "is-active" : ""}`}
+                aria-pressed={safePickedIdx === idx}
+                onClick={() => {
+                  setPickedInputIdx(idx);
+                  onInteract?.();
+                }}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          {picked?.note && <span className="lad-visitor-verdict">{picked.note}</span>}
+          {picked?.note && (
+            <span className="lad-visitor-verdict">
+              {renderInlineRichText(picked.note)}
+            </span>
+          )}
         </div>
       )}
 
       {visual.nestedMachineNote && (
         <div className="lad-callout">
-          {renderCallout(visual.nestedMachineNote)}
+          {renderInlineRichText(visual.nestedMachineNote)}
         </div>
       )}
     </div>
   );
 };
 
-type ProofBoardProps = {
+type ProofBoardProps = CoreCommonProps & {
   visual: Extract<VisualState, { template: "proof-board" }>;
 };
 
-export const ProofBoardView: React.FC<ProofBoardProps> = ({ visual }) => {
+export const ProofBoardView: React.FC<ProofBoardProps> = ({
+  visual,
+  reducedMotion = false
+}) => {
   return (
-    <div className="lad-proof-board lad-step-anim">
+    <div
+      className="lad-proof-board lad-step-anim"
+      data-testid="lad-tpl-proof-board"
+      data-reduced-motion={reducedMotion ? "true" : "false"}
+    >
       {visual.scopeLabel && (
-        <div className="lad-proof-scope">{visual.scopeLabel}</div>
+        <div className="lad-proof-scope">
+          {renderInlineRichText(visual.scopeLabel)}
+        </div>
       )}
 
       <div className="lad-proof-section">
@@ -387,13 +460,16 @@ export const ProofBoardView: React.FC<ProofBoardProps> = ({ visual }) => {
               <div
                 key={`h-${i}`}
                 className={`lad-hyp-chip ${h.used ? "is-used" : ""} ${
-                  h.dim ? "is-dim" : ""
-                }`}
-                style={{ animationDelay: `${i * 80}ms` }}
+                  h.fresh ? "is-fresh" : ""
+                } ${h.dim ? "is-dim" : ""}`}
+                style={{ animationDelay: reducedMotion ? "0ms" : `${i * 80}ms` }}
               >
                 <span className="lad-hyp-name">{h.name}</span>
                 <span>:</span>
                 <span>{h.type}</span>
+                {h.fresh && !h.used && (
+                  <span className="lad-hyp-fresh-tag">new</span>
+                )}
                 {h.used && <span className="lad-hyp-used-tag">✓ used</span>}
               </div>
             ))
@@ -404,9 +480,13 @@ export const ProofBoardView: React.FC<ProofBoardProps> = ({ visual }) => {
       {visual.tactic && (
         <div className="lad-proof-step-bridge">
           <div className="lad-proof-connector" aria-hidden="true" />
-          <div className="lad-proof-tactic">
+          <div
+            className={`lad-proof-tactic ${visual.tactic.active ? "is-active" : ""}`}
+          >
             <span className="lad-proof-tactic-cmd">⚡ {visual.tactic.name}</span>
-            {visual.tactic.note && <small>{visual.tactic.note}</small>}
+            {visual.tactic.note && (
+              <small>{renderInlineRichText(visual.tactic.note)}</small>
+            )}
           </div>
           <div className="lad-proof-connector" aria-hidden="true" />
         </div>
@@ -436,13 +516,20 @@ export const ProofBoardView: React.FC<ProofBoardProps> = ({ visual }) => {
   );
 };
 
-type CurryHowardProps = {
+type CurryHowardProps = CoreCommonProps & {
   visual: Extract<VisualState, { template: "curry-howard" }>;
 };
 
-export const CurryHowardView: React.FC<CurryHowardProps> = ({ visual }) => {
+export const CurryHowardView: React.FC<CurryHowardProps> = ({
+  visual,
+  reducedMotion = false
+}) => {
   return (
-    <div className="lad-ch-wrap lad-step-anim">
+    <div
+      className="lad-ch-wrap lad-step-anim"
+      data-testid="lad-tpl-curry-howard"
+      data-reduced-motion={reducedMotion ? "true" : "false"}
+    >
       <div className={`lad-ch-cols ${visual.unified ? "is-unified" : ""}`}>
         <div className="lad-ch-head lad-role-type">
           <RoleIcon role="type" />
@@ -468,7 +555,7 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({ visual }) => {
               }`}
               style={{
                 opacity: row.active === false ? 0.48 : 1,
-                animationDelay: `${idx * 90}ms`
+                animationDelay: reducedMotion ? "0ms" : `${idx * 90}ms`
               }}
             >
               <div className="lad-ch-code">{row.leftCode}</div>
@@ -486,7 +573,7 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({ visual }) => {
               }`}
               style={{
                 opacity: row.active === false ? 0.48 : 1,
-                animationDelay: `${idx * 90 + 45}ms`
+                animationDelay: reducedMotion ? "0ms" : `${idx * 90 + 45}ms`
               }}
             >
               <div className="lad-ch-code">{row.rightCode}</div>
@@ -495,7 +582,7 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({ visual }) => {
           </React.Fragment>
         ))}
       </div>
-      <div className="lad-callout">{renderCallout(visual.bridgeLabel)}</div>
+      <div className="lad-callout">{renderInlineRichText(visual.bridgeLabel)}</div>
     </div>
   );
 };

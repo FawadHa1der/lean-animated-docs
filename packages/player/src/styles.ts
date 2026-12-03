@@ -916,14 +916,31 @@ export const PLAYER_STYLES = /* css */ `
   color: var(--lad-value);
 }
 
-.lad-hyp-used-tag {
+.lad-scope .lad-hyp-chip.is-fresh {
+  border-color: var(--lad-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lad-accent) 18%, transparent);
+}
+
+.lad-scope .lad-hyp-fresh-tag {
+  font-family: var(--lad-font-sans);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--lad-accent);
+  color: var(--lad-accent-ink);
+}
+
+.lad-scope .lad-hyp-used-tag {
   font-family: var(--lad-font-sans);
   font-size: 9.5px;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 999px;
   background: var(--lad-value);
-  color: #ffffff;
+  color: var(--lad-surface);
 }
 
 .lad-proof-step-bridge {
@@ -1008,9 +1025,9 @@ export const PLAYER_STYLES = /* css */ `
   white-space: nowrap;
 }
 
-.lad-goal-tag.is-solved {
+.lad-scope .lad-goal-tag.is-solved {
   background: var(--lad-value);
-  color: #ffffff;
+  color: var(--lad-surface);
   border-color: transparent;
 }
 
@@ -1021,15 +1038,15 @@ export const PLAYER_STYLES = /* css */ `
   gap: 9px;
 }
 
-.lad-ch-cols {
+.lad-scope .lad-ch-cols {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   transition: gap 280ms ease;
 }
 
-.lad-ch-cols.is-unified {
+.lad-scope .lad-ch-cols.is-unified {
   gap: 4px;
 }
 
@@ -1062,9 +1079,9 @@ export const PLAYER_STYLES = /* css */ `
   text-transform: uppercase;
 }
 
-.lad-ch-same-pill {
+.lad-scope .lad-ch-same-pill {
   background: var(--lad-value);
-  color: #ffffff;
+  color: var(--lad-surface);
   animation: ladPop 300ms ease both;
 }
 
@@ -1154,9 +1171,9 @@ export const PLAYER_STYLES = /* css */ `
   border: 1px solid var(--lad-border);
 }
 
-.lad-mb-tag.is-lean {
+.lad-scope .lad-mb-tag.is-lean {
   background: var(--lad-type);
-  color: #ffffff;
+  color: var(--lad-accent-ink);
   border-color: transparent;
 }
 
@@ -1301,13 +1318,13 @@ export const PLAYER_STYLES = /* css */ `
   color: var(--role-fg);
 }
 
-.lad-tree-match {
+.lad-scope .lad-tree-match {
   font-size: 9.5px;
   font-weight: 750;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--role-fg);
-  color: #ffffff;
+  color: var(--lad-surface);
 }
 
 .lad-tree-payload {
@@ -1338,22 +1355,29 @@ export const PLAYER_STYLES = /* css */ `
   gap: 6px;
 }
 
-.lad-rail-legend {
+.lad-scope .lad-rail-legend {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 11.5px;
 }
 
-.lad-rail-pill.is-happy {
-  color: var(--lad-value);
-  background: var(--lad-value-bg);
-  border: 1px solid var(--lad-value-border);
+.lad-scope .lad-rail-pill {
+  display: inline-flex;
+  align-items: center;
   border-radius: 999px;
   padding: 1px 8px;
   font-size: 10.5px;
   font-weight: 650;
+  border: 1px solid transparent;
+}
+
+.lad-scope .lad-rail-pill.is-happy {
+  color: var(--lad-value);
+  background: var(--lad-value-bg);
+  border-color: var(--lad-value-border);
 }
 
 .lad-rail-svg {
@@ -1687,9 +1711,9 @@ export const PLAYER_STYLES = /* css */ `
   color: var(--lad-accent);
 }
 
-.lad-mini-chip.is-active {
+.lad-scope .lad-mini-chip.is-active {
   background: var(--lad-accent);
-  color: #ffffff;
+  color: var(--lad-accent-ink);
   border-color: transparent;
 }
 
@@ -2368,18 +2392,22 @@ export const PLAYER_STYLES = /* css */ `
   text-align: center;
 }
 
-.lad-dial-sig {
+.lad-scope .lad-dial-sig {
   font-family: var(--lad-font-mono);
-  font-size: 10px;
-  color: var(--lad-ink-muted);
-  background: var(--lad-surface);
-  border: 1px solid var(--lad-border);
-  padding: 2px 6px;
-  border-radius: 6px;
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--lad-type);
+  background: var(--lad-type-bg);
+  border: 1px solid var(--lad-type-border);
+  padding: 3px 9px;
+  border-radius: 7px;
+  max-width: 100%;
+  width: fit-content;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.38;
 }
 
 .lad-dial-arrow {
@@ -2850,5 +2878,920 @@ export const PLAYER_STYLES = /* css */ `
   .lad-flow-svg {
     transform: rotate(90deg);
   }
+}
+
+/* ============================================================================
+ * M2.2 Deep Visual Upgrades, Contrast Fixes & Narrow-Container Hardening
+ * (All strictly scoped under .lad-scope — COOP/COEP + Shadow DOM safe)
+ * ============================================================================ */
+
+@keyframes ladSorterDropIn {
+  0% {
+    transform: translateY(-6px) scale(1.03);
+    opacity: 0.96;
+  }
+  58% {
+    transform: translateY(68px) scale(0.95);
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(62px) scale(1.01);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(66px) scale(0.96);
+    opacity: 0.94;
+  }
+}
+
+@keyframes ladSorterBonkRebound {
+  0% {
+    transform: translateY(-4px) rotate(0deg);
+  }
+  38% {
+    transform: translateY(42px) rotate(-6deg);
+  }
+  52% {
+    transform: translateY(36px) rotate(13deg);
+  }
+  72% {
+    transform: translateY(10px) rotate(-9deg);
+  }
+  100% {
+    transform: translateY(4px) rotate(-4deg);
+  }
+}
+
+@keyframes ladSorterSparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes ladKeySlideTurn {
+  0% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  55% {
+    transform: translateX(46px) rotate(0deg);
+  }
+  100% {
+    transform: translateX(44px) rotate(12deg);
+  }
+}
+
+@keyframes ladHammerStrike {
+  0% {
+    transform: rotate(-28deg);
+  }
+  42% {
+    transform: rotate(32deg);
+  }
+  70% {
+    transform: rotate(16deg);
+  }
+  100% {
+    transform: rotate(24deg);
+  }
+}
+
+@keyframes ladPlugSlideIn {
+  0% {
+    transform: translateX(18px);
+  }
+  65% {
+    transform: translateX(-22px);
+  }
+  100% {
+    transform: translateX(-18px);
+  }
+}
+
+@keyframes ladPlugBounce {
+  0% {
+    transform: translateX(14px);
+  }
+  38% {
+    transform: translateX(-12px);
+  }
+  62% {
+    transform: translateX(14px) rotate(3deg);
+  }
+  100% {
+    transform: translateX(8px) rotate(0deg);
+  }
+}
+
+@keyframes ladTileFlip {
+  0% {
+    transform: perspective(260px) rotateX(-52deg) scale(0.95);
+    opacity: 0.35;
+  }
+  65% {
+    transform: perspective(260px) rotateX(8deg) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(260px) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Missing .lad-badge pill used across Playful & Deep templates */
+.lad-scope .lad-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lad-type-bg);
+  border: 1px solid var(--lad-type-border);
+  color: var(--lad-type);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+/* Narrow-container (306px-398px) hardening for existing templates */
+.lad-scope .lad-pipe-header,
+.lad-scope .lad-mb-pane-head,
+.lad-scope .lad-layout-head,
+.lad-scope .lad-mem-addr,
+.lad-scope .lad-rw-lens-top,
+.lad-scope .lad-socket-res-head {
+  flex-wrap: wrap;
+}
+
+.lad-scope .lad-pipe-diagram {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.lad-scope .lad-pipe-col {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lad-scope .lad-pipe-col-machine {
+  flex: 1 1 132px;
+}
+
+.lad-scope .lad-pipe-token {
+  min-width: 58px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.lad-scope .lad-pipe-token-val,
+.lad-scope .lad-pipe-sig,
+.lad-scope .lad-pipe-stage-label,
+.lad-scope .lad-pipe-stage-sub,
+.lad-scope .lad-ch-code,
+.lad-scope .lad-goal-expr,
+.lad-scope .lad-hyp-chip,
+.lad-scope .lad-mb-note {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.lad-scope .lad-mb-grid,
+.lad-scope .lad-stack-compare {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.lad-scope .lad-proof-tactic.is-active {
+  border-color: var(--lad-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lad-accent) 18%, transparent);
+}
+
+/* Focus-visible parity for all new interactive controls */
+.lad-scope .lad-tree-branch:focus-visible,
+.lad-scope .lad-tree-probe-btn:focus-visible,
+.lad-scope .lad-tower-floor:focus-visible,
+.lad-scope .lad-tower-paradox-btn:focus-visible,
+.lad-scope .lad-rail-station-hit:focus-visible,
+.lad-scope .lad-domino-btn:focus-visible,
+.lad-scope .lad-mem-cell-btn:focus-visible,
+.lad-scope .lad-sorter-svg:focus-visible,
+.lad-scope .lad-lock-scene-svg:focus-visible,
+.lad-scope .lad-socket-svg:focus-visible,
+.lad-scope .lad-rw-svg:focus-visible,
+.lad-scope .lad-dial-notch:focus-visible {
+  outline: 2px solid var(--lad-accent);
+  outline-offset: 2px;
+}
+
+/* Inductive Tree interactive upgrades */
+.lad-scope .lad-tree-probe-row {
+  margin-top: 5px;
+  display: flex;
+  justify-content: center;
+}
+
+.lad-scope .lad-tree-probe,
+.lad-scope .lad-tree-probe-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--lad-accent);
+  background: var(--lad-surface);
+  color: var(--lad-accent);
+  font-family: var(--lad-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.lad-scope .lad-tree-probe-btn {
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.lad-scope .lad-tree-probe-btn:hover {
+  transform: translateY(-1px);
+  background: var(--lad-type-bg);
+}
+
+.lad-scope .lad-tree-hint {
+  font-size: 10.5px;
+  color: var(--lad-ink-subtle);
+  font-weight: 600;
+}
+
+.lad-scope .lad-tree-svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.lad-scope .lad-tree-branch {
+  appearance: none;
+  text-align: left;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-tree-branch:hover {
+  border-color: var(--lad-accent);
+  transform: translateY(-2px);
+}
+
+.lad-scope .lad-tree-branch.is-inspected {
+  border-color: var(--lad-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lad-accent) 26%, transparent),
+    0 4px 12px -3px rgba(0, 0, 0, 0.12);
+  opacity: 1;
+}
+
+.lad-scope .lad-tree-inspector {
+  width: 100%;
+  margin-top: 2px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--lad-surface-2);
+  border: 1.5px solid var(--role-bd);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: ladFadeUp 200ms ease both;
+}
+
+.lad-scope .lad-tree-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lad-scope .lad-tree-inspector-ctor {
+  font-family: var(--lad-font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--role-fg);
+}
+
+.lad-scope .lad-tree-kind {
+  font-size: 10px;
+  font-weight: 750;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.lad-scope .lad-tree-kind.is-recursive {
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+  border: 1px solid var(--lad-prop-border);
+}
+
+.lad-scope .lad-tree-kind.is-base {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+  border: 1px solid var(--lad-value-border);
+}
+
+.lad-scope .lad-tree-kind.is-impossible {
+  background: var(--lad-effect-bg);
+  color: var(--lad-effect);
+  border: 1px solid var(--lad-effect-border);
+}
+
+.lad-scope .lad-tree-inspector-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lad-scope .lad-tree-inspector-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 11.5px;
+}
+
+.lad-scope .lad-tree-inspector-lbl {
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-scope .lad-tree-inspector-val {
+  color: var(--lad-ink);
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-tree-inspector-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--lad-ink-muted);
+}
+
+.lad-scope .lad-tree-inspector-status {
+  font-weight: 650;
+  color: var(--lad-ink);
+}
+
+/* Monad Railway upgrades */
+.lad-scope .lad-rail-title {
+  color: var(--lad-ink);
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-rail-legend-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lad-scope .lad-rail-station-hit {
+  cursor: pointer;
+}
+
+.lad-scope .lad-rail-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+  font-size: 11px;
+}
+
+.lad-scope .lad-rail-cargo {
+  font-weight: 700;
+  color: var(--lad-ink);
+}
+
+.lad-scope .lad-rail-cargo code {
+  font-family: var(--lad-font-mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+}
+
+.lad-scope .lad-rail-cargo.is-happy code {
+  color: var(--lad-value);
+}
+
+.lad-scope .lad-rail-cargo.is-bypass code {
+  color: var(--lad-effect);
+}
+
+.lad-scope .lad-rail-summary {
+  color: var(--lad-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-rail-station-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: var(--lad-surface-2);
+  border: 1px dashed var(--lad-border-strong);
+  font-size: 11px;
+}
+
+/* Universe Tower interactive upgrades & Russell's Paradox panel */
+.lad-scope .lad-tower-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lad-scope .lad-tower-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--lad-ink-subtle);
+}
+
+.lad-scope .lad-tower-paradox-btn {
+  border-color: var(--lad-effect-border);
+  color: var(--lad-effect);
+  background: var(--lad-effect-bg);
+}
+
+.lad-scope .lad-tower-paradox-btn:hover {
+  border-color: var(--lad-effect);
+  color: var(--lad-effect);
+}
+
+.lad-scope .lad-tower-paradox-btn.is-alarm {
+  background: var(--lad-effect);
+  color: var(--lad-accent-ink);
+  border-color: transparent;
+}
+
+.lad-scope .lad-tower-paradox-panel {
+  border-radius: 11px;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--lad-effect-bg) 72%, var(--lad-surface));
+  border: 1.8px solid var(--lad-effect);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: ladPop 240ms ease both;
+}
+
+.lad-scope[data-lad-theme="dark"] .lad-tower-paradox-panel {
+  background: color-mix(in srgb, var(--lad-effect-bg) 62%, var(--lad-surface-2));
+}
+
+.lad-scope .lad-tower-paradox-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.lad-scope .lad-tower-paradox-copy {
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--lad-ink);
+}
+
+.lad-scope .lad-tower-paradox-copy code {
+  font-family: var(--lad-font-mono);
+  font-size: 0.9em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-effect-border);
+}
+
+.lad-scope .lad-tower-shaft.is-paradox {
+  padding: 4px;
+  border-radius: 11px;
+  border: 1.5px dashed var(--lad-effect);
+}
+
+.lad-scope .lad-tower-floor {
+  appearance: none;
+  text-align: left;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+
+.lad-scope .lad-tower-floor:hover {
+  border-color: var(--lad-accent);
+}
+
+.lad-scope .lad-tower-floor.is-selected {
+  border-color: var(--lad-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lad-accent) 24%, transparent);
+}
+
+.lad-scope .lad-tower-floor-meta {
+  min-width: 0;
+  flex: 1 1 130px;
+}
+
+.lad-scope .lad-tower-name,
+.lad-scope .lad-tower-sub {
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-tower-inspector {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--lad-surface-2);
+  border: 1.5px solid var(--role-bd);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: ladFadeUp 200ms ease both;
+}
+
+.lad-scope .lad-tower-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--lad-ink);
+}
+
+.lad-scope .lad-tower-inspector-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lad-scope .lad-tower-inspector-rel {
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--lad-ink-muted);
+}
+
+/* Shape Sorter illustrated wooden toy-box SVG */
+.lad-scope .lad-sorter-scene {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--lad-border);
+  background: var(--lad-surface-2);
+}
+
+.lad-scope .lad-sorter-svg {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.lad-scope .lad-ss-peg-motion {
+  transform-origin: 180px 34px;
+}
+
+.lad-scope .lad-ss-peg-motion.is-fit {
+  animation: ladSorterDropIn 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lad-scope .lad-ss-peg-motion.is-bonk {
+  animation: ladSorterBonkRebound 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lad-scope .lad-ss-sparkles,
+.lad-scope .lad-ss-bonk-sparks {
+  transform-origin: 180px 88px;
+  animation: ladSorterSparkle 420ms ease both;
+}
+
+/* Lock & Key mode-specific animated SVG stage */
+.lad-scope .lad-lock-visual-stage {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lad-scope .lad-lock-scene-svg {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.lad-scope .lad-lock-stage {
+  flex-wrap: wrap;
+}
+
+.lad-scope .lad-lock-controls {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.lad-scope .lad-lk-key-turn {
+  animation: ladKeySlideTurn 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lad-scope .lad-lk-key-reject {
+  animation: ladBonk 380ms ease;
+}
+
+.lad-scope .lad-lk-hammer-strike {
+  animation: ladHammerStrike 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lad-scope .lad-lk-gem-rise {
+  animation: ladPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Adapter Socket illustrated wall outlet & sliding plug */
+.lad-scope .lad-socket-scene {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lad-scope .lad-socket-svg {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.lad-scope .lad-socket-board {
+  flex-wrap: wrap;
+}
+
+.lad-scope .lad-socket-wall {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.lad-scope .lad-socket-wall-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-as-plug-motion.is-powered {
+  animation: ladPlugSlideIn 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lad-scope .lad-as-plug-motion.is-missing {
+  animation: ladPlugBounce 460ms ease forwards;
+}
+
+.lad-scope .lad-as-sparks {
+  animation: ladSorterSparkle 360ms ease both;
+}
+
+/* Domino Chain illustrated arena + fluid 6-tile fit for 306px */
+.lad-scope .lad-domino-arena {
+  border-radius: 13px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.lad-scope .lad-domino-arena-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px 0;
+}
+
+.lad-scope .lad-domino-cue-svg {
+  width: 128px;
+  max-width: 48%;
+  height: auto;
+  display: block;
+}
+
+.lad-scope .lad-domino-base-pill {
+  font-family: var(--lad-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--lad-ink-muted);
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  padding: 2px 7px;
+  border-radius: 999px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-domino-arena .lad-domino-track {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 8px 10px;
+  gap: 4px;
+  min-height: 108px;
+  overflow: hidden;
+}
+
+.lad-scope .lad-domino-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 2px 1px;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 8px;
+}
+
+.lad-scope .lad-domino-btn:hover .lad-domino-tile {
+  border-color: var(--lad-accent);
+}
+
+.lad-scope .lad-domino-btn.is-selected .lad-domino-tile,
+.lad-scope .lad-domino-tile.is-inspected {
+  border-color: var(--lad-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lad-accent) 26%, transparent);
+}
+
+.lad-scope .lad-domino-arena .lad-domino-tile {
+  width: 100%;
+  max-width: 52px;
+  min-width: 30px;
+  height: 58px;
+  padding: 5px 2px;
+}
+
+.lad-scope .lad-domino-arena .lad-domino-num {
+  font-size: 9.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.lad-scope .lad-domino-arena .lad-domino-note {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-domino-table-edge {
+  height: 6px;
+  background: linear-gradient(90deg, var(--lad-border), var(--lad-border-strong), var(--lad-border));
+}
+
+.lad-scope .lad-domino-inspect {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--lad-surface-2);
+  border: 1.5px solid var(--lad-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: ladFadeUp 180ms ease both;
+}
+
+.lad-scope .lad-domino-inspect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--lad-ink);
+}
+
+.lad-scope .lad-domino-inspect-pill {
+  font-size: 10px;
+  font-weight: 750;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.lad-scope .lad-domino-inspect-pill.is-fallen {
+  background: var(--lad-value-bg);
+  color: var(--lad-value);
+}
+
+.lad-scope .lad-domino-inspect-pill.is-standing {
+  background: var(--lad-prop-bg);
+  color: var(--lad-prop);
+}
+
+.lad-scope .lad-domino-inspect-body {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--lad-ink-muted);
+}
+
+/* Dependent Dial rotary SVG & full-width signature banner */
+.lad-scope .lad-dial-sig-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.lad-scope .lad-dial-scene {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lad-scope .lad-dial-svg {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+}
+
+.lad-scope .lad-dial-notch {
+  cursor: pointer;
+}
+
+.lad-scope .lad-dd-morph-pop {
+  transform-origin: 279px 72px;
+  animation: ladPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Rewrite Lens microscope rail SVG & tile-flip highlight */
+.lad-scope .lad-rw-scene {
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+}
+
+.lad-scope .lad-rw-svg {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.lad-scope .lad-rw-focus.lad-rw-flip {
+  display: inline-block;
+  animation: ladTileFlip 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Memory Lab schematic SVG & clickable index buttons */
+.lad-scope .lad-mem-schematic {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lad-scope .lad-mem-svg {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  display: block;
+}
+
+.lad-scope .lad-mem-cell-btn {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.lad-scope .lad-mem-cell-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--lad-accent);
 }
 ` + "\n" + PLAYER_WORLD_STYLES;
