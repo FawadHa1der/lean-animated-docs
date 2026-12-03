@@ -20,7 +20,7 @@ function useSafeSvgId(prefix: string): string {
 }
 
 function truncateSvg(text: string, maxChars: number): string {
-  const clean = text.replace(/`/g, "").trim();
+  const clean = text.replace(/`/g, "").replace(/\*\*([^*]+)\*\*/g, "$1").trim();
   const chars = Array.from(clean);
   if (chars.length <= maxChars) return clean;
   return `${chars.slice(0, Math.max(1, maxChars - 1)).join("")}…`;
@@ -165,7 +165,9 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({
         <div className="lad-tree-root-label">
           {renderInlineRichText(visual.rootLabel)}
         </div>
-        <div className="lad-tree-root-type">{visual.rootType}</div>
+        <div className="lad-tree-root-type">
+          {renderInlineRichText(visual.rootType)}
+        </div>
         {visual.probe && (
           <div className="lad-tree-probe-row">
             {visual.probe.targetBranchIndex !== undefined ? (
@@ -183,11 +185,12 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({
                 }}
               >
                 <span aria-hidden="true">◎</span>
-                <span>Probe: {visual.probe.label}</span>
+                <span>Probe: {renderInlineRichText(visual.probe.label)}</span>
               </button>
             ) : (
               <span className="lad-tree-probe">
-                <span aria-hidden="true">◎</span> Probe: {visual.probe.label}
+                <span aria-hidden="true">◎</span> Probe:{" "}
+                {renderInlineRichText(visual.probe.label)}
               </span>
             )}
           </div>
@@ -291,7 +294,9 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({
               }}
             >
               <div className="lad-tree-branch-top">
-                <span className="lad-tree-ctor">{b.ctor}</span>
+                <span className="lad-tree-ctor">
+                  {renderInlineRichText(b.ctor)}
+                </span>
                 {b.active && <span className="lad-tree-match">✓ Match</span>}
               </div>
               <div className="lad-tree-payload">
@@ -340,9 +345,14 @@ export const InductiveTreeView: React.FC<InductiveTreeProps> = ({
           <div className="lad-tree-inspector-note">
             {inspectedKind.summary}{" "}
             <span className="lad-tree-inspector-status">
-              {inspectedBranch.active
-                ? `✓ Active branch for ${visual.rootType}.`
-                : `Alternative constructor of ${visual.rootType}.`}
+              {inspectedBranch.active ? (
+                <>✓ Active branch for {renderInlineRichText(visual.rootType)}.</>
+              ) : (
+                <>
+                  Alternative constructor of{" "}
+                  {renderInlineRichText(visual.rootType)}.
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -489,9 +499,11 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
         </strong>
         <div className="lad-rail-legend-actions">
           <span className={`lad-rail-pill ${onHappy ? "is-happy" : "is-bypass"}`}>
-            {onHappy
-              ? `✓ ${visual.happyLabel.replace(/`/g, "")}`
-              : `⇣ ${visual.bypassLabel.replace(/`/g, "")}`}
+            {onHappy ? (
+              <>✓ {renderInlineRichText(visual.happyLabel)}</>
+            ) : (
+              <>⇣ {renderInlineRichText(visual.bypassLabel)}</>
+            )}
           </span>
           <button
             type="button"
@@ -680,6 +692,7 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
         {effectiveStations.map((st, idx) => {
           const x = xs[idx]!;
           const isShort = st.status === "short-circuit";
+          const isActiveTrip = !onHappy && shortCircuitIdx === idx;
           const isSkipped = !onHappy && shortCircuitIdx >= 0 && idx > shortCircuitIdx;
           const isActive = st.status === "active";
           const fill = isShort
@@ -700,8 +713,8 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
               key={`st-${idx}`}
               role="button"
               tabIndex={0}
-              aria-label={`Station ${idx + 1}: ${st.label} (${st.op}). Click to ${isShort ? "restore happy path" : "simulate failure here"}.`}
-              aria-pressed={isShort}
+              aria-label={`Station ${idx + 1}: ${st.label} (${st.op}). ${isActiveTrip ? "Click to restore happy path." : "Click to simulate short-circuit here."}`}
+              aria-pressed={isActiveTrip}
               className="lad-rail-station-hit"
               opacity={isSkipped ? 0.44 : 1}
               onClick={() => handleStationClick(idx)}
@@ -713,8 +726,10 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
               }}
             >
               <title>
-                {`${st.label} — ${isSkipped ? "skipped" : st.op} (click to ${
-                  isShort ? "restore happy track" : "fail at this stop"
+                {`${st.label} — ${isSkipped ? "skipped" : st.op} (${
+                  isActiveTrip
+                    ? "click to restore happy path"
+                    : "click to simulate short-circuit here"
                 })`}
               </title>
               {/* Platform shadow & roof trim */}
@@ -960,9 +975,14 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
           Train: <code>{tokenLabel.replace(/`/g, "")}</code>
         </span>
         <span className="lad-rail-summary">
-          {failedStation
-            ? `Diverted at ${failedStation.label.replace(/`/g, "")} — skipping ${skippedCount} downstream ${skippedCount === 1 ? "stop" : "stops"}`
-            : `Rolling smoothly on ${visual.happyLabel.replace(/`/g, "")}`}
+          {failedStation ? (
+            <>
+              Diverted at {renderInlineRichText(failedStation.label)} — skipping{" "}
+              {skippedCount} downstream {skippedCount === 1 ? "stop" : "stops"}
+            </>
+          ) : (
+            <>Rolling smoothly on {renderInlineRichText(visual.happyLabel)}</>
+          )}
         </span>
       </div>
 
@@ -970,16 +990,16 @@ export const MonadRailwayView: React.FC<MonadRailwayProps> = ({
         <span className="lad-visitor-label">Click any stop to trip switch:</span>
         <div className="lad-visitor-pills">
           {effectiveStations.map((st, idx) => {
-            const isTripped = st.status === "short-circuit";
+            const isActiveTrip = !onHappy && shortCircuitIdx === idx;
             return (
               <button
                 key={`st-chip-${idx}`}
                 type="button"
-                className={`lad-mini-chip ${isTripped ? "is-active" : ""}`}
-                aria-pressed={isTripped}
+                className={`lad-mini-chip ${isActiveTrip ? "is-active" : ""}`}
+                aria-pressed={isActiveTrip}
                 onClick={() => handleStationClick(idx)}
               >
-                {idx + 1}. {st.label.replace(/`/g, "")}
+                {idx + 1}. {renderInlineRichText(st.label)}
               </button>
             );
           })}
@@ -1303,7 +1323,7 @@ export const UniverseTowerView: React.FC<UniverseTowerProps> = ({
       {visual.elevator && (
         <div className="lad-callout">
           <strong style={{ fontFamily: "var(--lad-font-mono)" }}>
-            {visual.elevator.term}
+            {renderInlineRichText(visual.elevator.term)}
           </strong>{" "}
           — {renderInlineRichText(visual.elevator.relationNote)}
         </div>

@@ -207,7 +207,7 @@ export const TypedBoxesView: React.FC<TypedBoxesProps> = ({
                 <div className="lad-tbox-top">
                   <span className="lad-tbox-badge">
                     <RoleIcon role={box.role} />
-                    <span>{box.typeBadge}</span>
+                    <span>{renderInlineRichText(box.typeBadge)}</span>
                   </span>
                   {box.highlight && (
                     <span className="lad-tbox-check" aria-hidden="true">
@@ -216,10 +216,14 @@ export const TypedBoxesView: React.FC<TypedBoxesProps> = ({
                   )}
                 </div>
 
-                <div className="lad-tbox-label">{box.label}</div>
+                <div className="lad-tbox-label">
+                  {renderInlineRichText(box.label)}
+                </div>
 
                 {box.value && (
-                  <div className="lad-tbox-val">= {box.value}</div>
+                  <div className="lad-tbox-val">
+                    = {renderInlineRichText(box.value)}
+                  </div>
                 )}
 
                 {box.nested && box.nested.length > 0 && (
@@ -235,8 +239,10 @@ export const TypedBoxesView: React.FC<TypedBoxesProps> = ({
                         }}
                       >
                         <RoleIcon role={item.role} />
-                        <span>{item.label}</span>
-                        {item.typeBadge && <small>: {item.typeBadge}</small>}
+                        <span>{renderInlineRichText(item.label)}</span>
+                        {item.typeBadge && (
+                          <small>: {renderInlineRichText(item.typeBadge)}</small>
+                        )}
                       </span>
                     ))}
                   </div>
@@ -300,8 +306,12 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({
       data-reduced-motion={reducedMotion ? "true" : "false"}
     >
       <div className="lad-pipe-header">
-        <span className="lad-pipe-name">{visual.machineName}</span>
-        <span className="lad-pipe-sig">{visual.machineSignature}</span>
+        <span className="lad-pipe-name">
+          {renderInlineRichText(visual.machineName)}
+        </span>
+        <span className="lad-pipe-sig">
+          {renderInlineRichText(visual.machineSignature)}
+        </span>
       </div>
 
       <div className="lad-pipe-diagram">
@@ -312,8 +322,12 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({
               inConsumed ? "is-consumed" : "is-ready"
             }`}
           >
-            <div className="lad-pipe-token-val">{displayInput}</div>
-            <div className="lad-pipe-token-type">{visual.input.type}</div>
+            <div className="lad-pipe-token-val">
+              {renderInlineRichText(displayInput)}
+            </div>
+            <div className="lad-pipe-token-type">
+              {renderInlineRichText(visual.input.type)}
+            </div>
             {inConsumed && <div className="lad-pipe-micro">fed in ✓</div>}
           </div>
         </div>
@@ -381,9 +395,11 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({
             }`}
           >
             <div className="lad-pipe-token-val">
-              {outputVisible ? displayOutput : "?"}
+              {outputVisible ? renderInlineRichText(displayOutput) : "?"}
             </div>
-            <div className="lad-pipe-token-type">{visual.output.type}</div>
+            <div className="lad-pipe-token-type">
+              {renderInlineRichText(visual.output.type)}
+            </div>
             {!outputVisible && <div className="lad-pipe-micro">waiting…</div>}
           </div>
         </div>
@@ -404,7 +420,7 @@ export const FunctionPipeView: React.FC<FunctionPipeProps> = ({
                   onInteract?.();
                 }}
               >
-                {item.label}
+                {renderInlineRichText(item.label)}
               </button>
             ))}
           </div>
@@ -464,9 +480,11 @@ export const ProofBoardView: React.FC<ProofBoardProps> = ({
                 } ${h.dim ? "is-dim" : ""}`}
                 style={{ animationDelay: reducedMotion ? "0ms" : `${i * 80}ms` }}
               >
-                <span className="lad-hyp-name">{h.name}</span>
+                <span className="lad-hyp-name">
+                  {renderInlineRichText(h.name)}
+                </span>
                 <span>:</span>
-                <span>{h.type}</span>
+                <span>{renderInlineRichText(h.type)}</span>
                 {h.fresh && !h.used && (
                   <span className="lad-hyp-fresh-tag">new</span>
                 )}
@@ -483,7 +501,9 @@ export const ProofBoardView: React.FC<ProofBoardProps> = ({
           <div
             className={`lad-proof-tactic ${visual.tactic.active ? "is-active" : ""}`}
           >
-            <span className="lad-proof-tactic-cmd">⚡ {visual.tactic.name}</span>
+            <span className="lad-proof-tactic-cmd">
+              ⚡ {renderInlineRichText(visual.tactic.name)}
+            </span>
             {visual.tactic.note && (
               <small>{renderInlineRichText(visual.tactic.note)}</small>
             )}
@@ -500,7 +520,9 @@ export const ProofBoardView: React.FC<ProofBoardProps> = ({
         <div className="lad-proof-goals">
           {visual.goals.map((g, i) => (
             <div key={`g-${i}`} className={`lad-goal-box is-${g.status}`}>
-              <span className="lad-goal-expr">⊢ {g.expr}</span>
+              <span className="lad-goal-expr">
+                ⊢ {renderInlineRichText(g.expr)}
+              </span>
               <span className={`lad-goal-tag is-${g.status}`}>
                 {g.status === "solved"
                   ? "✓ Proved ∎"
@@ -533,7 +555,7 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({
       <div className={`lad-ch-cols ${visual.unified ? "is-unified" : ""}`}>
         <div className="lad-ch-head lad-role-type">
           <RoleIcon role="type" />
-          <span>{visual.leftTitle}</span>
+          <span>{renderInlineRichText(visual.leftTitle)}</span>
         </div>
         <div className="lad-ch-head-mid">
           {visual.unified ? (
@@ -544,7 +566,7 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({
         </div>
         <div className="lad-ch-head lad-role-proof">
           <RoleIcon role="proof" />
-          <span>{visual.rightTitle}</span>
+          <span>{renderInlineRichText(visual.rightTitle)}</span>
         </div>
 
         {visual.rows.map((row, idx) => (
@@ -558,8 +580,12 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({
                 animationDelay: reducedMotion ? "0ms" : `${idx * 90}ms`
               }}
             >
-              <div className="lad-ch-code">{row.leftCode}</div>
-              <div className="lad-ch-label">{row.leftLabel}</div>
+              <div className="lad-ch-code">
+                {renderInlineRichText(row.leftCode)}
+              </div>
+              <div className="lad-ch-label">
+                {renderInlineRichText(row.leftLabel)}
+              </div>
             </div>
             <div
               className={`lad-ch-bridge ${visual.unified ? "is-unified" : ""}`}
@@ -576,8 +602,12 @@ export const CurryHowardView: React.FC<CurryHowardProps> = ({
                 animationDelay: reducedMotion ? "0ms" : `${idx * 90 + 45}ms`
               }}
             >
-              <div className="lad-ch-code">{row.rightCode}</div>
-              <div className="lad-ch-label">{row.rightLabel}</div>
+              <div className="lad-ch-code">
+                {renderInlineRichText(row.rightCode)}
+              </div>
+              <div className="lad-ch-label">
+                {renderInlineRichText(row.rightLabel)}
+              </div>
             </div>
           </React.Fragment>
         ))}

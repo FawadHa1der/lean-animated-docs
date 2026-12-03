@@ -1365,13 +1365,15 @@ export const PLAYER_STYLES = /* css */ `
 }
 
 .lad-scope .lad-rail-pill {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  vertical-align: middle;
   border-radius: 999px;
   padding: 1px 8px;
   font-size: 10.5px;
   font-weight: 650;
   border: 1px solid transparent;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .lad-scope .lad-rail-pill.is-happy {
@@ -3008,9 +3010,8 @@ export const PLAYER_STYLES = /* css */ `
 
 /* Missing .lad-badge pill used across Playful & Deep templates */
 .lad-scope .lad-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: inline-block;
+  vertical-align: middle;
   font-family: var(--lad-font-mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -3022,6 +3023,36 @@ export const PLAYER_STYLES = /* css */ `
   max-width: 100%;
   overflow-wrap: anywhere;
   line-height: 1.3;
+}
+
+/* Inline rich-text code spans inside badges, labels, headers & pills */
+.lad-scope .lad-tbox-badge code,
+.lad-scope .lad-tbox-label code,
+.lad-scope .lad-tbox-val code,
+.lad-scope .lad-tbox-chip code,
+.lad-scope .lad-ch-head code,
+.lad-scope .lad-hyp-chip code,
+.lad-scope .lad-goal-expr code,
+.lad-scope .lad-dial-param code,
+.lad-scope .lad-dial-val code,
+.lad-scope .lad-dial-sub code,
+.lad-scope .lad-dial-type-val code,
+.lad-scope .lad-badge code,
+.lad-scope .lad-rail-pill code,
+.lad-scope .lad-fun-prompt code,
+.lad-scope .lad-socket-out code,
+.lad-scope .lad-socket-behavior code,
+.lad-scope .lad-dial-sample-text code {
+  font-family: var(--lad-font-mono);
+  font-size: 0.92em;
+  font-weight: 650;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.lad-scope .lad-ch-head code {
+  text-transform: none;
 }
 
 /* Narrow-container (306px-398px) hardening for existing templates */
@@ -3551,6 +3582,58 @@ export const PLAYER_STYLES = /* css */ `
   cursor: pointer;
 }
 
+.lad-scope .lad-socket-call-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--lad-surface-2);
+  border: 1px solid var(--lad-border);
+  font-size: 11px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lad-scope .lad-socket-call-bar.is-powered {
+  border-color: var(--lad-value-border);
+}
+
+.lad-scope .lad-socket-call-bar.is-missing {
+  border-color: var(--lad-effect-border);
+}
+
+.lad-scope .lad-socket-call-label {
+  font-weight: 700;
+  color: var(--lad-ink-muted);
+  white-space: nowrap;
+}
+
+.lad-scope .lad-socket-call-bar.is-powered .lad-socket-call-label {
+  color: var(--lad-value);
+}
+
+.lad-scope .lad-socket-call-bar.is-missing .lad-socket-call-label {
+  color: var(--lad-effect);
+}
+
+.lad-scope .lad-socket-call-code {
+  font-family: var(--lad-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--lad-surface);
+  border: 1px solid var(--lad-border);
+  color: var(--lad-ink);
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .lad-scope .lad-socket-board {
   flex-wrap: wrap;
 }
@@ -3562,6 +3645,17 @@ export const PLAYER_STYLES = /* css */ `
 
 .lad-scope .lad-socket-wall-copy {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-socket-behavior {
+  color: var(--lad-ink);
+  overflow-wrap: anywhere;
+}
+
+.lad-scope .lad-dial-sample-text {
+  font-size: 11px;
+  color: var(--lad-ink);
   overflow-wrap: anywhere;
 }
 

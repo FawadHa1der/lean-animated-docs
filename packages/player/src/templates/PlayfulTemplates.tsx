@@ -20,10 +20,14 @@ function useSafeSvgId(prefix: string): string {
 }
 
 function truncateSvg(text: string, maxChars: number): string {
-  const clean = text.replace(/`/g, "").trim();
+  const clean = text.replace(/`/g, "").replace(/\*\*([^*]+)\*\*/g, "$1").trim();
   const chars = Array.from(clean);
   if (chars.length <= maxChars) return clean;
   return `${chars.slice(0, Math.max(1, maxChars - 1)).join("")}…`;
+}
+
+function hasInlineMarkdown(text: string): boolean {
+  return text.includes("`") || /\*\*[^*]+\*\*/.test(text);
 }
 
 /* ============================================================================
@@ -485,7 +489,9 @@ export const ShapeSorterView: React.FC<ShapeSorterProps> = ({
       <div className="lad-fun-head">
         <span className="lad-fun-kicker">SHAPE SORTER</span>
         <span className="lad-fun-prompt">
-          {(visual.promptHint ?? "Click any peg to test if Lean accepts it!").replace(/`/g, "")}
+          {renderInlineRichText(
+            visual.promptHint ?? "Click any peg to test if Lean accepts it!"
+          )}
         </span>
       </div>
 
@@ -512,7 +518,9 @@ export const ShapeSorterView: React.FC<ShapeSorterProps> = ({
         <div className="lad-sorter-slot-body">
           <div className="lad-sorter-slot-title">
             <span>{renderInlineRichText(visual.slotTitle)}</span>
-            <span className="lad-badge">{visual.slotType}</span>
+            <span className="lad-badge">
+              {renderInlineRichText(visual.slotType)}
+            </span>
           </div>
           <div className="lad-sorter-slot-hint">
             {renderInlineRichText(visual.slotHint)}
@@ -523,7 +531,7 @@ export const ShapeSorterView: React.FC<ShapeSorterProps> = ({
               {visual.cartonSlots.map((slotVal, idx) => (
                 <div key={`egg-${idx}`} className="lad-carton-cell">
                   <span className="lad-carton-idx">#{idx}</span>
-                  <strong>{slotVal}</strong>
+                  <strong>{renderInlineRichText(slotVal)}</strong>
                 </div>
               ))}
             </div>
@@ -550,8 +558,12 @@ export const ShapeSorterView: React.FC<ShapeSorterProps> = ({
               onClick={() => handleSelectPeg(idx)}
               aria-pressed={isSelected}
             >
-              <span className="lad-peg-val">{peg.label}</span>
-              <span className="lad-peg-type">: {peg.typeName}</span>
+              <span className="lad-peg-val">
+                {renderInlineRichText(peg.label)}
+              </span>
+              <span className="lad-peg-type">
+                : {renderInlineRichText(peg.typeName)}
+              </span>
             </button>
           );
         })}
@@ -1320,7 +1332,9 @@ export const LockAndKeyView: React.FC<LockAndKeyProps> = ({
                     ? "UNIVERSAL GATE (∀)"
                     : "PROPOSITION = LOCK · PROOF = KEY"}
         </span>
-        <span className="lad-badge">{visual.lockExpr}</span>
+        <span className="lad-badge">
+          {renderInlineRichText(visual.lockExpr)}
+        </span>
       </div>
 
       {/* Mode-specific Illustrated Animated SVG Stage */}
@@ -1358,8 +1372,12 @@ export const LockAndKeyView: React.FC<LockAndKeyProps> = ({
                   <path d="M10.2 7H22M17 7v3.5M20.5 7v2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
                 <div className="lad-key-text">
-                  <span className="lad-key-code">{k.label}</span>
-                  <span className="lad-key-note">{k.fitsLabel}</span>
+                  <span className="lad-key-code">
+                    {renderInlineRichText(k.label)}
+                  </span>
+                  <span className="lad-key-note">
+                    {renderInlineRichText(k.fitsLabel)}
+                  </span>
                 </div>
               </button>
             );
@@ -1378,13 +1396,17 @@ export const LockAndKeyView: React.FC<LockAndKeyProps> = ({
               {renderInlineRichText(visual.lockTitle)}
             </div>
             {visual.witnessValue && (
-              <div className="lad-witness-pill">Witness: {visual.witnessValue}</div>
+              <div className="lad-witness-pill">
+                Witness: {renderInlineRichText(visual.witnessValue)}
+              </div>
             )}
             {visual.forgeOutput && (
-              <div className="lad-witness-pill">Outputs: {visual.forgeOutput}</div>
+              <div className="lad-witness-pill">
+                Outputs: {renderInlineRichText(visual.forgeOutput)}
+              </div>
             )}
             <div className={`lad-padlock-stamp ${unlocked ? "is-unlocked" : ""}`}>
-              {stampLabel}
+              {renderInlineRichText(stampLabel)}
             </div>
             {/* Dedicated secondary reset/toggle controls */}
             {visual.mode === "and-vault" && (
@@ -1453,7 +1475,7 @@ export const LockAndKeyView: React.FC<LockAndKeyProps> = ({
                   onInteract?.();
                 }}
               >
-                {v}
+                {renderInlineRichText(v)}
               </button>
             ))}
           </div>
@@ -1521,7 +1543,9 @@ export const AdapterSocketView: React.FC<AdapterSocketProps> = ({
       <div className="lad-fun-head">
         <span className="lad-fun-kicker">TYPE-CLASS MAGIC SOCKET</span>
         <span className="lad-fun-prompt">
-          {(visual.promptHint ?? "Click any type to plug in its instance!").replace(/`/g, "")}
+          {renderInlineRichText(
+            visual.promptHint ?? "Click any type to plug in its instance!"
+          )}
         </span>
       </div>
 
@@ -1766,6 +1790,14 @@ export const AdapterSocketView: React.FC<AdapterSocketProps> = ({
         </svg>
       </div>
 
+      {/* Full untruncated Call-Site readout (never truncated!) */}
+      <div className={`lad-socket-call-bar ${powered ? "is-powered" : "is-missing"}`}>
+        <span className="lad-socket-call-label">
+          {powered ? "⚡ Call site:" : "○ Call site:"}
+        </span>
+        <code className="lad-socket-call-code">{visual.callExample}</code>
+      </div>
+
       {/* Preserved Board Readout (fluid-wrapping for 306px-398px) */}
       <div className="lad-socket-board">
         <div className={`lad-socket-wall ${powered ? "is-powered" : "is-missing"}`}>
@@ -1777,7 +1809,9 @@ export const AdapterSocketView: React.FC<AdapterSocketProps> = ({
             <div className="lad-socket-title">
               {renderInlineRichText(visual.socketName)}
             </div>
-            <div className="lad-socket-sig">{visual.socketSignature}</div>
+            <div className="lad-socket-sig">
+              {renderInlineRichText(visual.socketSignature)}
+            </div>
           </div>
         </div>
 
@@ -1787,16 +1821,26 @@ export const AdapterSocketView: React.FC<AdapterSocketProps> = ({
 
         <div className={`lad-socket-result ${powered ? "is-powered" : "is-missing"}`}>
           <div className="lad-socket-res-head">
-            <strong>{active.typeName}</strong>
+            <strong>{renderInlineRichText(active.typeName)}</strong>
             {active.instanceName && (
-              <span className="lad-badge">{active.instanceName}</span>
+              <span className="lad-badge">
+                {renderInlineRichText(active.instanceName)}
+              </span>
             )}
           </div>
           <div className="lad-socket-res-body">
             {powered ? (
               <>
-                <code>{active.behavior}</code>
-                <span className="lad-socket-out">⟹ {active.sampleResult}</span>
+                {hasInlineMarkdown(active.behavior) ? (
+                  <span className="lad-socket-behavior">
+                    {renderInlineRichText(active.behavior)}
+                  </span>
+                ) : (
+                  <code>{active.behavior}</code>
+                )}
+                <span className="lad-socket-out">
+                  ⟹ {renderInlineRichText(active.sampleResult)}
+                </span>
               </>
             ) : (
               <span>
@@ -1822,7 +1866,9 @@ export const AdapterSocketView: React.FC<AdapterSocketProps> = ({
               onClick={() => handleSelectAdapter(idx)}
               aria-pressed={isSel}
             >
-              <span className="lad-peg-val">{ad.typeName}</span>
+              <span className="lad-peg-val">
+                {renderInlineRichText(ad.typeName)}
+              </span>
               <span className="lad-peg-type">
                 {ad.available ? "✓ instance" : "✕ none"}
               </span>
@@ -1916,7 +1962,9 @@ export const DominoChainView: React.FC<DominoChainProps> = ({
       data-reduced-motion={reducedMotion ? "true" : "false"}
     >
       <div className="lad-fun-head">
-        <span className="lad-fun-kicker">{visual.title.replace(/`/g, "")}</span>
+        <span className="lad-fun-kicker">
+          {visual.title.replace(/`/g, "").replace(/\*\*([^*]+)\*\*/g, "$1")}
+        </span>
         <span className="lad-badge">{renderInlineRichText(visual.stepRule)}</span>
       </div>
 
@@ -1986,10 +2034,16 @@ export const DominoChainView: React.FC<DominoChainProps> = ({
                       transitionDelay: reducedMotion ? "0ms" : `${idx * 90}ms`
                     }}
                   >
-                    <span className="lad-domino-num">{dom.label}</span>
+                    <span className="lad-domino-num">
+                      {renderInlineRichText(dom.label)}
+                    </span>
                     <span className="lad-domino-dots" aria-hidden="true">••</span>
                   </span>
-                  {dom.note && <span className="lad-domino-note">{dom.note}</span>}
+                  {dom.note && (
+                    <span className="lad-domino-note">
+                      {renderInlineRichText(dom.note)}
+                    </span>
+                  )}
                 </button>
                 {gapBroken && (
                   <div className="lad-domino-gap" title="Step rule broken!">
@@ -2009,9 +2063,15 @@ export const DominoChainView: React.FC<DominoChainProps> = ({
         <div className="lad-domino-inspect" role="region" aria-live="polite">
           <div className="lad-domino-inspect-head">
             <strong>
-              {safeInspectedIdx === 0
-                ? `Base Case: ${inspectedDomino.label}`
-                : `Step Link: ${prevDomino?.label ?? "prev"} → ${inspectedDomino.label}`}
+              {safeInspectedIdx === 0 ? (
+                <>Base Case: {renderInlineRichText(inspectedDomino.label)}</>
+              ) : (
+                <>
+                  Step Link:{" "}
+                  {renderInlineRichText(prevDomino?.label ?? "prev")} →{" "}
+                  {renderInlineRichText(inspectedDomino.label)}
+                </>
+              )}
             </strong>
             <span
               className={`lad-domino-inspect-pill ${
@@ -2025,7 +2085,10 @@ export const DominoChainView: React.FC<DominoChainProps> = ({
             {safeInspectedIdx === 0 ? (
               <>
                 Starting trigger: <strong>{renderInlineRichText(visual.baseLabel)}</strong>
-                {inspectedDomino.note ? ` (${inspectedDomino.note})` : ""}.{" "}
+                {inspectedDomino.note ? (
+                  <> ({renderInlineRichText(inspectedDomino.note)})</>
+                ) : null}
+                .{" "}
                 {baseOk
                   ? "This first domino is pushed and kicks off the chain!"
                   : "Because the base case is blocked, the cascade never starts."}
@@ -2033,11 +2096,21 @@ export const DominoChainView: React.FC<DominoChainProps> = ({
             ) : (
               <>
                 Rule: <strong>{renderInlineRichText(visual.stepRule)}</strong>.{" "}
-                {!baseOk
-                  ? "Waiting on the base push — nothing upstream fell yet."
-                  : !stepOk
-                    ? "The broken step gap stopped the wave before reaching this domino!"
-                    : `Tipping ${prevDomino?.label ?? "previous"} knocks over ${inspectedDomino.label}${inspectedDomino.note ? ` (${inspectedDomino.note})` : ""}.`}
+                {!baseOk ? (
+                  "Waiting on the base push — nothing upstream fell yet."
+                ) : !stepOk ? (
+                  "The broken step gap stopped the wave before reaching this domino!"
+                ) : (
+                  <>
+                    Tipping{" "}
+                    {renderInlineRichText(prevDomino?.label ?? "previous")}{" "}
+                    knocks over {renderInlineRichText(inspectedDomino.label)}
+                    {inspectedDomino.note ? (
+                      <> ({renderInlineRichText(inspectedDomino.note)})</>
+                    ) : null}
+                    .
+                  </>
+                )}
               </>
             )}
           </div>

@@ -20,10 +20,14 @@ function useSafeSvgId(prefix: string): string {
 }
 
 function truncateSvg(text: string, maxChars: number): string {
-  const clean = text.replace(/`/g, "").trim();
+  const clean = text.replace(/`/g, "").replace(/\*\*([^*]+)\*\*/g, "$1").trim();
   const chars = Array.from(clean);
   if (chars.length <= maxChars) return clean;
   return `${chars.slice(0, Math.max(1, maxChars - 1)).join("")}…`;
+}
+
+function hasInlineMarkdown(text: string): boolean {
+  return text.includes("`") || /\*\*[^*]+\*\*/.test(text);
 }
 
 function roleVar(role: SemanticRole): { fg: string; bg: string; bd: string } {
@@ -157,15 +161,22 @@ export const DependentDialView: React.FC<DependentDialProps> = ({
       data-reduced-motion={reducedMotion ? "true" : "false"}
     >
       <div className="lad-fun-head">
-        <span className="lad-fun-kicker">{visual.title.replace(/`/g, "")}</span>
+        <span className="lad-fun-kicker">
+          {visual.title.replace(/`/g, "").replace(/\*\*([^*]+)\*\*/g, "$1")}
+        </span>
         <span className="lad-fun-prompt">
-          {(visual.promptHint ?? "Turn the dial or click a value to watch the return type morph!").replace(/`/g, "")}
+          {renderInlineRichText(
+            visual.promptHint ??
+              "Turn the dial or click a value to watch the return type morph!"
+          )}
         </span>
       </div>
 
       {/* Full-width wrapping signature strip (zero 120px truncation!) */}
       <div className="lad-dial-sig-bar">
-        <span className="lad-dial-sig">{visual.signature}</span>
+        <span className="lad-dial-sig">
+          {renderInlineRichText(visual.signature)}
+        </span>
       </div>
 
       {/* Illustrated SVG Rotary Type-Morph Instrument */}
@@ -398,7 +409,9 @@ export const DependentDialView: React.FC<DependentDialProps> = ({
 
       {/* Playable Value Dial Pills */}
       <div className="lad-dial-bar" role="group" aria-label={`Choose ${visual.inputParam}`}>
-        <span className="lad-dial-param">{visual.inputParam}</span>
+        <span className="lad-dial-param">
+          {renderInlineRichText(visual.inputParam)}
+        </span>
         <div className="lad-dial-pills">
           {visual.cases.map((item, idx) => {
             const isSel = idx === safeIdx;
@@ -410,15 +423,21 @@ export const DependentDialView: React.FC<DependentDialProps> = ({
                 onClick={() => handleSelectCase(idx)}
                 aria-pressed={isSel}
               >
-                <span className="lad-dial-val">{item.inputValue}</span>
-                {item.inputBadge && <span className="lad-dial-sub">{item.inputBadge}</span>}
+                <span className="lad-dial-val">
+                  {renderInlineRichText(item.inputValue)}
+                </span>
+                {item.inputBadge && (
+                  <span className="lad-dial-sub">
+                    {renderInlineRichText(item.inputBadge)}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Preserved Live Output Card — STRICTLY keeps exact {active.resultingType} in .lad-dial-type-val */}
+      {/* Preserved Live Output Card — keeps exact trimmed text (e.g. "String") in .lad-dial-type-val */}
       <div className="lad-dial-stage">
         <div
           key={`${active.id}-${morphTick}`}
@@ -428,10 +447,18 @@ export const DependentDialView: React.FC<DependentDialProps> = ({
             <span className="lad-dial-card-label">COMPUTED TYPE</span>
             <span className="lad-dial-morph-badge">morphed!</span>
           </div>
-          <strong className="lad-dial-type-val">{active.resultingType}</strong>
+          <strong className="lad-dial-type-val">
+            {renderInlineRichText(active.resultingType)}
+          </strong>
           <div className="lad-dial-sample">
             <span>Valid value:</span>
-            <code>{active.sampleOutput}</code>
+            {hasInlineMarkdown(active.sampleOutput) ? (
+              <span className="lad-dial-sample-text">
+                {renderInlineRichText(active.sampleOutput)}
+              </span>
+            ) : (
+              <code>{active.sampleOutput}</code>
+            )}
           </div>
         </div>
       </div>
@@ -519,12 +546,19 @@ export const RewriteLensView: React.FC<RewriteLensProps> = ({
       data-reduced-motion={reducedMotion ? "true" : "false"}
     >
       <div className="lad-fun-head">
-        <span className="lad-fun-kicker">{visual.title.replace(/`/g, "")}</span>
+        <span className="lad-fun-kicker">
+          {visual.title.replace(/`/g, "").replace(/\*\*([^*]+)\*\*/g, "$1")}
+        </span>
         {visual.goalBadge ? (
-          <span className="lad-badge">{visual.goalBadge}</span>
+          <span className="lad-badge">
+            {renderInlineRichText(visual.goalBadge)}
+          </span>
         ) : (
           <span className="lad-fun-prompt">
-            {(visual.promptHint ?? "Click each step or the magnifying lens to watch the rewrite!").replace(/`/g, "")}
+            {renderInlineRichText(
+              visual.promptHint ??
+                "Click each step or the magnifying lens to watch the rewrite!"
+            )}
           </span>
         )}
       </div>
@@ -718,7 +752,9 @@ function formatLabTitle(
   mode: "refcount" | "layout" | "stack-order",
   isBeginner: boolean
 ): string {
-  const clean = rawTitle.replace(/`/g, "");
+  const clean = rawTitle
+    .replace(/`/g, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1");
   if (!isBeginner) return clean;
   if (
     mode === "refcount" &&
@@ -1042,14 +1078,28 @@ export const MemoryLabView: React.FC<MemoryLabProps> = ({
                   />
                 );
               })}
-            {lookupActive && (
-              <path
-                d={`M ${nodeXs[0]!} 33 Q ${(nodeXs[0]! + nodeXs[targetIdx]!) / 2} 47, ${nodeXs[targetIdx]!} 33`}
-                fill="none"
-                stroke="var(--lad-value)"
-                strokeWidth="2.4"
-              />
-            )}
+            {lookupActive &&
+              (targetIdx === 0 ? (
+                <g
+                  fill="none"
+                  stroke="var(--lad-value)"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1={nodeXs[0]!} y1="45" x2={nodeXs[0]!} y2="35" />
+                  <polyline
+                    points={`${nodeXs[0]! - 4},39 ${nodeXs[0]!},34 ${nodeXs[0]! + 4},39`}
+                  />
+                </g>
+              ) : (
+                <path
+                  d={`M ${nodeXs[0]!} 33 Q ${(nodeXs[0]! + nodeXs[targetIdx]!) / 2} 47, ${nodeXs[targetIdx]!} 33`}
+                  fill="none"
+                  stroke="var(--lad-value)"
+                  strokeWidth="2.4"
+                />
+              ))}
             {nodeXs.map((nx, idx) => (
               <circle
                 key={`nd-${idx}`}
@@ -1068,7 +1118,7 @@ export const MemoryLabView: React.FC<MemoryLabProps> = ({
           </svg>
         </div>
 
-        <div key={`lay-${lookupActive}-${targetIdx}-${pulseTick}`} className="lad-layout-grid">
+        <div className="lad-layout-grid">
           {/* Linked List / Clue Chain */}
           <div className="lad-layout-lane">
             <div className="lad-layout-head">
