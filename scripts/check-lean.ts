@@ -83,8 +83,19 @@ structure ResultItem where
   errors : Array String := #[]
   deriving ToJson
 
+private def isAsciiIdentChar (c : Char) : Bool :=
+  ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z') || ('0' ≤ c && c ≤ '9') || c == '_'
+
+private def isSafeModuleSegment (s : String) : Bool :=
+  !s.isEmpty && s.all isAsciiIdentChar
+
+private def hasOnlySafeSegments : Name → Bool
+  | .anonymous => true
+  | .str p s => isSafeModuleSegment s && hasOnlySafeSegments p
+  | .num _ _ => false
+
 private def isAllowedInitImport (mod : Name) : Bool :=
-  mod == \`Init || mod.getRoot == \`Init
+  (mod == \`Init || mod.getRoot == \`Init) && hasOnlySafeSegments mod
 
 private def collectErrors (id : String) (msgs : MessageLog) : IO (Array String) := do
   let mut errs : Array String := #[]
@@ -477,15 +488,15 @@ async function checkLeanSnippets(): Promise<void> {
         }
 
         const orig = step.leanCheck ?? "";
-        const trimmed = orig.trim();
-        if (!trimmed) continue;
+        if (orig.length === 0) continue;
 
         rawStepItems.push({
           id: `${personaKey}/${step.id}`,
           rawCode: orig
         });
 
-        if (!uniqueChecks.includes(trimmed)) {
+        const trimmed = orig.trim();
+        if (trimmed && !uniqueChecks.includes(trimmed)) {
           uniqueChecks.push(trimmed);
         }
       }
