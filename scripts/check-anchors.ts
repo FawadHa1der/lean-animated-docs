@@ -8,6 +8,7 @@ import {
   type BookManifest,
   type BookPageMeta,
   type ParagraphExplanation,
+  type ResolvedAnchor,
   type SyncedBookPage
 } from "../packages/core/src/index.js";
 import { ALL_EXPLANATIONS, BOOK_PAGES } from "../packages/content/src/index.js";
@@ -35,6 +36,12 @@ interface AnchorCheckResult {
   matchQuality: string;
   score: number;
   snippet: string;
+  siblingCollision?: boolean;
+}
+
+interface DuplicateIdEntry {
+  id: string;
+  count: number;
 }
 
 const manifestCache = new Map<string, BookManifest | null>();
@@ -80,9 +87,7 @@ function loadLocalPageHtml(
 ): { html: string; url: string } | null {
   const manifest = loadBookManifest(book);
   if (!manifest) return null;
-  const entry = manifest.readingOrder.find(
-    (p) => p.pagePath.toLowerCase() === pagePath.toLowerCase()
-  );
+  const entry = manifest.readingOrder.find((p) => p.pagePath === pagePath);
   if (!entry) return null;
   const pageFile = path.join(SYNCED_DIR, book, "pages", `${entry.slug}.json`);
   if (!fs.existsSync(pageFile)) return null;
@@ -125,10 +130,17 @@ function renderKatexInDocument(doc: Document): number {
   return rendered;
 }
 
-function renderMarkdownReport(results: AnchorCheckResult[], mode: string): string {
-  const exact = results.filter((r) => r.matchQuality === "exact-section").length;
+function renderMarkdownReport(
+  results: AnchorCheckResult[],
+  mode: string,
+  duplicateIds: readonly DuplicateIdEntry[] = []
+): string {
+  const exact = results.filter(
+    (r) => r.status === "ok" && r.matchQuality === "exact-section"
+  ).length;
   const degraded = results.filter((r) => r.status === "degraded").length;
   const missing = results.filter((r) => r.status === "missing").length;
+  const siblingCollisions = results.filter((r) => r.siblingCollision).length;
 
   const lines: string[] = [
     `## Anchor Drift Report (${mode})`,
@@ -136,11 +148,20 @@ function renderMarkdownReport(results: AnchorCheckResult[], mode: string): strin
     `- **Total anchors checked:** ${results.length}`,
     `- **Exact matches:** ${exact}`,
     `- **Fuzzy / fallback (needs review):** ${degraded}`,
-    `- **Broken / missing:** ${missing}`,
-    ""
+    `- **Broken / missing:** ${missing}`
   ];
+  if (siblingCollisions > 0) {
+    lines.push(`- **Sibling collisions (under \`--only\`):** ${siblingCollisions}`);
+  }
+  if (duplicateIds.length > 0) {
+    lines.push(`- **Duplicate explanation IDs:** ${duplicateIds.length}`);
+  }
+  lines.push("");
 
-  if (degraded > 0 || missing > 0) {
+  const hasAnchorIssues = degraded > 0 || missing > 0;
+  const hasDuplicateIds = duplicateIds.length > 0;
+
+  if (hasAnchorIssues) {
     lines.push("### Drifted or Missing Anchors", "");
     lines.push("| ID | Book | Page | Section | Quality | Score |");
     lines.push("|---|---|---|---|---|---|");
@@ -150,7 +171,19 @@ function renderMarkdownReport(results: AnchorCheckResult[], mode: string): strin
       );
     }
     lines.push("");
-  } else {
+  }
+
+  if (hasDuplicateIds) {
+    lines.push("### Duplicate Explanation IDs", "");
+    lines.push("| ID | Occurrences |");
+    lines.push("|---|---|");
+    for (const d of duplicateIds) {
+      lines.push(`| \`${d.id}\` | ${d.count} |`);
+    }
+    lines.push("");
+  }
+
+  if (!hasAnchorIssues && !hasDuplicateIds) {
     lines.push(
       "All paragraph anchors matched verbatim (`exact-section`, score `1.0`) across both books.",
       ""
@@ -190,7 +223,16 @@ async function checkAnchors(): Promise<void> {
     );
   }
 
-  const targetIdSet = new Set(targetExplanations.map((e) => e.id));
+  // Pre-flight: detect duplicate explanation IDs across ALL_EXPLANATIONS
+  const idCounts = new Map<string, number>();
+  for (const exp of ALL_EXPLANATIONS) {
+    idCounts.set(exp.id, (idCounts.get(exp.id) ?? 0) + 1);
+  }
+  const duplicateIds: DuplicateIdEntry[] = [...idCounts.entries()]
+    .filter(([, count]) => count > 1)
+    .map(([id, count]) => ({ id, count }));
+
+  const targetExpSet = new Set<ParagraphExplanation>(targetExplanations);
 
   // Build exact (book, pagePath) registry map from BOOK_PAGES (order preserved)
   const bookPageExactMap = new Map<string, BookPageMeta>();
@@ -228,6 +270,12 @@ async function checkAnchors(): Promise<void> {
   let failures = 0;
   let siblingCollisions = 0;
   let totalKatexRendered = 0;
+
+  if (duplicateIds.length > 0) {
+    const dupSummary = duplicateIds.map((d) => `${d.id} (${d.count}x)`).join(", ");
+    console.error(`FAIL: Duplicate explanation id(s) found: ${dupSummary}`);
+    failures += duplicateIds.length;
+  }
 
   for (const [key, group] of orderedGroups) {
     const page = bookPageExactMap.get(key);
@@ -322,10 +370,18 @@ async function checkAnchors(): Promise<void> {
       pagePath: page.pagePath
     });
 
-    const byId = new Map(resolved.map((r) => [r.explanation.id, r]));
+    const byExp = new Map<ParagraphExplanation, ResolvedAnchor[]>();
+    for (const r of resolved) {
+      const list = byExp.get(r.explanation);
+      if (list) {
+        list.push(r);
+      } else {
+        byExp.set(r.explanation, [r]);
+      }
+    }
 
     for (const exp of group.targetExps) {
-      const match = byId.get(exp.id);
+      const match = byExp.get(exp)?.shift();
       if (!match) {
         console.error(
           `  [MISS]  ${exp.id} — could not anchor quote in #${exp.anchor.sectionId}`
@@ -368,21 +424,47 @@ async function checkAnchors(): Promise<void> {
     // Collision guard under --only: check if any unfiltered sibling on the same page failed or degraded
     if (onlyArg.present) {
       for (const sib of allPageExplanations) {
-        if (targetIdSet.has(sib.id)) continue;
-        const sibMatch = byId.get(sib.id);
+        if (targetExpSet.has(sib)) continue;
+        const sibMatch = byExp.get(sib)?.shift();
         if (!sibMatch) {
           console.error(
             `  [COLLISION/SIBLING MISS] ${sib.id} — sibling could not anchor on ${page.book}/${page.pagePath} (#${sib.anchor.sectionId})`
           );
+          results.push({
+            id: sib.id,
+            book: page.book,
+            pagePath: sib.anchor.pagePath,
+            sectionId: sib.anchor.sectionId,
+            status: "missing",
+            matchQuality: "sibling-collision-missing",
+            score: 0,
+            snippet: "",
+            siblingCollision: true
+          });
           siblingCollisions += 1;
           failures += 1;
         } else {
           const sibExact =
             sibMatch.matchQuality === "exact-section" && sibMatch.score >= 0.99;
           if (!sibExact) {
+            const sibSnippet = (sibMatch.element.textContent ?? "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 72);
             console.error(
               `  [COLLISION/SIBLING DRIFT] ${sib.id} (${sibMatch.matchQuality}, score=${sibMatch.score}) on ${page.book}/${page.pagePath}`
             );
+            results.push({
+              id: sib.id,
+              book: page.book,
+              pagePath: sib.anchor.pagePath,
+              sectionId: sib.anchor.sectionId,
+              status: "degraded",
+              matchQuality: `sibling-collision-${sibMatch.matchQuality}`,
+              score: sibMatch.score,
+              snippet: sibSnippet,
+              siblingCollision: true
+            });
             siblingCollisions += 1;
             if (strictDrift) failures += 1;
           }
@@ -393,22 +475,36 @@ async function checkAnchors(): Promise<void> {
 
   const modeLabel = localOnly ? "local synced snapshots" : "live upstream Verso pages";
   if (jsonArg.value) {
-    fs.writeFileSync(
-      jsonArg.value,
-      JSON.stringify({ mode: modeLabel, results }, null, 2),
-      "utf8"
-    );
+    const jsonPayload: {
+      mode: string;
+      results: AnchorCheckResult[];
+      duplicateIds?: DuplicateIdEntry[];
+    } = { mode: modeLabel, results };
+    if (duplicateIds.length > 0) {
+      jsonPayload.duplicateIds = duplicateIds;
+    }
+    fs.writeFileSync(jsonArg.value, JSON.stringify(jsonPayload, null, 2), "utf8");
   }
   if (mdArg.value) {
-    fs.writeFileSync(mdArg.value, renderMarkdownReport(results, modeLabel), "utf8");
+    fs.writeFileSync(
+      mdArg.value,
+      renderMarkdownReport(results, modeLabel, duplicateIds),
+      "utf8"
+    );
   }
 
   const matched = results.filter((r) => r.status !== "missing").length;
   const degraded = results.filter((r) => r.status === "degraded").length;
-  const sibNote =
-    siblingCollisions > 0 ? `, ${siblingCollisions} sibling collisions` : "";
+  const notes: string[] = [];
+  if (siblingCollisions > 0) {
+    notes.push(`${siblingCollisions} sibling collisions`);
+  }
+  if (duplicateIds.length > 0) {
+    notes.push(`${duplicateIds.length} duplicate id(s)`);
+  }
+  const extraNote = notes.length > 0 ? `, ${notes.join(", ")}` : "";
   console.log(
-    `\nAnchor check summary (${modeLabel}, ${totalKatexRendered} KaTeX math elements rendered): ${matched}/${results.length} matched (${degraded} drifted, ${results.length - matched} missing${sibNote}).`
+    `\nAnchor check summary (${modeLabel}, ${totalKatexRendered} KaTeX math elements rendered): ${matched}/${results.length} matched (${degraded} drifted, ${results.length - matched} missing${extraNote}).`
   );
   if (failures > 0) {
     process.exit(1);
