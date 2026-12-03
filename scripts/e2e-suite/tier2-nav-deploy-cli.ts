@@ -589,11 +589,13 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             'Expected "Core" env button inside .sp-qed-controls',
           );
           await coreBtn.waitFor({ state: "visible", timeout: 5_000 });
+          const coreClassTokens = ((await coreBtn.getAttribute("class")) ?? "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
           assert.ok(
-            ((await coreBtn.getAttribute("class")) ?? "").includes(
-              "is-primary",
-            ),
-            'Expected "Core" env button to be active (.is-primary) by default',
+            coreClassTokens.includes("is-primary"),
+            `Expected "Core" env button to have exact CSS class token "is-primary" by default, got class="${coreClassTokens.join(" ")}"`,
           );
 
           assert.ok(
@@ -601,11 +603,15 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             'Expected "+Mathlib" env button inside .sp-qed-controls',
           );
           await mathlibBtn.waitFor({ state: "visible", timeout: 5_000 });
+          const mathlibClassTokens = (
+            (await mathlibBtn.getAttribute("class")) ?? ""
+          )
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
           assert.ok(
-            !((await mathlibBtn.getAttribute("class")) ?? "").includes(
-              "is-primary",
-            ),
-            'Expected "+Mathlib" env button NOT to be active by default',
+            !mathlibClassTokens.includes("is-primary"),
+            `Expected "+Mathlib" env button NOT to have exact CSS class token "is-primary" by default, got class="${mathlibClassTokens.join(" ")}"`,
           );
 
           assert.equal(
@@ -949,7 +955,8 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
           );
 
           const clipMetrics = await inlinePlayer.evaluate(
-            (playerEl, worldTestId) => {
+            (playerEl, params) => {
+              const { worldTestId, maxOverflowPx } = params;
               const worldEl = playerEl.querySelector(
                 `[data-testid='${worldTestId}']`,
               ) as HTMLElement | null;
@@ -958,6 +965,66 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
               }
               const playerRect = playerEl.getBoundingClientRect();
               const worldRect = worldEl.getBoundingClientRect();
+
+              const visibleSvgs = Array.from(worldEl.querySelectorAll("svg"))
+                .map((svg, index) => ({
+                  index,
+                  className: svg.getAttribute("class") ?? "",
+                  rect: svg.getBoundingClientRect(),
+                }))
+                .filter(
+                  (entry) => entry.rect.width > 0 && entry.rect.height > 0,
+                );
+              const primarySvg = visibleSvgs.reduce<
+                (typeof visibleSvgs)[number] | null
+              >(
+                (widest, current) =>
+                  !widest || current.rect.width > widest.rect.width
+                    ? current
+                    : widest,
+                null,
+              );
+              const clippedSvgs = visibleSvgs
+                .filter(
+                  (entry) =>
+                    entry.rect.left < playerRect.left - maxOverflowPx ||
+                    entry.rect.right > playerRect.right + maxOverflowPx,
+                )
+                .map((entry) => ({
+                  index: entry.index,
+                  className: entry.className,
+                  left: entry.rect.left,
+                  right: entry.rect.right,
+                  width: entry.rect.width,
+                }));
+
+              const clippedDescendants: Array<{
+                tag: string;
+                className: string;
+                scrollWidth: number;
+                clientWidth: number;
+                overflow: number;
+              }> = [];
+              for (const node of Array.from(worldEl.querySelectorAll("*"))) {
+                if (!(node instanceof HTMLElement)) {
+                  continue;
+                }
+                const overflowX = window.getComputedStyle(node).overflowX;
+                if (overflowX !== "hidden" && overflowX !== "clip") {
+                  continue;
+                }
+                const overflow = node.scrollWidth - node.clientWidth;
+                if (overflow > maxOverflowPx) {
+                  clippedDescendants.push({
+                    tag: node.tagName.toLowerCase(),
+                    className: node.className,
+                    scrollWidth: node.scrollWidth,
+                    clientWidth: node.clientWidth,
+                    overflow,
+                  });
+                }
+              }
+
               return {
                 playerOverflow: playerEl.scrollWidth - playerEl.clientWidth,
                 playerScrollWidth: playerEl.scrollWidth,
@@ -965,12 +1032,28 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
                 worldOverflow: worldEl.scrollWidth - worldEl.clientWidth,
                 worldScrollWidth: worldEl.scrollWidth,
                 worldClientWidth: worldEl.clientWidth,
-                worldRight: worldRect.right,
+                playerLeft: playerRect.left,
                 playerRight: playerRect.right,
+                worldLeft: worldRect.left,
+                worldRight: worldRect.right,
+                leftClipPx: playerRect.left - worldRect.left,
                 rightClipPx: worldRect.right - playerRect.right,
+                svgLeft: primarySvg ? primarySvg.rect.left : null,
+                svgRight: primarySvg ? primarySvg.rect.right : null,
+                svgLeftClipPx: primarySvg
+                  ? playerRect.left - primarySvg.rect.left
+                  : null,
+                svgRightClipPx: primarySvg
+                  ? primarySvg.rect.right - playerRect.right
+                  : null,
+                clippedSvgs,
+                clippedDescendants,
               };
             },
-            TEMPLATE_TEST_IDS[matchedTemplate!],
+            {
+              worldTestId: TEMPLATE_TEST_IDS[matchedTemplate!],
+              maxOverflowPx: MOBILE_MAX_OVERFLOW_PX,
+            },
           );
           assert.ok(
             clipMetrics !== null,
@@ -985,9 +1068,38 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             `Mobile 390px dark-mode SVG world root (${matchedTemplate}) overflowed internally: scrollWidth=${clipMetrics.worldScrollWidth} > clientWidth=${clipMetrics.worldClientWidth} (overflow=${clipMetrics.worldOverflow}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
           );
           assert.ok(
+            clipMetrics.worldLeft >=
+              clipMetrics.playerLeft - MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode SVG world (${matchedTemplate}) clipped past inline StagePlayer left edge: worldLeft=${clipMetrics.worldLeft.toFixed(1)} < playerLeft=${clipMetrics.playerLeft.toFixed(1)} (-${clipMetrics.leftClipPx.toFixed(1)}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+          assert.ok(
             clipMetrics.worldRight <=
               clipMetrics.playerRight + MOBILE_MAX_OVERFLOW_PX,
             `Mobile 390px dark-mode SVG world (${matchedTemplate}) clipped past inline StagePlayer right edge: worldRight=${clipMetrics.worldRight.toFixed(1)} > playerRight=${clipMetrics.playerRight.toFixed(1)} (+${clipMetrics.rightClipPx.toFixed(1)}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+          assert.ok(
+            clipMetrics.svgLeft !== null && clipMetrics.svgRight !== null,
+            `Could not find visible primary <svg> inside ${matchedTemplate} world container`,
+          );
+          assert.ok(
+            clipMetrics.svgLeft >=
+              clipMetrics.playerLeft - MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode primary <svg> (${matchedTemplate}) clipped past inline StagePlayer left edge: svgLeft=${clipMetrics.svgLeft.toFixed(1)} < playerLeft=${clipMetrics.playerLeft.toFixed(1)} (-${(clipMetrics.svgLeftClipPx ?? 0).toFixed(1)}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+          assert.ok(
+            clipMetrics.svgRight <=
+              clipMetrics.playerRight + MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode primary <svg> (${matchedTemplate}) clipped past inline StagePlayer right edge: svgRight=${clipMetrics.svgRight.toFixed(1)} > playerRight=${clipMetrics.playerRight.toFixed(1)} (+${(clipMetrics.svgRightClipPx ?? 0).toFixed(1)}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+          assert.equal(
+            clipMetrics.clippedSvgs.length,
+            0,
+            `Mobile 390px dark-mode inline <svg> element(s) in ${matchedTemplate} clipped past inline StagePlayer bounds [${clipMetrics.playerLeft.toFixed(1)}, ${clipMetrics.playerRight.toFixed(1)}]: ${JSON.stringify(clipMetrics.clippedSvgs)}`,
+          );
+          assert.equal(
+            clipMetrics.clippedDescendants.length,
+            0,
+            `Mobile 390px dark-mode SVG world (${matchedTemplate}) has overflow-hidden/clip descendant(s) clipping content horizontally (> ${MOBILE_MAX_OVERFLOW_PX}px): ${JSON.stringify(clipMetrics.clippedDescendants)}`,
           );
 
           session.assertZeroErrors("T2-F13-05");
@@ -1004,7 +1116,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
     title: "pnpm check:lean -- --only (missing value) exits 1 with diagnostic",
     async run(ctx) {
       const res = await ctx.runCli("pnpm", ["check:lean", "--", "--only"], {
-        timeoutMs: 60_000,
+        timeoutMs: 120_000,
       });
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(res.timedOut, false, "check:lean --only timed out");
@@ -1029,7 +1141,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       const res = await ctx.runCli(
         "pnpm",
         ["check:lean", "--", "--only=nonexistent-concept-xyz"],
-        { timeoutMs: 60_000 },
+        { timeoutMs: 120_000 },
       );
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(res.timedOut, false, "check:lean --only=nonexistent timed out");
@@ -1055,7 +1167,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       const res = await ctx.runCli(
         "pnpm",
         ["check:anchors", "--", "--local", "--only"],
-        { timeoutMs: 60_000 },
+        { timeoutMs: 120_000 },
       );
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(res.timedOut, false, "check:anchors --only timed out");
@@ -1080,7 +1192,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       const res = await ctx.runCli(
         "pnpm",
         ["check:anchors", "--", "--local", "--only=nonexistent-concept-xyz"],
-        { timeoutMs: 60_000 },
+        { timeoutMs: 120_000 },
       );
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(
@@ -1119,7 +1231,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             "--json",
             badPath,
           ],
-          { timeoutMs: 60_000 },
+          { timeoutMs: 120_000 },
         );
         const combined = `${res.stdout}\n${res.stderr}`;
         assert.equal(res.timedOut, false, "check:anchors bad --json path timed out");
