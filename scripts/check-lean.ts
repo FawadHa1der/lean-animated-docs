@@ -10,7 +10,7 @@ const execFileAsync = promisify(execFile);
 
 const LEAN_IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-// Expanded 72-name fallback used ONLY if dynamic Lean 4 `Init` root loading fails.
+// Expanded 73-name fallback used ONLY if dynamic Lean 4 `Init` root loading fails.
 const FALLBACK_PRELUDE_IDENTIFIERS: ReadonlySet<string> = new Set([
   "id",
   "Nat",
@@ -50,6 +50,7 @@ const FALLBACK_PRELUDE_IDENTIFIERS: ReadonlySet<string> = new Set([
   "CoeSort",
   "OfNat",
   "GetElem",
+  "GetElem?",
   "Inhabited",
   "Nonempty",
   "Quot",
@@ -137,46 +138,101 @@ const LEAN_ID_REST_END_RE =
 const LEAN_CHAR_LIT_RE =
   /^'(?:\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\[^\r\n]|[^'\\\r\n])'/u;
 
-// Full-document import scanner (handles multiline, block-comment-split, module modifiers, guillemets).
-const IMPORT_STMT_RE =
-  /(?:^|\n)[ \t]*(?:(?:public|meta|all)\s+)*import\b(?:\s+(?:all|public|meta)\b)*\s+([^\s;]+)/g;
+// Lean 4 identifier-continuation characters (non-guillemet, non-dot).
+const ID_CONT_NO_DOT = String.raw`[\p{L}\p{N}\p{Mn}\p{Mc}_'?!\u2070-\u209f\u1d2c-\u1d6a]`;
+
+// Standalone keyword boundaries for guillemet-interior-masked code:
+// - Lookbehind excludes identifier chars, `.` (qualified/field access like `Foo.import`, `s.end`),
+//   and `«`, while deliberately allowing `»` (`«Init»import`, `end«A»def`).
+// - Lookahead excludes identifier chars and `»`, while deliberately allowing `«` (`import«Std»`, `def«funext»`).
+const KW_PRE = String.raw`(?<![\p{L}\p{N}\p{Mn}\p{Mc}_'?!«.\u2070-\u209f\u1d2c-\u1d6a])`;
+const KW_POST = String.raw`(?![\p{L}\p{N}\p{Mn}\p{Mc}_'?!»\u2070-\u209f\u1d2c-\u1d6a])`;
+
+const LEAN_DOTTED_NAME_SRC = String.raw`(?:«[^»\n]*»|[\p{L}_]${ID_CONT_NO_DOT}*)(?:\.(?:«[^»\n]*»|[\p{L}_]${ID_CONT_NO_DOT}*))*`;
+
+// Token-level full-document import scanner (handles same-line multi-imports, `module import`,
+// `prelude import`, zero-space `import«Std»`, multiline/comment-split imports, and modifiers).
+const IMPORT_STMT_RE = new RegExp(
+  `${KW_PRE}import${KW_POST}(?:\\s+(?:all|public|meta)${KW_POST})*(?:\\s+|(?=[«]))((?:«[^»\\n]*»|[^\\s;«»]+)(?:\\.(?:«[^»\\n]*»|[^\\s;«»]+))*)`,
+  "gu"
+);
 
 const INIT_MODULE_TOKEN_RE =
   /^(?:«Init»|Init)(?:\.(?:[A-Za-z_][A-Za-z0-9_']*|[«][^».\s]+[»]))*$/;
 
-const FILE_HEADER_SOLO_RE =
-  /(?:^|\n)[ \t]*(?:(?:(?:public|meta|all)\s+)*import\b|module(?:\s|$)|prelude(?:\s|$))/;
+// Any standalone `import` token or file-leading `module` / `prelude` header routes to `"solo"`.
+const FILE_HEADER_SOLO_RE = new RegExp(
+  `(?:^\\s*(?:module|prelude)${KW_POST}|${KW_PRE}import${KW_POST})`,
+  "u"
+);
 
-// Command combinators (`open ... in <cmd>`, `set_option ... in <cmd>`, etc.) that can precede
-// global instances, attributes, `scoped`, or prelude-shadowing declarations on the same line.
-const CMD_IN_PREFIX_RE =
-  /^([ \t]*(?:open|set_option|variable|universe|include|omit)\b[^\n]*?\bin)[ \t]+(.+)$/;
+// Matches `_root_.` or `«_root_».` anywhere in clean code (even inside nested namespaces).
+const ROOT_PREFIX_RE =
+  /(?<![\p{L}\p{N}\p{Mn}\p{Mc}_'?!.\u2070-\u209f\u1d2c-\u1d6a])(?:_root_|«_root_»)\./u;
 
-const CONTINUATION_IN_CMD_RE =
-  /^([ \t]*in)[ \t]+((?:@\[|(?:def|abbrev|theorem|lemma|structure|inductive|coinductive|class|axiom|opaque|instance|deriving|scoped|attribute|private|protected|partial|noncomputable|unsafe|local|public|meta)\b).+)$/;
+// Strict single-command scope line matchers and mid-line scope keyword detector.
+const NS_START_RE = new RegExp(`^namespace${KW_POST}`, "u");
+const NS_LINE_RE = new RegExp(`^namespace(?:\\s+|(?=[«]))(${LEAN_DOTTED_NAME_SRC})$`, "u");
+const SEC_START_RE = new RegExp(`^(?:(?:noncomputable|public)\\s+)*section${KW_POST}`, "u");
+const SEC_LINE_RE = new RegExp(
+  `^(?:(?:noncomputable|public)\\s+)*section(?:(?:\\s+|(?=[«]))(${LEAN_DOTTED_NAME_SRC}))?$`,
+  "u"
+);
+const MUTUAL_START_RE = new RegExp(`^mutual${KW_POST}`, "u");
+const END_START_RE = new RegExp(`^end${KW_POST}`, "u");
+const END_LINE_RE = new RegExp(`^end(?:(?:\\s+|(?=[«]))(${LEAN_DOTTED_NAME_SRC}))?$`, "u");
+const SCOPE_KW_TOKEN_RE = new RegExp(
+  `${KW_PRE}(?:namespace|section|mutual|end)${KW_POST}`,
+  "u"
+);
 
-// Global syntax/option/elaborator/attribute-producing commands that can leak across namespaces.
-const SOLO_GLOBAL_SYNTAX_RE =
-  /(?:^|\n)[ \t]*(?:(?:infix|infixl|infixr|prefix|postfix|notation|macro|macro_rules|syntax|elab|elab_rules|declare_syntax_cat|simproc|dsimproc|cbv_simproc|builtin_simproc|builtin_dsimproc|builtin_cbv_simproc|grind_pattern|unif_hint|binder_predicate|initialize|builtin_initialize)\b|set_option\b(?![^\n]*\bin\b)|open\s+scoped\b)/;
+// Any standalone `scoped` token anywhere routes to `"solo"` (catches all modifier-prefixed `scoped`,
+// `open scoped`, `@[scoped ...]`, `attribute [scoped ...]`, and multiline `... in scoped`).
+const SCOPED_TOKEN_RE = new RegExp(`${KW_PRE}scoped${KW_POST}`, "u");
 
-// ALL non-local `instance` and ALL `deriving instance` commands -> solo (zero cross-snippet pollution).
-const NON_LOCAL_INSTANCE_RE =
-  /(?:^|\n)[ \t]*(?:(?:@\[(?:[^\[\]]|\[[^\[\]]*\])*\]|private|protected|partial|noncomputable|unsafe|public|meta)\s+)*(?:instance\b|deriving\s+instance\b)/;
+// Commands/modifiers that are never safe inside a shared batch namespace.
+const ALWAYS_SOLO_KW_RE = new RegExp(
+  `${KW_PRE}(?:declare_syntax_cat|grind_pattern|unif_hint|binder_predicate|initialize|builtin_initialize|builtin_simproc|builtin_dsimproc|builtin_cbv_simproc|private)${KW_POST}`,
+  "u"
+);
 
-// ALL `scoped ...` commands -> solo (enforces Lean 4's rule rejecting top-level `scoped`).
-const SCOPED_CMD_RE =
-  /(?:^|\n)[ \t]*(?:@\[(?:[^\[\]]|\[[^\[\]]*\])*\]\s*)*scoped\b/;
+// Preceding standalone `local` check (e.g. `local instance`, `@[local instance]`, `local notation`).
+const PRECEDED_BY_LOCAL_RE = new RegExp(
+  `(?:^|[^\\p{L}\\p{N}\\p{Mn}\\p{Mc}_'?!«.\\u2070-\\u209f\\u1d2c-\\u1d6a])local\\s+$`,
+  "u"
+);
+
+// Any standalone `instance` token not immediately preceded by `local ` routes to `"solo"`.
+const INSTANCE_TOKEN_RE = new RegExp(`${KW_PRE}instance${KW_POST}`, "gu");
+
+// Any syntax/macro/elab/notation/fixity/simproc command not immediately preceded by `local ` -> `"solo"`.
+const LOCALIZABLE_SYNTAX_KW_RE = new RegExp(
+  `${KW_PRE}(?:notation|macro|macro_rules|syntax|elab|elab_rules|simproc|dsimproc|cbv_simproc|infix|infixl|infixr|prefix|postfix)${KW_POST}`,
+  "gu"
+);
+
+// Bare `set_option` (not `set_option <opt> <val> in ...` on the same line) routes to `"solo"`.
+const SET_OPTION_TOKEN_RE = new RegExp(`${KW_PRE}set_option${KW_POST}`, "gu");
+const SET_OPTION_IN_TAIL_RE = new RegExp(
+  `^[ \\t]+[^\\s]+[ \\t]+(?:true|false|-?\\d+|"[^"\\n]*"|[^\\s]+)[ \\t]+in${KW_POST}`,
+  "u"
+);
 
 // Truly local-scoped declarations stay safely batched in small `"global"` chunks of 12.
-const LOCAL_SCOPED_BUCKET_RE =
-  /(?:^|\n)[ \t]*(?:local\s+(?:instance|infix|infixl|infixr|prefix|postfix|notation|macro|macro_rules|syntax|elab|elab_rules|simproc|dsimproc|cbv_simproc)\b|attribute\s+\[|@\[)/;
+const LOCAL_SCOPED_BUCKET_RE = new RegExp(
+  `(?:${KW_PRE}local\\s+(?:instance|infix|infixl|infixr|prefix|postfix|notation|macro|macro_rules|syntax|elab|elab_rules|simproc|dsimproc|cbv_simproc)${KW_POST}|${KW_PRE}attribute\\s*\\[|@\\[)`,
+  "u"
+);
 
-// Attribute opener (`attribute [...]` or `@[...]`) scanned with balanced-bracket parsing.
-const ATTR_OPEN_RE = /(?:(?:^|\n)[ \t]*attribute\s+\[|@\[)/g;
+// Token-level attribute opener (`attribute [...]`, `attribute[...]`, `@[...]`) for balanced-bracket scan.
+const ATTR_OPEN_RE = new RegExp(`(?:${KW_PRE}attribute\\s*\\[|@\\[)`, "gu");
 
-// Unicode-aware top-level declaration scanner (handles modifiers, guillemets, universe params).
-const TOP_LEVEL_DECL_RE =
-  /(?:^|\n)[ \t]*(?:(?:private|protected|partial|noncomputable|unsafe|local|scoped|public|meta|@\[(?:[^\[\]]|\[[^\[\]]*\])*\])\s+)*(?:def|abbrev|theorem|lemma|structure|inductive|coinductive|class(?:\s+inductive)?|axiom|opaque|instance)\s+([\p{L}_«][\p{L}\p{N}\p{Mn}\p{Mc}_'»\u2070-\u209f\u1d2c-\u1d6a]*(?:\.[\p{L}_«][\p{L}\p{N}\p{Mn}\p{Mc}_'»\u2070-\u209f\u1d2c-\u1d6a]*)*)(?=\s|$|[:(\[{]|\.\{)/gu;
+// Non-line-anchored Unicode-aware top-level declaration scanner (no modifier enumeration needed;
+// supports `?`/`!`, guillemets with or without space, strict-implicit `⦃`, `|`, and universe params).
+const TOP_LEVEL_DECL_RE = new RegExp(
+  `${KW_PRE}(?:def|abbrev|theorem|lemma|structure|inductive|coinductive|class(?:\\s+inductive)?|axiom|opaque|instance)(?:\\s+|(?=[«]))(${LEAN_DOTTED_NAME_SRC})(?=\\s|$|[:(\\[{⦃|]|\\.\\{)`,
+  "gu"
+);
 
 interface CheckItem {
   id: string;
@@ -498,23 +554,27 @@ function stripLeanComments(rawCode: string): string {
 }
 
 /**
- * Splits same-line `open ... in <cmd>`, `set_option ... in <cmd>`, etc. onto separate lines
- * (preserving `in` on the prefix line so `set_option ... in` does not false-trigger bare
- * `set_option`), exposing the trailing command to all line-anchored classifiers.
+ * Replaces characters strictly inside `«...»` guillemet identifiers with `_` (preserving
+ * exact string length and character indices) so token-level keyword scanners never false-match
+ * words inside guillemets (e.g. `«a import Std»`), while keeping `«` and `»` as token delimiters.
  */
-function splitCommandInPrefixes(cleanCode: string): string {
-  const out: string[] = [];
-  for (const rawLine of cleanCode.split("\n")) {
-    let line = rawLine;
-    for (let depth = 0; depth < 8; depth++) {
-      const m = line.match(CMD_IN_PREFIX_RE) ?? line.match(CONTINUATION_IN_CMD_RE);
-      if (!m) break;
-      out.push(m[1]!);
-      line = m[2]!;
+function maskGuillemetInteriors(cleanCode: string): string {
+  if (!cleanCode.includes("«")) return cleanCode;
+  let out = "";
+  let inGuil = false;
+  for (let i = 0; i < cleanCode.length; i++) {
+    const ch = cleanCode[i]!;
+    if (!inGuil) {
+      if (ch === "«") inGuil = true;
+      out += ch;
+    } else if (ch === "»" || ch === "\n") {
+      inGuil = false;
+      out += ch;
+    } else {
+      out += "_";
     }
-    out.push(line);
   }
-  return out.join("\n");
+  return out;
 }
 
 function extractBalancedBracketBody(
@@ -560,13 +620,13 @@ function splitAttributeEntries(body: string): string[] {
 }
 
 /**
- * Returns true if any `attribute [...]` or `@[...]` in `normCode` is unclosed, empty, or
+ * Returns true if any `attribute [...]` or `@[...]` in `masked` is unclosed, empty, or
  * contains any comma-separated entry not explicitly scoped with `local`.
  */
-function hasGlobalOrScopedAttribute(normCode: string): boolean {
-  for (const m of normCode.matchAll(ATTR_OPEN_RE)) {
+function hasGlobalOrScopedAttribute(masked: string): boolean {
+  for (const m of masked.matchAll(ATTR_OPEN_RE)) {
     const openIdx = (m.index ?? 0) + m[0].length - 1;
-    const extracted = extractBalancedBracketBody(normCode, openIdx);
+    const extracted = extractBalancedBracketBody(masked, openIdx);
     if (!extracted) return true;
     const entries = splitAttributeEntries(extracted.body);
     if (entries.length === 0) return true;
@@ -579,50 +639,129 @@ function hasGlobalOrScopedAttribute(normCode: string): boolean {
   return false;
 }
 
+function hasNonLocalInstance(masked: string): boolean {
+  for (const m of masked.matchAll(INSTANCE_TOKEN_RE)) {
+    const prefix = masked.slice(0, m.index ?? 0);
+    if (!PRECEDED_BY_LOCAL_RE.test(prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasNonLocalSyntaxCommand(masked: string): boolean {
+  for (const m of masked.matchAll(LOCALIZABLE_SYNTAX_KW_RE)) {
+    const prefix = masked.slice(0, m.index ?? 0);
+    if (!PRECEDED_BY_LOCAL_RE.test(prefix)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasBareSetOption(masked: string): boolean {
+  for (const m of masked.matchAll(SET_OPTION_TOKEN_RE)) {
+    const tailStart = (m.index ?? 0) + m[0].length;
+    const nlIdx = masked.indexOf("\n", tailStart);
+    const lineRest = nlIdx >= 0 ? masked.slice(tailStart, nlIdx) : masked.slice(tailStart);
+    if (!SET_OPTION_IN_TAIL_RE.test(lineRest)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 interface ScopeFrame {
   kind: "namespace" | "section" | "mutual";
   name: string | null;
 }
 
-function unquoteNameSegment(seg: string): string {
-  return seg.replaceAll("«", "").replaceAll("»", "");
+/**
+ * Splits a dotted Lean identifier into unquoted name segments while respecting dots inside `«...»`.
+ */
+function splitLeanName(raw: string): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  let inGuil = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (ch === "«") {
+      inGuil = true;
+    } else if (ch === "»") {
+      inGuil = false;
+    } else if (ch === "." && !inGuil) {
+      parts.push(cur);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  parts.push(cur);
+  return parts;
 }
 
 /**
  * Stack-tracks `namespace`, `(?:noncomputable|public)? section`, `mutual`, and `end`.
- * Only `namespace` frames alter `nsDepth`, matching Lean 4's rule that declarations inside
- * `section` / `noncomputable section` / `mutual` still reside in the enclosing namespace.
+ * - Only `namespace` frames alter `nsDepth`, matching Lean 4's rule that declarations inside
+ *   `section` / `noncomputable section` / `mutual` still reside in the enclosing namespace.
+ * - Tracks top-level namespace roots opened at `nsDepth === 0` so reopening `Init` namespaces
+ *   (`namespace Nat`, `namespace Classical`, `namespace List`, ...) routes to `"solo"`.
+ * - Flags any trailing tokens on a scope line or mid-line scope keyword (`hasInlineScopeCommand`)
+ *   so same-line scope+command constructs (`section S def funext := 1`, `end T def funext := 1`,
+ *   `def x := 1 end A`, etc.) can never silently slip past top-level checks.
  */
-function analyzeScopes(normCode: string): { balanced: boolean; topLevelCode: string } {
+function analyzeScopes(
+  cleanCode: string,
+  maskedCode: string
+): {
+  balanced: boolean;
+  hasInlineScopeCommand: boolean;
+  topLevelNamespaces: string[];
+  topLevelCode: string;
+  topLevelMasked: string;
+} {
   const stack: ScopeFrame[] = [];
   let nsDepth = 0;
   let balanced = true;
+  let hasInlineScopeCommand = false;
+  const topLevelNamespaces: string[] = [];
   const topLevelLines: string[] = [];
+  const topLevelMaskedLines: string[] = [];
 
-  for (const rawLine of normCode.split("\n")) {
+  const rawLines = cleanCode.split("\n");
+  const maskedLines = maskedCode.split("\n");
+
+  for (let idx = 0; idx < rawLines.length; idx++) {
+    const rawLine = rawLines[idx]!;
+    const maskedLine = maskedLines[idx]!;
     const t = rawLine.trim();
+    const mt = maskedLine.trim();
 
-    if (/^namespace\b/.test(t)) {
-      const nsMatch = t.match(/^namespace\s+([^\s]+)/);
+    if (NS_START_RE.test(mt)) {
+      const nsMatch = t.match(NS_LINE_RE);
       if (!nsMatch) {
-        balanced = false;
+        hasInlineScopeCommand = true;
       } else {
-        const parts = nsMatch[1]!.split(".").map(unquoteNameSegment);
+        const parts = splitLeanName(nsMatch[1]!);
+        if (nsDepth === 0 && parts[0]) {
+          topLevelNamespaces.push(parts[0]);
+        }
         for (const part of parts) {
           stack.push({ kind: "namespace", name: part });
           nsDepth += 1;
         }
       }
       topLevelLines.push("");
+      topLevelMaskedLines.push("");
       continue;
     }
 
-    const secMatch = t.match(
-      /^(?:(?:noncomputable|public)\s+)*section(?:\s+([^\s]+))?(?:\s|$)/
-    );
-    if (secMatch) {
-      if (secMatch[1]) {
-        const parts = secMatch[1].split(".").map(unquoteNameSegment);
+    if (SEC_START_RE.test(mt)) {
+      const secMatch = t.match(SEC_LINE_RE);
+      if (!secMatch) {
+        hasInlineScopeCommand = true;
+      } else if (secMatch[1]) {
+        const parts = splitLeanName(secMatch[1]);
         for (const part of parts) {
           stack.push({ kind: "section", name: part });
         }
@@ -630,19 +769,27 @@ function analyzeScopes(normCode: string): { balanced: boolean; topLevelCode: str
         stack.push({ kind: "section", name: null });
       }
       topLevelLines.push("");
+      topLevelMaskedLines.push("");
       continue;
     }
 
-    if (/^mutual(?:\s|$)/.test(t)) {
-      stack.push({ kind: "mutual", name: null });
+    if (MUTUAL_START_RE.test(mt)) {
+      if (t !== "mutual") {
+        hasInlineScopeCommand = true;
+      } else {
+        stack.push({ kind: "mutual", name: null });
+      }
       topLevelLines.push("");
+      topLevelMaskedLines.push("");
       continue;
     }
 
-    const endMatch = t.match(/^end(?:\s+([^\s]+))?(?:\s|$)/);
-    if (endMatch) {
-      if (endMatch[1]) {
-        const parts = endMatch[1].split(".").map(unquoteNameSegment);
+    if (END_START_RE.test(mt)) {
+      const endMatch = t.match(END_LINE_RE);
+      if (!endMatch) {
+        hasInlineScopeCommand = true;
+      } else if (endMatch[1]) {
+        const parts = splitLeanName(endMatch[1]);
         for (let k = parts.length - 1; k >= 0; k--) {
           const frame = stack.pop();
           if (!frame) {
@@ -663,11 +810,17 @@ function analyzeScopes(normCode: string): { balanced: boolean; topLevelCode: str
         }
       }
       topLevelLines.push("");
+      topLevelMaskedLines.push("");
       continue;
+    }
+
+    if (SCOPE_KW_TOKEN_RE.test(mt)) {
+      hasInlineScopeCommand = true;
     }
 
     if (nsDepth === 0) {
       topLevelLines.push(rawLine);
+      topLevelMaskedLines.push(maskedLine);
     }
   }
 
@@ -675,15 +828,24 @@ function analyzeScopes(normCode: string): { balanced: boolean; topLevelCode: str
     balanced = false;
   }
 
-  return { balanced, topLevelCode: topLevelLines.join("\n") };
+  return {
+    balanced,
+    hasInlineScopeCommand,
+    topLevelNamespaces,
+    topLevelCode: topLevelLines.join("\n"),
+    topLevelMasked: topLevelMaskedLines.join("\n")
+  };
 }
 
 /**
  * Returns the first imported module outside `Init` / `Init.*`, or null if all imports are Init-only.
  */
 function hasExternalImport(cleanCode: string): string | null {
-  for (const m of cleanCode.matchAll(IMPORT_STMT_RE)) {
-    const mod = m[1]!;
+  const masked = maskGuillemetInteriors(cleanCode);
+  for (const m of masked.matchAll(IMPORT_STMT_RE)) {
+    const maskedMod = m[1]!;
+    const modStart = (m.index ?? 0) + m[0].length - maskedMod.length;
+    const mod = cleanCode.slice(modStart, modStart + maskedMod.length);
     if (!INIT_MODULE_TOKEN_RE.test(mod)) {
       return mod;
     }
@@ -699,12 +861,16 @@ function hasExternalImport(cleanCode: string): string | null {
  */
 function hasTopLevelPreludeShadow(
   topLevelCode: string,
+  topLevelMasked: string,
   preludeRoots: ReadonlySet<string>
 ): boolean {
-  for (const m of topLevelCode.matchAll(TOP_LEVEL_DECL_RE)) {
-    const rawName = m[1]!;
-    const parts = rawName.split(".").map(unquoteNameSegment);
+  for (const m of topLevelMasked.matchAll(TOP_LEVEL_DECL_RE)) {
+    const maskedName = m[1]!;
+    const nameStart = (m.index ?? 0) + m[0].length - maskedName.length;
+    const rawName = topLevelCode.slice(nameStart, nameStart + maskedName.length);
+    const parts = splitLeanName(rawName);
     const root = parts[0]!;
+    if (root === "_root_") return true;
     if (parts.length === 1) {
       if (preludeRoots.has(root)) return true;
     } else {
@@ -718,24 +884,30 @@ function classifyBucketFromClean(
   clean: string,
   preludeRoots: ReadonlySet<string>
 ): "solo" | "global" | "clean" {
-  const norm = splitCommandInPrefixes(clean);
-  const scopes = analyzeScopes(norm);
+  const masked = maskGuillemetInteriors(clean);
+  const scopes = analyzeScopes(clean, masked);
+  const reopensInitNs = scopes.topLevelNamespaces.some(
+    (root) => preludeRoots.has(root) || EXTRA_INIT_NAMESPACES.has(root)
+  );
 
   if (
     !scopes.balanced ||
-    FILE_HEADER_SOLO_RE.test(norm) ||
-    /\b_root_\./.test(norm) ||
-    /(?:^|\n)[ \t]*private\s+/.test(norm) ||
-    hasTopLevelPreludeShadow(scopes.topLevelCode, preludeRoots) ||
-    SOLO_GLOBAL_SYNTAX_RE.test(norm) ||
-    NON_LOCAL_INSTANCE_RE.test(norm) ||
-    SCOPED_CMD_RE.test(norm) ||
-    hasGlobalOrScopedAttribute(norm)
+    scopes.hasInlineScopeCommand ||
+    reopensInitNs ||
+    FILE_HEADER_SOLO_RE.test(masked) ||
+    ROOT_PREFIX_RE.test(clean) ||
+    hasTopLevelPreludeShadow(scopes.topLevelCode, scopes.topLevelMasked, preludeRoots) ||
+    SCOPED_TOKEN_RE.test(masked) ||
+    ALWAYS_SOLO_KW_RE.test(masked) ||
+    hasNonLocalInstance(masked) ||
+    hasNonLocalSyntaxCommand(masked) ||
+    hasBareSetOption(masked) ||
+    hasGlobalOrScopedAttribute(masked)
   ) {
     return "solo";
   }
 
-  if (LOCAL_SCOPED_BUCKET_RE.test(norm)) {
+  if (LOCAL_SCOPED_BUCKET_RE.test(masked)) {
     return "global";
   }
 
