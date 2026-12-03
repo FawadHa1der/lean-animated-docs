@@ -241,7 +241,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   triggerLabel: "fun a => ... (Closed)",
                   focusedExpr: "x + 2 (ERROR)",
                   contextItems: [
-                    { name: "a", value: "Type (abstract)", visible: true },
+                    { name: "a", value: "Abstract Type", visible: true },
                     { name: "value of a", value: "Nat (hidden)", visible: false, highlight: true }
                   ],
                   goalOrResult: "Error: no + on unknown a!",
@@ -724,14 +724,14 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Press either coin button on the vending machine! Watch the chute physically reshape to dispense a number box for true or a word ticket for false.",
             durationMs: 2900,
             highlightCode:
-              "example : demoPick false = \"hello\" := rfl",
+              "example : demo false = \"hello\" := rfl",
             leanCheck:
               "abbrev PickTypeB2 : Bool → Type | true => Nat | false => String\ndef demoPickB2 : (b : Bool) → PickTypeB2 b | true => 42 | false => \"hello\"\nexample : demoPickB2 false = \"hello\" := rfl",
             visual: {
               template: "vending-machine",
               mode: "dependent",
               title: "SHAPE-SHIFTING PRIZE MACHINE",
-              machineLabel: "(b : Bool) → PickType b",
+              machineLabel: "(b : Bool) → Pick b",
               slots: [
                 {
                   id: "vm-true",
@@ -769,8 +769,8 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             visual: {
               template: "dependent-dial",
               title: "ONE MACHINE FOR EVERY LIST KIND",
-              signature: "(α : Type) → α → List α → List α",
-              inputParam: "α : Type",
+              signature: "myCons : (kind) → item → List",
+              inputParam: "Kind of box",
               cases: [
                 {
                   id: "p-nat",
@@ -847,7 +847,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               template: "vending-machine",
               mode: "dependent",
               title: "CAST-FREE FACTORY DISPENSER",
-              machineLabel: "(b : Bool) → PickType b",
+              machineLabel: "(b:Bool) → PickType b",
               slots: [
                 {
                   id: "o-vm-t",
@@ -979,7 +979,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Dial between values and types to see β(x) reduce directly inside the codomain — zero singleton boilerplate required!",
             durationMs: 2800,
             highlightCode:
-              "abbrev PickFp : Bool → Type | true => Nat | false => String\nexample : PickFp true = Nat ∧ PickFp false = String := ⟨rfl, rfl⟩",
+              "abbrev Pick : Bool → Type | true => Nat | false => String\nexample : Pick true = Nat ∧ Pick false = String := ⟨rfl, rfl⟩",
             leanCheck:
               "abbrev PickFp1 : Bool → Type | true => Nat | false => String\nexample : PickFp1 true = Nat ∧ PickFp1 false = String := ⟨rfl, rfl⟩",
             funTip:
@@ -1079,14 +1079,14 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "ARROW AS DEGENERATE PI-TYPE",
-              leftPan: { label: "Constant Π", expr: "(_ : Nat) → Bool", badge: "Π-type" },
+              leftPan: { label: "Constant Π", expr: "(_:Nat) → Bool", badge: "Π-type" },
               rightPan: { label: "Plain Arrow", expr: "Nat → Bool", badge: "Arrow" },
               initialTilt: "left",
               steps: [
                 {
                   id: "f-bs-1",
                   buttonLabel: "1. Check unused binder",
-                  leftExpr: "(_ : Nat) → Bool",
+                  leftExpr: "(_:Nat) → Bool",
                   rightExpr: "Nat → Bool",
                   tilt: "left",
                   rule: "Codomain Bool ignores input",
@@ -1278,16 +1278,16 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
     variants: {
       beginner: {
         kind: "scene",
-        title: "The Auto-Fill Detective ({α}) & Manual Override (@)",
+        title: "The Auto-Fill Detective ({ }) & Manual Override (@)",
         takeaway:
-          "When you hand a clerk 5, they already know it is a number! Curly braces {α} let Lean fill in obvious labels automatically, and @ switches manual mode back on.",
+          "When you hand a clerk 5, they already know it is a number! Curly braces around a hidden box-kind slot let Lean fill in obvious labels automatically, and @ switches manual mode back on.",
         analogy: {
           world: "Smart Auto-Fill Detective",
           setting:
-            "Handing a clerk 5 already proves it is a number — you shouldn't have to shout NUMBER! 5! every time. Curly braces {α} let Lean auto-fill the obvious label, and @ opens every hidden slot!",
+            "Handing a clerk 5 already proves it is a number — you shouldn't have to shout NUMBER! 5! every time. Curly braces around a box-kind placeholder let Lean fill in obvious labels automatically, and @ turns manual mode back on!",
           icon: "lens",
           bridge: [
-            { realLife: "Auto-filled blank", inLean: "{α : Type}" },
+            { realLife: "Auto-filled box kind", inLean: "{α : Type}" },
             { realLife: "Clue Lean reads", inLean: "5 is a Nat" },
             { realLife: "Manual override switch", inLean: "@ident Nat 5" }
           ]
@@ -1297,7 +1297,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "b1",
             stepBadge: "1. Watch the Detective Guess",
             caption:
-              "Click any call below! Because ident wraps α in curly braces {α : Type}, Lean plays detective and fills in the hidden label from your input.",
+              "Click any call below! Because myIdent puts its hidden box-kind slot in curly braces, Lean plays detective and fills in the obvious label from your input.",
             durationMs: 2900,
             highlightCode:
               "def myIdent {α : Type} (x : α) : α := x\nexample : myIdent 5 = 5 ∧ myIdent \"hi\" = \"hi\" := ⟨rfl, rfl⟩",
@@ -1308,25 +1308,25 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             visual: {
               template: "dependent-dial",
               title: "AUTO-FILL DETECTIVE",
-              signature: "ident {α : Type} (x : α) : α",
+              signature: "ident {box kind} (x) : same",
               inputParam: "You write:",
               promptHint: "Click a call to see what Lean fills in silently!",
               cases: [
                 {
                   id: "i-nat",
                   inputValue: "ident 5",
-                  resultingType: "Auto {α := Nat}",
+                  resultingType: "Auto: Nat",
                   sampleOutput: "5 : Nat",
-                  note: "5 is a number (Nat), so Lean fills α = Nat for you automatically!",
+                  note: "5 is a number (Nat), so Lean fills the hidden box-kind slot with Nat automatically!",
                   role: "type",
                   selected: true
                 },
                 {
                   id: "i-str",
                   inputValue: "ident \"cat\"",
-                  resultingType: "Auto {α := Str}",
+                  resultingType: "Auto: String",
                   sampleOutput: "\"cat\" : String",
-                  note: "\"cat\" is a word (String), so Lean fills α = String silently!",
+                  note: "\"cat\" is a word (String), so Lean fills the hidden box-kind slot with String silently!",
                   role: "value"
                 },
                 {
@@ -1343,9 +1343,9 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
           },
           {
             id: "b2",
-            stepBadge: "2. Curtain On ({α}) vs Off (@)",
+            stepBadge: "2. Curtain On ({ }) vs Off (@)",
             caption:
-              "Open and close the stage curtain! Normal ident 5 keeps α tucked backstage; adding @ pulls α right onto the front of the stage.",
+              "Open and close the stage curtain! Normal ident 5 keeps the hidden box-kind slot tucked backstage; adding @ pulls the box kind right onto the front of the stage.",
             durationMs: 2800,
             highlightCode:
               "def myIdent {α : Type} (x : α) : α := x\nexample : @myIdent Bool true = myIdent true := rfl",
@@ -1354,7 +1354,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             visual: {
               template: "scope-curtain",
               mode: "curtain",
-              title: "AUTO-FILL CURTAIN ({α} VS @)",
+              title: "AUTO-FILL CURTAIN ({ } VS @)",
               scenes: [
                 {
                   id: "b-imp-auto",
@@ -1362,21 +1362,21 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   focusedExpr: "ident 5",
                   contextItems: [
                     { name: "x", value: "5 (you type)", visible: true, highlight: true },
-                    { name: "α", value: "Nat (auto!)", visible: false }
+                    { name: "box kind", value: "Nat (auto!)", visible: false }
                   ],
                   goalOrResult: "Returns 5 cleanly!",
-                  note: "Curly braces {α} keep the obvious label tucked neatly behind the curtain."
+                  note: "Curly braces keep the obvious box-kind label tucked neatly behind the curtain."
                 },
                 {
                   id: "b-imp-at",
                   triggerLabel: "Manual: @ident Nat 5",
                   focusedExpr: "@ident Nat 5",
                   contextItems: [
-                    { name: "α", value: "Nat (manual)", visible: true, highlight: true },
+                    { name: "box kind", value: "Nat (manual)", visible: true, highlight: true },
                     { name: "x", value: "5", visible: true }
                   ],
                   goalOrResult: "Returns 5 (all slots shown!)",
-                  note: "Putting @ in front opens the curtain so you supply α yourself!"
+                  note: "Putting @ in front opens the curtain so you supply the box kind yourself!"
                 }
               ],
               initialScene: 0,
@@ -1406,7 +1406,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   leftExpr: "@myIdent Nat 5",
                   rightExpr: "myIdent 5",
                   tilt: "left",
-                  rule: "Detective fills α := Nat",
+                  rule: "Detective fills box kind: Nat",
                   note: "Lean spots that 5 is a Nat and fills the hidden slot behind the scenes."
                 },
                 {
@@ -1507,7 +1507,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Toggle all three calling conventions on stage: full inference (ident 5), positional override (@ident Nat 5), and named pinning (ident (α := Nat) 5).",
             durationMs: 2800,
             highlightCode:
-              "example : @identOop Nat 5 = identOop 5 := rfl",
+              "example : @ident Nat 5 = ident 5 := rfl",
             leanCheck:
               "def identOop2 {α : Type} (x : α) := x\nexample : @identOop2 Nat 5 = identOop2 5 := rfl",
             visual: {
@@ -1624,7 +1624,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Step through the elaborator lens! Watch ident [1, 2] insert a metavariable ?α and solve ?α := List Nat by unification.",
             durationMs: 2800,
             highlightCode:
-              "def identFp {α : Type} (x : α) : α := x\nexample : identFp [1, 2] = [1, 2] := rfl",
+              "def ident {α : Type} (x : α) : α := x\nexample : ident [1, 2] = [1, 2] := rfl",
             leanCheck:
               "def identFp1 {α : Type} (x : α) : α := x\nexample : identFp1 [1, 2] = [1, 2] := rfl",
             funTip:
@@ -1672,7 +1672,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Turn the dial to compare full unification, surgical named pinning (α := Nat), and full positional explicit mode (@ident).",
             durationMs: 2800,
             highlightCode:
-              "def identFp {α : Type} (x : α) : α := x\nexample : identFp (α := Nat) 5 = 5 := rfl",
+              "def ident {α : Type} (x : α) : α := x\nexample : ident (α := Nat) 5 = 5 := rfl",
             leanCheck:
               "def identFp2 {α : Type} (x : α) : α := x\nexample : identFp2 (α := Nat) 5 = 5 := rfl",
             visual: {
@@ -2004,35 +2004,36 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "b2",
             stepBadge: "2. Use With BOTH Plans",
             caption:
-              "Now flip the job around! Someone hands you a mystery envelope h : p ∨ q. Click BOTH backup plans below to unlock the vault and prove q ∨ p!",
+              "Now flip the job around! Someone hands you a mystery envelope h : p ∨ q. Click BOTH backup plans below (planL for p → r and planR for q → r) to unlock the vault and reach target r!",
             durationMs: 2900,
             highlightCode:
-              "example (p q : Prop) (hq : q) : p ∨ q := Or.inr hq",
-            leanCheck: "example (p q : Prop) (hq : q) : p ∨ q := Or.inr hq",
+              "example (p q r : Prop) (h : p ∨ q) (planL : p → r) (planR : q → r) : r :=\n  Or.elim h planL planR",
+            leanCheck:
+              "example (p q r : Prop) (h : p ∨ q) (planL : p → r) (planR : q → r) : r := Or.elim h planL planR",
             visual: {
               template: "lock-and-key",
               mode: "and-vault",
               lockTitle: "Use Mystery h : p ∨ q",
-              lockExpr: "Need BOTH plans → q ∨ p",
+              lockExpr: "Need BOTH plans → r",
               keys: [
                 {
                   id: "plan-l",
-                  label: "Plan Left (hp)",
-                  fitsLabel: "If p is inside → Or.inr hp",
+                  label: "planL : p → r",
+                  fitsLabel: "If p is inside → reaches r",
                   inserted: false,
                   role: "proof"
                 },
                 {
                   id: "plan-r",
-                  label: "Plan Right (hq)",
-                  fitsLabel: "If q is inside → Or.inl hq",
+                  label: "planR : q → r",
+                  fitsLabel: "If q is inside → reaches r",
                   inserted: false,
                   role: "value"
                 }
               ],
               unlocked: false,
-              stampText: "BOTH PLANS READY ✓",
-              funCaption: "Click BOTH backup plans — you must be ready for whichever door was used!"
+              stampText: "BOTH PLANS READY → r ✓",
+              funCaption: "Click BOTH backup plans — you must reach r no matter which door was used!"
             }
           },
           {
@@ -2888,7 +2889,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             leanCheck:
               "example (p : Prop) : p → ¬¬p := fun hp hnp => hnp hp",
             funTip:
-              "Proving p → ¬¬p is literally Haskell's (&) flipped application: hand hp to whatever trap hnp : p → False walks through the door!",
+              "In CPS terms, p → ¬¬p is return for the Cont Void monad — while the reverse arrow ¬¬p → p needs call/cc (or Classical.byContradiction) and fails constructively!",
             visual: {
               template: "function-pipe",
               machineName: "CPS Double Negation",
@@ -2931,7 +2932,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               template: "vending-machine",
               mode: "function",
               title: "REFUTATION COMPOSER",
-              machineLabel: "Contravariant (· → False)",
+              machineLabel: "Flip Map (· → False)",
               slots: [
                 {
                   id: "nf-vm-1",
@@ -3233,8 +3234,8 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   id: "cl-c",
                   inputValue: "Show-Me Mode",
                   inputBadge: "default",
-                  resultingType: "Pick left or right",
-                  sampleOutput: "Must solve first!",
+                  resultingType: "Pick a side",
+                  sampleOutput: "Solve first!",
                   note: "You must hand over a real key for p or a real trap for ¬p — no guessing allowed!",
                   role: "type",
                   selected: true
@@ -3244,7 +3245,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   inputValue: "Either-Way Mode",
                   inputBadge: "Classical",
                   resultingType: "p ∨ ¬p free!",
-                  sampleOutput: "Works on puzzles!",
+                  sampleOutput: "Even puzzles!",
                   note: "Classical.em p lets you split into yes or no even for unsolved math puzzles!",
                   role: "prop"
                 }
@@ -3352,9 +3353,9 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Scan three branches at the compiler gate! Decidable checks run at runtime, Classical.em works inside erased Prop proofs, and trying to compute runtime Nat from Classical.em gets flagged noncomputable.",
             durationMs: 2900,
             highlightCode:
-              "example (p : Prop) (h : ¬¬p) : p := Classical.byContradiction h",
+              "example (p : Prop) : (if 2 + 2 = 4 then 1 else 0) = 1 ∧ (p ∨ ¬p) :=\n  ⟨rfl, Classical.em p⟩",
             leanCheck:
-              "example (p : Prop) (h : ¬¬p) : p := Classical.byContradiction h",
+              "example (p : Prop) : (if 2 + 2 = 4 then 1 else 0) = 1 ∧ (p ∨ ¬p) := ⟨rfl, Classical.em p⟩",
             funTip:
               "Because Lean erases all Prop proofs before compiling to native C code, Classical.em gives you full classical math with zero runtime cost!",
             visual: {
@@ -3692,7 +3693,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   label: "De Morgan & Peirce",
                   detail:
                     "Full classical propositional calculus derived cleanly with zero extra axioms!",
-                  badge: "Corollaries"
+                  badge: "Laws"
                 }
               ],
               hint: "Click any layer to inspect the derivation chain!"
@@ -3904,7 +3905,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "ex-p3",
-                  label: "Just 4 (no proof)",
+                  label: "Just 4 (bare)",
                   typeName: "Missing receipt",
                   fits: false,
                   reaction: "BONK! A bare number without its proof receipt is rejected!"
@@ -3945,7 +3946,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   focusedExpr: "⟨w, hw⟩ : ∃ y, y ≥ 1",
                   contextItems: [
                     { name: "w", value: "Nat (mystery!)", visible: true, highlight: true },
-                    { name: "hw", value: "w > 0 (receipt)", visible: true, highlight: true }
+                    { name: "hw", value: "w > 0 receipt", visible: true, highlight: true }
                   ],
                   goalOrResult: "Repack ⟨w, hw⟩ ✓",
                   note: "Now w and hw are on stage — since w > 0 means w ≥ 1, ⟨w, hw⟩ solves the goal!"
@@ -5165,39 +5166,39 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "b2",
             stepBadge: "2. Flip Direction With ←",
             caption:
-              "Try both directions on the scale! Clue h says x = y, so forward rw [h] misses y on the left — flipping to rw [← h] swaps y into x and balances the scale!",
+              "Try both directions on the scale! Clue h says x = y and clue hx says x + 1 = 5, so forward rw [h] finds no x in y + 1 = 5 — flipping to rw [← h] swaps y into x so y + 1 = 5 matches our known clue x + 1 = 5!",
             durationMs: 2900,
             highlightCode:
-              "example (x y : Nat) (h : x = y) : y + 1 = x + 1 := by\n  rw [← h]",
+              "example (x y : Nat) (h : x = y) (hx : x + 1 = 5) : y + 1 = 5 := by\n  rw [← h]; exact hx",
             leanCheck:
-              "example (x y : Nat) (h : x = y) : y + 1 = x + 1 := by rw [← h]",
+              "example (x y : Nat) (h : x = y) (hx : x + 1 = 5) : y + 1 = 5 := by rw [← h]; exact hx",
             visual: {
               template: "balance-scale",
               title: "FORWARD VS BACKWARDS REWRITE",
               leftPan: { label: "Left Side", expr: "y + 1", badge: "Has y" },
-              rightPan: { label: "Right Side", expr: "x + 1", badge: "Has x" },
+              rightPan: { label: "Target", expr: "5", badge: "hx: x+1=5" },
               initialTilt: "left",
               steps: [
                 {
                   id: "rwb-1",
                   buttonLabel: "Try rw [h] (x → y)",
                   leftExpr: "y + 1",
-                  rightExpr: "y + 1 (right)",
+                  rightExpr: "5",
                   tilt: "left",
-                  rule: "h : x = y swaps x, not y",
-                  note: "Forward rw [h] looks for x, not y! Let's flip the arrow to swap y directly."
+                  rule: "rw [h] misses",
+                  note: "No x appears in y + 1 = 5, so forward rw [h] has nothing to swap!"
                 },
                 {
                   id: "rwb-2",
                   buttonLabel: "Use rw [← h] (y → x)",
                   leftExpr: "x + 1",
-                  rightExpr: "x + 1",
+                  rightExpr: "5",
                   tilt: "balanced",
-                  rule: "← h runs right-to-left!",
-                  note: "Reverse rw [← h] replaces y with x — both sides are x + 1, solved!"
+                  rule: "rw [← h]; exact hx",
+                  note: "Flipping the arrow swaps y into x, matching clue hx (x + 1 = 5)!"
                 }
               ],
-              stamp: "x + 1 = x + 1 ✓"
+              stamp: "Matches hx ✓"
             }
           },
           {
@@ -5909,7 +5910,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   focusedExpr: "0 + y + 0 = y",
                   contextItems: [
                     { name: "h", value: "x → 0 applied", visible: true, highlight: true },
-                    { name: "@[simp]", value: "0 + y & + 0", visible: true }
+                    { name: "Cleanup list", value: "0 + y & + 0", visible: true }
                   ],
                   goalOrResult: "y = y",
                   note: "simp [h] swaps x → 0 AND sweeps both zeros away in one pass!"
@@ -6069,7 +6070,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "BOOLEAN CONSTANT FOLDING",
-              leftPan: { label: "Unfolded", expr: "(b&&true)||false", badge: "Input" },
+              leftPan: { label: "Unfolded", expr: "b&&true||false", badge: "Input" },
               rightPan: { label: "Normal Form", expr: "b", badge: "Target" },
               initialTilt: "left",
               steps: [
@@ -6427,11 +6428,11 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                 {
                   id: "spp-z3",
                   triggerLabel: "3. Lift Out",
-                  focusedExpr: "xs.length = xs.length",
+                  focusedExpr: "xs.length ✓",
                   contextItems: [
                     { name: "congr", value: "Lifted proof ✓", visible: true, highlight: true }
                   ],
-                  goalOrResult: "0 goals — QED ✓",
+                  goalOrResult: "xs.length = xs.length",
                   note: "Congruence lifts xs ++ [] = xs back out to (xs ++ []).length = xs.length!"
                 }
               ],
@@ -6706,7 +6707,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "o2",
             stepBadge: "2. Sealed Factory Validator",
             caption:
-              "Scan three IsEvenO2 proofs! Valid constructor chains pass immediately, while IsEvenO2 1 fails because neither .zero (0) nor .step (n + 2) can ever equal 1.",
+              "Scan three IsEven proofs! Valid constructor chains pass immediately, while IsEven 1 fails because neither .zero (0) nor .step (n + 2) can ever equal 1.",
             durationMs: 2800,
             highlightCode:
               "inductive IsEven : Nat → Prop\n  | zero : IsEven 0\n  | step {n} : IsEven n → IsEven (n + 2)\nexample : IsEven 2 := .step .zero",
@@ -7077,7 +7078,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "p3",
             stepBadge: "3. Kernel Rule Induction",
             caption:
-              "Inspect the kernel-generated recursor EvenP3.rec! Every inductive Prop automatically gives you rule induction over its derivation tree.",
+              "Inspect the kernel-generated recursor EvenP.rec! Every inductive Prop automatically gives you rule induction over its derivation tree.",
             durationMs: 2800,
             highlightCode:
               "inductive EvenP : Nat → Prop\n  | zero : EvenP 0\n  | step {n} : EvenP n → EvenP (n + 2)\nexample : EvenP 6 := .step (.step (.step .zero))",
@@ -7085,7 +7086,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "inductive EvenP3 : Nat → Prop | zero : EvenP3 0 | step {n} : EvenP3 n → EvenP3 (n + 2)\nexample : EvenP3 6 := .step (.step (.step .zero))",
             visual: {
               template: "inductive-tree",
-              rootLabel: "EvenP3.rec",
+              rootLabel: "EvenP.rec",
               rootType: "Kernel-generated rule induction",
               probe: { label: "Inspect inductive step", targetBranchIndex: 1 },
               branches: [
@@ -7372,7 +7373,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "o3",
             stepBadge: "3. Imperative Loop Bridge",
             caption:
-              "Compare an unchecked Java/C while loop against Lean's termination_by x, and verify myDivO3 1 3 = 0 directly via rw [myDivO3]; simp.",
+              "Compare an unchecked Java/C while loop against Lean's termination_by x, and verify myDiv 1 3 = 0 directly via rw [myDiv]; simp.",
             durationMs: 2800,
             highlightCode:
               "def myDiv (x y : Nat) : Nat :=\n  if 0 < y ∧ y ≤ x then myDiv (x - y) y + 1 else 0\ntermination_by x\nexample : myDiv 1 3 = 0 := by rw [myDiv]; simp",
@@ -7439,9 +7440,9 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Push the Euclid GCD domino chain! Watch measure b strictly count down 18 → 12 → 6 → 0 via Nat.mod_lt, returning 6 in 3 hops.",
             durationMs: 2900,
             highlightCode:
-              "def myGcd (a b : Nat) : Nat :=\n  if h : b = 0 then a else myGcd b (a % b)\ntermination_by b\ndecreasing_by exact Nat.mod_lt a (Nat.pos_of_ne_zero h)\n#eval myGcd 48 18",
+              "def myGcd (a b : Nat) : Nat :=\n  if b = 0 then a else myGcd b (a % b)\ntermination_by b\ndecreasing_by exact Nat.mod_lt a (Nat.pos_of_ne_zero ‹_›)\n#eval myGcd 48 18",
             leanCheck:
-              "def myGcdF1 (a b : Nat) : Nat :=\n  if h : b = 0 then a else myGcdF1 b (a % b)\ntermination_by b\ndecreasing_by exact Nat.mod_lt a (Nat.pos_of_ne_zero h)\n#eval myGcdF1 48 18",
+              "def myGcdF1 (a b : Nat) : Nat :=\n  if b = 0 then a else myGcdF1 b (a % b)\ntermination_by b\ndecreasing_by exact Nat.mod_lt a (Nat.pos_of_ne_zero ‹_›)\n#eval myGcdF1 48 18",
             funTip:
               "Remember: well-founded functions compile via WellFounded.fix, so use rw [myGcd]; simp or #eval instead of rfl to evaluate them!",
             visual: {
@@ -7654,7 +7655,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                   triggerLabel: "2. decreasing_tactic",
                   focusedExpr: "omega proves n - 2 < n",
                   contextItems: [
-                    { name: "omega", value: "n ≥ 2 ⊢ n - 2 < n ✓", visible: true, highlight: true }
+                    { name: "omega", value: "n ≥ 2 ⊢ n - 2 < n", visible: true, highlight: true }
                   ],
                   goalOrResult: "Proof passed to Acc.inv!",
                   note: "Default decreasing_tactic discharges n - 2 < n with zero user tactics!"
@@ -7662,7 +7663,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                 {
                   id: "wfp-q3",
                   triggerLabel: "3. WellFounded.fix",
-                  focusedExpr: "halfWfP2 7 = 3",
+                  focusedExpr: "halfWf 7 = 3",
                   contextItems: [
                     { name: "kernel", value: "Acc.rec → Nat ✓", visible: true, highlight: true }
                   ],
@@ -7795,7 +7796,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "b2",
             stepBadge: "2. Build Your Own Score Adapter",
             caption:
-              "Feed different Score cards into the pipe below! With two lines of local instance : Coe Score Nat, Lean automatically extracts s.pts whenever a plain number is needed!",
+              "Feed different Score cards into the pipe below! With a two-line Score-to-Nat adapter rule below, Lean automatically pulls out s.pts whenever a plain number is needed!",
             durationMs: 2900,
             highlightCode:
               "structure Score where\n  pts : Nat\nlocal instance : Coe Score Nat where\n  coe s := s.pts\nexample : (Score.mk 10 : Nat) + 5 = 15 := rfl",
@@ -8081,7 +8082,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "f1",
             stepBadge: "1. Compare Coe, CoeSort & CoeFun",
             caption:
-              "Dial across all three coercion classes! Notice how local instance : CoeFun AdderF1 lets you call (AdderF1.mk 3) 4 = 7 directly like a function!",
+              "Dial across all three coercion classes! Notice how local instance : CoeFun Adder lets you call (Adder.mk 3) 4 = 7 directly like a function!",
             durationMs: 2900,
             highlightCode:
               "structure Adder where\n  delta : Nat\nlocal instance : CoeFun Adder (fun _ => Nat → Nat) where\n  coe a x := x + a.delta\nexample : (Adder.mk 3) 4 = 7 := rfl",
@@ -8133,7 +8134,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "Click through the elaborator hook CoeT α x β! Cheap O(1) lossless lifts like Nat → Int fire automatically, while O(n) copies like List → Array stay explicit.",
             durationMs: 2800,
             highlightCode:
-              "def xFp : Int := (4 : Nat)\nexample : xFp = 4 := rfl",
+              "def x : Int := (4 : Nat)\nexample : x = 4 := rfl",
             leanCheck:
               "def xFp2 : Int := (4 : Nat)\nexample : xFp2 = 4 := rfl",
             visual: {
@@ -8173,7 +8174,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             id: "f3",
             stepBadge: "3. CoeSort Carrier Struct",
             caption:
-              "Dispense all three coercion kinds from the vending machine — including CoeSort allowing (BoxTypeF3.mk Nat) to stand directly as the type of 42!",
+              "Dispense all three coercion kinds from the vending machine — including CoeSort allowing (BoxType.mk Nat) to stand directly as the type of 42!",
             durationMs: 2800,
             highlightCode:
               "structure BoxType where\n  carrier : Type\nlocal instance : CoeSort BoxType Type where\n  coe b := b.carrier\ndef sampleVal : (BoxType.mk Nat) := 42\nexample : sampleVal = 42 := rfl",
@@ -8950,7 +8951,7 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "KERNEL BETA-QUOT COMPUTATION",
-              leftPan: { label: "Quot.lift", expr: "lift (%2) (mk 6)", badge: "LHS" },
+              leftPan: { label: "Quot.lift", expr: "lift %2 (mk 6)", badge: "LHS" },
               rightPan: { label: "Value", expr: "0", badge: "RHS" },
               initialTilt: "left",
               steps: [
