@@ -293,10 +293,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o3",
             stepBadge: "3. Value-Driven Generics",
             caption:
-              "Test a dependent return type: switching `isNat : Bool` changes the static return type between `Nat` and `String` — no `Object` downcasts or `instanceof` checks!",
+              "Test a dependent return type: switching `isPort : Bool` changes the static return type between `Nat` and `String` — no `Object` downcasts or `instanceof` checks!",
             durationMs: 3600,
             highlightCode:
-              "abbrev ConfigVal (isPort : Bool) : Type :=\n  if isPort then Nat else String\n\ndef readDefault (isPort : Bool) : ConfigVal isPort :=\n  match isPort with | true => 8080 | false => \"localhost\"",
+              "abbrev ConfigVal (isPort : Bool) : Type :=\n  match isPort with | true => Nat | false => String\n\ndef readDefault (isPort : Bool) : ConfigVal isPort :=\n  match isPort with | true => 8080 | false => \"localhost\"",
             leanCheck:
               "abbrev ConfigVal (isPort : Bool) : Type :=\n  match isPort with\n  | true => Nat\n  | false => String\n\ndef readDefault (isPort : Bool) : ConfigVal isPort :=\n  match isPort with\n  | true => 8080\n  | false => \"localhost\"\n\n#eval readDefault true\n#eval readDefault false",
             visual: {
@@ -507,7 +507,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             leanCheck:
               "def twiceP (f : Nat → Nat) (x : Nat) : Nat := f (f x)\ntheorem twiceP_add3 : twiceP (· + 3) 4 = 10 := rfl",
             funTip:
-              "Notice `abbrev` (not `def`) on `NatOrString` below: `abbrev` marks the type-level function `@[reducible]` so `OfNat` literal search unfolds `NatOrString true` to `Nat` automatically!",
+              "Notice `abbrev` (not `def`) on `NatOrString` in Step 2: `abbrev` marks the type-level function `@[reducible]` so `OfNat` literal search unfolds `NatOrString true` to `Nat` automatically!",
             visual: {
               template: "curry-howard",
               leftTitle: "Programming Pillar",
@@ -550,7 +550,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Inspect the dependent Π-type `(b : Bool) → NatOrString b`: the codomain itself reduces via ι-reduction on `b`!",
             durationMs: 3600,
             highlightCode:
-              "abbrev NatOrStringP (b : Bool) : Type :=\n  match b with | true => Nat | false => String\n\ndef depWitness : (b : Bool) → NatOrStringP b\n  | true => 42\n  | false => \"ok\"\n\nexample : depWitness true = 42 := rfl",
+              "abbrev NatOrString (b : Bool) : Type :=\n  match b with | true => Nat | false => String\n\ndef depWitness : (b : Bool) → NatOrString b\n  | true => 42\n  | false => \"ok\"\n\nexample : depWitness true = 42 := rfl",
             leanCheck:
               "abbrev NatOrStringP (b : Bool) : Type :=\n  match b with\n  | true => Nat\n  | false => String\n\ndef depWitness : (b : Bool) → NatOrStringP b\n  | true => 42\n  | false => \"ok\"\n\nexample : depWitness true = 42 := rfl\nexample : depWitness false = \"ok\" := rfl",
             visual: {
@@ -566,7 +566,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   outputLabel: "42",
                   outputType: "Nat",
                   chuteShape: "gem",
-                  note: "ι-reduction unfolds `NatOrStringP true` definitionally to **`Nat`**, so `depWitness true = 42` by `rfl`!"
+                  note: "ι-reduction unfolds `NatOrString true` definitionally to **`Nat`**, so `depWitness true = 42` by `rfl`!"
                 },
                 {
                   id: "p-f",
@@ -575,7 +575,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   outputLabel: "\"ok\"",
                   outputType: "String",
                   chuteShape: "ticket",
-                  note: "ι-reduction unfolds `NatOrStringP false` to **`String`**, proving `depWitness false = \"ok\"` by `rfl`!"
+                  note: "ι-reduction unfolds `NatOrString false` to **`String`**, proving `depWitness false = \"ok\"` by `rfl`!"
                 }
               ],
               activeSlot: 0,
@@ -737,7 +737,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "abbrev NB2 : Type := Nat\ndef thirtyNineB2 : NB2 := 39\ndef fortyB2 : NB2 := thirtyNineB2 + 1\n#eval fortyB2",
             visual: {
               template: "adapter-socket",
-              socketName: "Number 38 Outlet",
+              socketName: "Num 38 Outlet",
               socketSignature: "OfNat T 38",
               callExample: "def x : T := 38",
               promptHint: "Click each type plug to see if `38` fits!",
@@ -761,9 +761,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "as-def",
-                  typeName: "def NaturalNumber",
+                  typeName: "def NatNum",
                   instanceName: "wooden lid hides Nat",
-                  behavior: "Lean does NOT peek inside plain `def` during number lookup!",
+                  behavior: "Lean does NOT peek inside plain `def NaturalNumber` during number lookup!",
                   sampleResult: "Error: no OfNat NaturalNumber 38",
                   available: false
                 },
@@ -899,9 +899,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "def OpaqueScore : Type := Nat\n#guard_msgs (drop error) in\ndef badAddScore (a b : OpaqueScore) : OpaqueScore := a + b\nabbrev ScoreO2 : Type := Nat\ndef addScoresO2 (a b : ScoreO2) : ScoreO2 := a + b\n#eval addScoresO2 10 28",
             visual: {
               template: "adapter-socket",
-              socketName: "Overload Resolver",
+              socketName: "Overload Check",
               socketSignature: "OfNat T 38 & HAdd T T T",
-              callExample: "def total : T := a + 38",
+              callExample: "def x:T := a+38",
               promptHint: "Click a type alias to test literal & `+` overload lookup!",
               adapters: [
                 {
@@ -915,7 +915,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "oo-def",
-                  typeName: "def OpaqueScore",
+                  typeName: "def Opaque",
                   instanceName: "semireducible (not unfolded)",
                   behavior: "Fails BOTH `OfNat OpaqueScore 38` AND `HAdd OpaqueScore`!",
                   sampleResult: "failed to synthesize HAdd / OfNat",
@@ -1054,9 +1054,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "abbrev NF2 : Type := Nat\ndef sumNF2 (a b : NF2) : NF2 := a + b\ndef NaturalNumberF2 : Type := Nat\n#guard_msgs (drop error) in\ndef badSumF2 (a b : NaturalNumberF2) : NaturalNumberF2 := a + b\n#eval sumNF2 39 1",
             visual: {
               template: "adapter-socket",
-              socketName: "OfNat & HAdd Search",
+              socketName: "OfNat & HAdd",
               socketSignature: "[OfNat α 39] → [HAdd α α α]",
-              callExample: "def forty : α := 39 + 1",
+              callExample: "(39 + 1 : α)",
               promptHint: "Click each type to test typeclass synthesis!",
               adapters: [
                 {
@@ -1078,9 +1078,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fa-def",
-                  typeName: "def NaturalNumber",
+                  typeName: "def NatNum",
                   instanceName: "blocked (semireducible)",
-                  behavior: "Search never unfolds `def` — fails both `OfNat` and `HAdd`!",
+                  behavior: "Search never unfolds `def NaturalNumber` — fails both `OfNat` and `HAdd`!",
                   sampleResult: "failed to synthesize instance",
                   available: false
                 }
@@ -1171,7 +1171,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "abbrev N", value: "→ Nat", visible: true, highlight: true },
                     { name: "def NatNum", value: "folded", visible: false }
                   ],
-                  goalOrResult: "N unfolds to Nat ✓ | NaturalNumber stays folded ✗",
+                  goalOrResult: "N → Nat ✓ | NatNum folded ✗",
                   note: "At **`.reducible`** transparency, instance search unfolds `abbrev N` and skips `def NaturalNumber` to keep synthesis fast and predictable."
                 },
                 {
@@ -1182,7 +1182,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "abbrev N", value: "→ Nat", visible: true },
                     { name: "def NatNum", value: "→ Nat", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Both unfold to Nat — rfl succeeds ✓",
+                  goalOrResult: "Both unfold to Nat — rfl OK ✓",
                   note: "During kernel conversion (`rfl`, checking `(38 : Nat) : NaturalNumber`), semireducible `def`s unfold cleanly!"
                 }
               ],
@@ -1197,14 +1197,14 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Test `OfNat` and `HAdd` synthesis at `.reducible` transparency across `abbrev N`, `def NaturalNumber`, and explicit `(38 : Nat)`.",
             durationMs: 3600,
             highlightCode:
-              "abbrev N : Type := Nat\ndef sumN (a b : N) : N := a + b\nexample : sumN 39 1 = 40 := rfl",
+              "abbrev Count : Type := Nat\nexample : (inferInstance : OfNat Count 38).ofNat = (38 : Nat) := rfl",
             leanCheck:
-              "abbrev NP2 : Type := Nat\ndef sumNP2 (a b : NP2) : NP2 := a + b\nexample : sumNP2 39 1 = 40 := rfl\ndef NaturalNumberP2 : Type := Nat\n#guard_msgs (drop error) in\ndef badAddP2 (a b : NaturalNumberP2) : NaturalNumberP2 := a + b",
+              "abbrev CountP2 : Type := Nat\nexample : (inferInstance : OfNat CountP2 38).ofNat = (38 : Nat) := rfl\ndef OpaqueCountP2 : Type := Nat\n#guard_msgs (drop error) in\n#check (inferInstance : OfNat OpaqueCountP2 38)",
             visual: {
               template: "adapter-socket",
-              socketName: "Reducible Synthesis",
+              socketName: "OfNat Synth",
               socketSignature: "synthInstance (OfNat α 38)",
-              callExample: "example : α := 38",
+              callExample: "def x : α := 38",
               promptHint: "Inspect which definitions unfold during `synthInstance`!",
               adapters: [
                 {
@@ -1218,9 +1218,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "pa-def",
-                  typeName: "def NaturalNumber",
+                  typeName: "def NatNum",
                   instanceName: "semireducible (opaque here)",
-                  behavior: "Not unfolded at `.reducible` — fails unless a dedicated `OfNat` instance exists.",
+                  behavior: "Not unfolded at `.reducible` — fails unless a dedicated `OfNat` instance exists for `NaturalNumber`.",
                   sampleResult: "failed to synthesize OfNat",
                   available: false
                 },
@@ -1356,7 +1356,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Test four recursive functions at Lean's Safety Guard! Notice even honest `div (n - k) k` gets asked for extra proof because `n - k` didn't come straight from opening a shell!",
             durationMs: 3900,
             highlightCode:
-              "-- Rejected: passes unchanged `n`!\n-- def evenLoops (n : Nat) : Bool :=\n--   match n with | Nat.zero => true | Nat.succ k => not (evenLoops n)",
+              "#guard_msgs (drop error) in\ndef evenLoops (n : Nat) : Bool :=\n  match n with | Nat.zero => true | Nat.succ _ => not (evenLoops n)\n\ndef plus (n : Nat) : Nat → Nat\n  | Nat.zero => n | Nat.succ k' => Nat.succ (plus n k')",
             leanCheck:
               "#guard_msgs (drop error) in\ndef evenLoopsB2 (n : Nat) : Bool :=\n  match n with\n  | Nat.zero => true\n  | Nat.succ _ => not (evenLoopsB2 n)\n\ndef plusB2 (n : Nat) : Nat → Nat\n  | Nat.zero => n\n  | Nat.succ k' => Nat.succ (plusB2 n k')\n#eval plusB2 3 2",
             visual: {
@@ -1460,7 +1460,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Send four recursive methods through Lean's compile-time termination checker — watch how it catches the `evenLoops` bug before your code ever runs!",
             durationMs: 3700,
             highlightCode:
-              "-- Compile-time error in Lean (runtime crash in Java/Python!):\n-- def evenLoops (n : Nat) : Bool :=\n--   match n with | Nat.zero => true | Nat.succ _ => not (evenLoops n)",
+              "#guard_msgs (drop error) in\ndef evenLoops (n : Nat) : Bool :=\n  match n with | Nat.zero => true | Nat.succ _ => not (evenLoops n)\n\ndef even : Nat → Bool\n  | Nat.zero => true | Nat.succ k => not (even k)\n#eval even 6 -- true",
             leanCheck:
               "#guard_msgs (drop error) in\ndef evenLoopsO1 (n : Nat) : Bool :=\n  match n with\n  | Nat.zero => true\n  | Nat.succ _ => not (evenLoopsO1 n)\n\ndef evenO1 : Nat → Bool\n  | Nat.zero => true\n  | Nat.succ k => not (evenO1 k)\n#eval evenO1 6",
             funTip:
@@ -1677,32 +1677,32 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
           },
           {
             id: "f3",
-            stepBadge: "3. Well-Founded Rescue (`divSafe`)",
+            stepBadge: "3. Well-Founded Rescue (`halveSteps`)",
             caption:
-              "Watch `divSafe 17 5` descend cleanly along the well-founded `<` chain `17 → 12 → 7 → 2 → 0`!",
+              "Beyond `n - k`, any computed decrease works with `termination_by`! Watch `halveSteps 16` halve cleanly along `16 → 8 → 4 → 2 → 1` proved via `omega`!",
             durationMs: 3600,
             highlightCode:
-              "def divSafe (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0 else Nat.succ (divSafe (n - k) k hk)\ntermination_by n\ndecreasing_by omega",
+              "def halveSteps (n : Nat) : Nat :=\n  if n ≤ 1 then 0 else 1 + halveSteps (n / 2)\ntermination_by n\ndecreasing_by omega\n#eval halveSteps 16 -- 4",
             leanCheck:
-              "def divSafeF3 (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0\n  else Nat.succ (divSafeF3 (n - k) k hk)\ntermination_by n\ndecreasing_by omega\n#eval divSafeF3 17 5 (by decide)",
+              "def halveStepsF3 (n : Nat) : Nat :=\n  if n ≤ 1 then 0\n  else 1 + halveStepsF3 (n / 2)\ntermination_by n\ndecreasing_by omega\n#eval halveStepsF3 16\n#guard halveStepsF3 16 == 4",
             visual: {
               template: "domino-chain",
-              title: "WELL-FOUNDED DESCENT FOR DIVSAFE",
-              baseLabel: "Base: 2 < 5 → 0",
-              stepRule: "Measure: n - 5 < n (by omega)",
+              title: "WELL-FOUNDED HALVING DESCENT",
+              baseLabel: "Base: n ≤ 1 → 0",
+              stepRule: "Measure: n / 2 < n (for n ≥ 2, omega)",
               baseProved: true,
               stepProved: true,
               interactive: true,
               dominoes: [
-                { label: "n = 17", note: "17 - 5 = 12 < 17", fallen: true, highlight: true },
-                { label: "n = 12", note: "12 - 5 = 7 < 12", fallen: true },
-                { label: "n = 7", note: "7 - 5 = 2 < 7", fallen: true },
-                { label: "n = 2", note: "2 < 5 hits base 0 → total 3 ✓", fallen: true }
+                { label: "n = 16", note: "16 / 2 = 8 < 16", fallen: true, highlight: true },
+                { label: "n = 8", note: "8 / 2 = 4 < 8", fallen: true },
+                { label: "n = 4", note: "4 / 2 = 2 < 4", fallen: true },
+                { label: "n = 2", note: "2 / 2 = 1 ≤ 1 hits base 0 → total 4 ✓", fallen: true }
               ],
               customStatus: {
-                pushed: "Measure `n` drops strictly under `<` (`17 → 12 → 7 → 2`) using `hk : 0 < k` + `omega`!",
-                brokenBase: "Without `if n < k then 0`, subtracting past `0` gets stuck at `0 - k = 0` forever!",
-                brokenStep: "Without `0 < k`, `k = 0` yields `n - 0 = n` — breaking strict descent!"
+                pushed: "Measure `n` drops strictly under `<` (`16 → 8 → 4 → 2 → 1`) because `n / 2 < n` for `n ≥ 2`, proved by `omega`!",
+                brokenBase: "If the base guard were `n = 0` instead of `n ≤ 1`, then `1 / 2 = 0` still halts, whereas omitting the guard loops at `0 / 2 = 0`!",
+                brokenStep: "Without `termination_by n`, Lean's structural checker cannot see inside `HDiv.hDiv` (`n / 2`)!"
               }
             }
           }
@@ -1816,7 +1816,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify both structural descent (`k < k + 1`) and well-founded descent (`n - k < n` under `0 < k ∧ k ≤ n`) by proving `divSafe`'s equation lemmas and evaluating `divSafe 15 5 = 3`!",
             durationMs: 3500,
             highlightCode:
-              "def divSafeP (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0 else Nat.succ (divSafeP (n - k) k hk)\ntermination_by n\ndecreasing_by omega\ntheorem divSafeP_15_5 : divSafeP 15 5 (by decide) = 3 := by simp [divSafeP_step, divSafeP_base]",
+              "def divSafeP (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0 else Nat.succ (divSafeP (n - k) k hk)\ntermination_by n\ndecreasing_by omega\ntheorem divSafeP_base (n k : Nat) (hk : 0 < k) (h : n < k) : divSafeP n k hk = 0 := by\n  rw [divSafeP]; simp [h]\ntheorem divSafeP_step (n k : Nat) (hk : 0 < k) (h : ¬ n < k) :\n    divSafeP n k hk = Nat.succ (divSafeP (n - k) k hk) := by\n  rw [divSafeP]; simp [h]\ntheorem divSafeP_15_5 : divSafeP 15 5 (by decide) = 3 := by\n  simp [divSafeP_step, divSafeP_base]",
             leanCheck:
               "def divSafeP3 (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0\n  else Nat.succ (divSafeP3 (n - k) k hk)\ntermination_by n\ndecreasing_by omega\ntheorem divSafeP3_base (n k : Nat) (hk : 0 < k) (h : n < k) : divSafeP3 n k hk = 0 := by\n  rw [divSafeP3]; simp [h]\ntheorem divSafeP3_step (n k : Nat) (hk : 0 < k) (h : ¬ n < k) :\n    divSafeP3 n k hk = Nat.succ (divSafeP3 (n - k) k hk) := by\n  rw [divSafeP3]; simp [h]\ntheorem divSafeP3_15_5 : divSafeP3 15 5 (by decide) = 3 := by\n  simp [divSafeP3_step, divSafeP3_base]",
             visual: {
@@ -1897,7 +1897,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               template: "shape-sorter",
               slotTitle: "NESTED DRAWER BOX",
               slotShape: "carton",
-              slotType: "Option (Option Int)",
+              slotType: "Option(Option Int)",
               slotHint: "Must have TWO box layers: outer drawer + inner prize!",
               role: "type",
               cartonSlots: ["Outer Box", "Inner Box"],
@@ -1920,10 +1920,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "op-3",
-                  label: "some (some 360)",
+                  label: "Box(Box 360)",
                   typeName: "Option (Option Int)",
                   fits: true,
-                  reaction: "Fits! Story #3: found the drawer AND found `360` inside!"
+                  reaction: "Fits! Story #3: found the drawer AND found `360` inside (`some (some 360)`)!"
                 },
                 {
                   id: "op-4",
@@ -1973,7 +1973,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "vm-2",
                   coinLabel: "[[x]]",
                   coinType: "Full row",
-                  outputLabel: "some(some 360)",
+                  outputLabel: "Box(Box 360)",
                   outputType: "Found 360!",
                   chuteShape: "gem",
                   note: "Shelf `[[360]]` has a first row containing `360` → **`some (some 360)`**!"
@@ -2126,7 +2126,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "empty",
                   coinType: "neg-cache",
                   outputLabel: "some none",
-                  outputType: "Cached Null",
+                  outputType: "Cache Null",
                   chuteShape: "capsule",
                   note: "Negative cache hit → **`some none`** (DB already confirmed no record — don't re-query!)."
                 },
@@ -2134,7 +2134,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "oc-hit",
                   coinLabel: "hit",
                   coinType: "valid key",
-                  outputLabel: "some(some 360)",
+                  outputLabel: "Val(Val 360)",
                   outputType: "Cached 360",
                   chuteShape: "gem",
                   note: "Full cache hit → **`some (some 360)`** (return `360` immediately!)."
@@ -2156,9 +2156,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "#eval ([10, 20] : List Int).head?\n#eval ([10, 20] : List Int).headD 0\n#eval ([10, 20] : List Int).head (by decide)\n#eval ([] : List Int).head? (α := Int)",
             visual: {
               template: "adapter-socket",
-              socketName: "List.head API Family",
+              socketName: "List.head API",
               socketSignature: "xs : List Int",
-              callExample: "xs.head? / headD / head! / head h",
+              callExample: "xs.head? headD",
               promptHint: "Click each suffix to compare Lean's error-handling conventions!",
               adapters: [
                 {
@@ -2180,9 +2180,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "oh-h",
-                  typeName: "head (by decide)",
+                  typeName: "head proof",
                   instanceName: "compile-time proof",
-                  behavior: "Requires proof `xs ≠ []` — returns bare `Int` with zero runtime overhead!",
+                  behavior: "Requires proof `xs ≠ []` (e.g. `head (by decide)`) — returns bare `Int` with zero runtime overhead!",
                   sampleResult: "10 : Int ✓",
                   available: true
                 },
@@ -2295,7 +2295,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "fm-2",
                   coinLabel: "[[4]]",
                   coinType: "List (List Nat)",
-                  outputLabel: "some(some 42)",
+                  outputLabel: "some(s 42)",
                   outputType: "Both some",
                   chuteShape: "gem",
                   note: "Outer `head?` yields `some [42]`, inner yields `some 42` → **`some (some 42)`**!"
@@ -2309,12 +2309,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f3",
             stepBadge: "3. Named Implicits & Safe `head`",
             caption:
-              "Unlike Haskell's unconstrained `forall a. Maybe a`, Lean rejects bare `[].head?` with `?m` — pass `(α := Int)` or `([] : List Int)`!",
+              "Unlike Haskell's unconstrained `forall a. Maybe a`, Lean rejects bare `[].head?` with `?m` — pass `(α := String)` or `([] : List String)`!",
             durationMs: 3500,
             highlightCode:
-              "#eval [].head? (α := Int)      -- none\n#eval ([] : List Int).head?    -- none",
+              "#eval [].head? (α := String)      -- none\n#eval ([] : List String).head?    -- none",
             leanCheck:
-              "#eval [].head? (α := Int)\n#eval ([] : List Int).head?\n#eval ([2, 3, 5] : List Nat).headD 0\n#eval ([2, 3, 5] : List Nat).head (by decide)",
+              "#eval [].head? (α := String)\n#eval ([] : List String).head?\n#eval ([\"oak\", \"pine\"] : List String).headD \"none\"\n#eval ([\"oak\", \"pine\"] : List String).head (by decide)",
             visual: {
               template: "bouncer-gate",
               title: "EMPTY LIST TYPE INFERENCE GATE",
@@ -2331,19 +2331,19 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fi-named",
-                  name: "head? (α:=Int)",
+                  name: "head? (α:=Str)",
                   badge: "Named Implicit",
                   pass: true,
-                  verdict: "Solved → none : Option Int",
-                  reason: "Named implicit `(α := Int)` works like Haskell `@Int` type application!"
+                  verdict: "Solved → none : Opt Str",
+                  reason: "Named implicit `(α := String)` works like Haskell `@String` type application!"
                 },
                 {
                   id: "fi-annot",
                   name: "([] : List)",
                   badge: "Type Hint",
                   pass: true,
-                  verdict: "Solved → none : Option Int",
-                  reason: "Annotating the empty list gives bidirectional inference its anchor."
+                  verdict: "Solved → none : Opt Str",
+                  reason: "Annotating `([] : List String)` gives bidirectional inference its anchor."
                 }
               ],
               activeVisitor: 1
@@ -3044,7 +3044,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "See how the four algebraic types in `Type` mirror the four foundational logical connectives in `Prop`!",
             durationMs: 3600,
             highlightCode:
-              "def prodUnitTo (p : α × Unit) : α := p.1\ndef prodUnitFrom (a : α) : α × Unit := (a, ())\nexample (p : α × Unit) : prodUnitFrom (prodUnitTo p) = p := by cases p; rfl",
+              "def prodUnitTo (p : α × Unit) : α := p.1\ndef prodUnitFrom (a : α) : α × Unit := (a, ())\nexample (p : α × Unit) : prodUnitFrom (prodUnitTo p) = p := by\n  cases p with | mk a u => cases u; rfl",
             leanCheck:
               "def prodUnitToP1 (p : α × Unit) : α := p.1\ndef prodUnitFromP1 (a : α) : α × Unit := (a, ())\nexample (p : α × Unit) : prodUnitFromP1 (prodUnitToP1 p) = p := by\n  cases p with\n  | mk a u => cases u; rfl",
             funTip:
@@ -3333,9 +3333,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "sc-4",
                   label: ".copy",
-                  item: "\"tortoise\"",
+                  item: "tortoise",
                   status: "ok",
-                  note: "Copies the final 8 bytes ONCE into a brand-new `String`!"
+                  note: "Copies the final 8 bytes ONCE into a brand-new `String` (`\"tortoise\"`)!"
                 }
               ],
               interactiveStep: 0,
@@ -3626,9 +3626,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "#eval (\"  hello world  \".trimAscii.take 5).copy\n#eval (\"  hello world  \".trimAscii.takeEnd 5).copy\n#eval (\"abc\".toSlice.drop 3).isEmpty",
             visual: {
               template: "adapter-socket",
-              socketName: "String.Slice Combinators",
+              socketName: "Slice Methods",
               socketSignature: "String / String.Slice → String.Slice",
-              callExample: "s.trimAscii.drop 6 |>.dropEnd 5 |>.copy",
+              callExample: "(s.drop 6).copy",
               promptHint: "Click each combinator to inspect its zero-copy behavior!",
               adapters: [
                 {
@@ -3642,7 +3642,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fc-drop",
-                  typeName: "drop / dropEnd",
+                  typeName: "drop/dropEnd",
                   instanceName: "String & Slice",
                   behavior: "Advances `startInclusive` or pulls back `endExclusive` by `n` chars.",
                   sampleResult: "(\"small tortoiseshell\".drop 6).dropEnd 5 ✓",
@@ -3650,7 +3650,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fc-take",
-                  typeName: "take / takeEnd",
+                  typeName: "take/takeEnd",
                   instanceName: "String & Slice",
                   behavior: "Keeps first or last `n` chars as a `String.Slice`.",
                   sampleResult: "(\"hello\".toSlice.take 2).copy = \"he\" ✓",
@@ -3878,9 +3878,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Watch that trailing space! `\"red admiral\".dropEndWhile Char.isAlpha` stops right at the space `' '` (because a space isn't a letter), leaving `\"red \"`!",
             visual: {
               template: "adapter-socket",
-              socketName: "dropEndWhile Blade Slot",
+              socketName: "End Blade Slot",
               socketSignature: "BackwardPattern pat",
-              callExample: "\"red admiral\".dropEndWhile pat",
+              callExample: "s.dropEndWhile",
               promptHint: "Click each snap-on blade to test it on `\"red admiral\"`!",
               adapters: [
                 {
@@ -3894,7 +3894,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "sp-str",
-                  typeName: "\"admiral\" (String)",
+                  typeName: "\"admiral\"",
                   instanceName: "Whole-word blade",
                   behavior: "Snips complete copies of `\"admiral\"` off the right end.",
                   sampleResult: "\"red \" ✓",
@@ -3910,9 +3910,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "sp-bad",
-                  typeName: "[12] (List Nat)",
+                  typeName: "[12] (List)",
                   instanceName: "Not a string blade!",
-                  behavior: "Lean rejects `[12]` right away — a list of numbers cannot match text!",
+                  behavior: "Lean rejects `[12]` (`List Nat`) right away — a list of numbers cannot match text!",
                   sampleResult: "Error: not a BackwardPattern!",
                   available: false
                 }
@@ -3926,9 +3926,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "When you pass a **word** like `\"the \"` or `\"gray \"`, Lean ONLY snips **complete** matches! Watch `\"the the butterfly\"` jump straight past BOTH `\"the \"` copies to `\"butterfly\"`!",
             durationMs: 3800,
             highlightCode:
-              "#eval (\"the the butterfly\".dropWhile \"the \").copy         -- \"butterfly\"\n#eval ((\"a gray grayling\".drop 2).dropWhile \"gray \").copy -- \"grayling\"",
+              "#eval (\"the the butterfly\".dropWhile \"the \").copy -- \"butterfly\"\n#eval (\"ha ha happy\".dropWhile \"ha \").copy        -- \"happy\"",
             leanCheck:
-              "#eval (\"the the butterfly\".dropWhile \"the \").copy\n#eval ((\"a gray grayling\".drop 2).dropWhile \"gray \").copy",
+              "#eval (\"the the butterfly\".dropWhile \"the \").copy\n#eval (\"ha ha happy\".dropWhile \"ha \").copy",
             visual: {
               template: "real-world-ledger",
               mode: "slice-window",
@@ -3984,8 +3984,8 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "pt-1",
                   coinLabel: "split",
                   coinType: "Char ','",
-                  outputLabel: "[\"a\",\"b\",\"c\"]",
-                  outputType: "List String",
+                  outputLabel: "[a, b, c]",
+                  outputType: "List Str",
                   chuteShape: "box",
                   note: "`\"a,b,c\".split ','` splits at every comma into slices (copied to `[\"a\", \"b\", \"c\"]`)."
                 },
@@ -3993,8 +3993,8 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "pt-2",
                   coinLabel: "\"--\"",
                   coinType: "String \"--\"",
-                  outputLabel: "[\"a\",\"b\",\"c\"]",
-                  outputType: "List String",
+                  outputLabel: "[a, b, c]",
+                  outputType: "List Str",
                   chuteShape: "capsule",
                   note: "`\"a--b--c\".split \"--\"` uses a whole `String` separator with the exact same `.split`!"
                 },
@@ -4036,51 +4036,51 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o1",
             stepBadge: "1. One Method, Three Pattern Types",
             caption:
-              "Plug `Char`, `String`, `Char → Bool`, and invalid `List Nat` into `dropEndWhile`'s `BackwardPattern` socket!",
+              "Plug `Char`, `String`, `Char → Bool`, and invalid `List Nat` into `endsWith`'s `BackwardPattern` socket alongside `trimAsciiStart` and `dropPrefix?`!",
             durationMs: 3700,
             highlightCode:
-              "#eval (\"red admiral\".dropEndWhile 'l').copy           -- \"red admira\"\n#eval (\"red admiral\".dropEndWhile Char.isAlpha).copy -- \"red \"",
+              "#eval \"  INFO: server ok\".trimAsciiStart.copy                     -- \"INFO: server ok\"\n#eval (\"prefix:user\".dropPrefix? \"prefix:\").map String.Slice.copy -- some \"user\"\n#eval \"config.json\".endsWith \".json\"                              -- true\n#guard_msgs (drop error) in\n#eval \"server.log\".endsWith [404]",
             leanCheck:
-              "#eval (\"red admiral\".dropEndWhile 'l').copy\n#eval (\"red admiral\".dropEndWhile Char.isAlpha).copy\n#guard_msgs (drop error) in\n#eval \"12345abcde\".dropEndWhile [12]",
+              "#eval \"  INFO: server ok\".trimAsciiStart.copy\n#eval (\"prefix:user\".dropPrefix? \"prefix:\").map String.Slice.copy\n#eval \"config.json\".endsWith \".json\"\n#eval \"config.json\".endsWith 'n'\n#eval \"config.json\".endsWith Char.isAlpha\n#guard_msgs (drop error) in\n#eval \"server.log\".endsWith [404]",
             funTip:
-              "Just like Rust's `Pattern` trait! One API (`dropWhile`, `dropEndWhile`, `startsWith`, `split`, `contains`) handles characters, substrings, and lambdas uniformly!",
+              "Just like Rust's `Pattern` trait! One API (`dropWhile`, `dropEndWhile`, `endsWith`, `startsWith`, `split`, `contains`) handles characters, substrings, and lambdas uniformly!",
             visual: {
               template: "adapter-socket",
-              socketName: "BackwardPattern Socket",
+              socketName: "Pattern Socket",
               socketSignature: "[String.Slice.Pattern.BackwardPattern pat]",
-              callExample: "\"red admiral\".dropEndWhile pat",
+              callExample: "s.endsWith pat",
               promptHint: "Test all 4 argument types against `BackwardPattern`!",
               adapters: [
                 {
                   id: "op-c",
-                  typeName: "Char ('l')",
-                  instanceName: "BackwardPattern 'l'",
-                  behavior: "Matches trailing `'l'` characters.",
-                  sampleResult: "\"red admira\" ✓",
+                  typeName: "Char ('n')",
+                  instanceName: "BackwardPattern 'n'",
+                  behavior: "Matches trailing `'n'` character on `\"config.json\"`.",
+                  sampleResult: "true ✓",
                   available: true,
                   selected: true
                 },
                 {
                   id: "op-s",
-                  typeName: "String (\"admiral\")",
-                  instanceName: "BackwardPattern \"admiral\"",
-                  behavior: "Matches whole trailing substring `\"admiral\"` only.",
-                  sampleResult: "\"red \" ✓",
+                  typeName: "\".json\"",
+                  instanceName: "BackwardPattern \".json\"",
+                  behavior: "Matches whole trailing substring `\".json\"` (`String`) only.",
+                  sampleResult: "true ✓",
                   available: true
                 },
                 {
                   id: "op-p",
                   typeName: "Char → Bool",
                   instanceName: "BackwardPattern Char.isAlpha",
-                  behavior: "Matches trailing characters satisfying the predicate.",
-                  sampleResult: "\"red \" ✓",
+                  behavior: "Matches trailing character satisfying the predicate `Char.isAlpha`.",
+                  sampleResult: "true ✓",
                   available: true
                 },
                 {
                   id: "op-bad",
-                  typeName: "List Nat ([12])",
+                  typeName: "List Nat",
                   instanceName: "No BackwardPattern!",
-                  behavior: "Fails at compile time: `failed to synthesize BackwardPattern [12]`.",
+                  behavior: "Fails at compile time: `failed to synthesize BackwardPattern [404]`.",
                   sampleResult: "Compile Error ✗",
                   available: false
                 }
@@ -4091,12 +4091,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o2",
             stepBadge: "2. Play With It: Whole-Substring Rule",
             caption:
-              "Inspect FPIL's `(\"a gray grayling\".drop 2).dropWhile \"gray \"`: it drops `\"a \"`, drops one full `\"gray \"`, and stops BEFORE `\"grayling\"` because `\"gray \"` doesn't match `\"grayl\"`!",
+              "Inspect FPIL's `(\"a gray grayling\".drop 2).dropWhile \"gray \"` alongside repeated `\"http://\"` prefixes and `\"::\"` splitting — partial substrings are never stripped!",
             durationMs: 3800,
             highlightCode:
-              "#eval ((\"a gray grayling\".drop 2).dropWhile \"gray \").copy\n-- \"grayling\" (never drops partial \"gray\"!)",
+              "#eval ((\"a gray grayling\".drop 2).dropWhile \"gray \").copy -- \"grayling\"\n#eval (\"http://http://docs\".dropWhile \"http://\").copy     -- \"docs\"\n#eval (\"api::v2::users\".split \"::\").toList.map String.Slice.copy",
             leanCheck:
-              "#eval ((\"a gray grayling\".drop 2).dropWhile \"gray \").copy\n#eval (\"the the butterfly\".dropWhile \"the \").copy",
+              "#eval ((\"a gray grayling\".drop 2).dropWhile \"gray \").copy\n#eval (\"http://http://docs\".dropWhile \"http://\").copy\n#eval (\"api::v2::users\".split \"::\").toList.map String.Slice.copy\n#eval (\"api::v2::users\".startsWith \"api::\", \"api::v2::users\".contains \"v2\")",
             visual: {
               template: "real-world-ledger",
               mode: "slice-window",
@@ -4218,9 +4218,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Notice that in Lean 4.36, `ForwardPattern` is indexed by the **value** `pat : ρ` (not just the type `ρ`) — allowing pattern instances to specialize directly on the pattern value!",
             visual: {
               template: "adapter-socket",
-              socketName: "String.Slice.Pattern",
+              socketName: "Slice.Pattern",
               socketSignature: "{ρ : Type} → (pat : ρ) → [ForwardPattern pat]",
-              callExample: "s.dropWhile pat / s.startsWith pat",
+              callExample: "s.startsWith p",
               promptHint: "Click each pattern value to inspect typeclass synthesis!",
               adapters: [
                 {
@@ -4234,9 +4234,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fp-s",
-                  typeName: "\"hel\" : String",
+                  typeName: "\"hel\" : Str",
                   instanceName: "ForwardPattern \"hel\"",
-                  behavior: "Matches complete UTF-8 byte sequence `\"hel\"`.",
+                  behavior: "Matches complete UTF-8 byte sequence `\"hel\"` (`String`).",
                   sampleResult: "startsWith \"hel\" = true ✓",
                   available: true
                 },
@@ -4250,9 +4250,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fp-x",
-                  typeName: "[12] : List Nat",
+                  typeName: "[12] : List",
                   instanceName: "missing instance",
-                  behavior: "Typeclass synthesis fails with missing `ForwardPattern` / `BackwardPattern`.",
+                  behavior: "Typeclass synthesis fails with missing `ForwardPattern` / `BackwardPattern` on `List Nat`.",
                   sampleResult: "synthesis failed ✗",
                   available: false
                 }
@@ -4327,7 +4327,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "ρ", value: "?m (unsolved!)", visible: true, highlight: true },
                     { name: "Backward", value: "stuck on ?m", visible: false }
                   ],
-                  goalOrResult: "Error: don't know how to synthesize implicit argument ρ",
+                  goalOrResult: "Error: unsolved implicit ?ρ ✗",
                   note: "Without a pattern argument, Lean has no clue whether `ρ` is `Char`, `String`, or `Char → Bool`!"
                 },
                 {
@@ -4344,7 +4344,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "az-pred",
                   triggerLabel: "Supply Char.isAlpha",
-                  focusedExpr: "dropEndWhile isAlpha",
+                  focusedExpr: "dropEndWhile pred",
                   contextItems: [
                     { name: "ρ", value: "Char → Bool", visible: true, highlight: true },
                     { name: "Backward", value: "synthesized ✓", visible: true }
@@ -4391,15 +4391,15 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "`ToForwardSearcher` marks its searcher state `σ : String.Slice → Type` as an **`outParam`**, so Lean derives the exact iterator state type automatically from the pattern `pat`!",
             visual: {
               template: "adapter-socket",
-              socketName: "String.Slice.Pattern Classes",
+              socketName: "Pattern Class",
               socketSignature: "ForwardPattern / BackwardPattern / ToForwardSearcher",
-              callExample: "dropWhile / dropEndWhile / split",
+              callExample: "s.dropWhile p",
               promptHint: "Inspect each directional class in Lean 4.36 `Init`!",
               adapters: [
                 {
                   id: "pp-fwd",
-                  typeName: "ForwardPattern",
-                  instanceName: "dropWhile / startsWith / dropPrefix?",
+                  typeName: "ForwardPat",
+                  instanceName: "ForwardPattern (dropWhile / startsWith)",
                   behavior: "Matches from `startInclusive` forward (`Char`, `String`, `Char → Bool`).",
                   sampleResult: "(\"the the butterfly\".dropWhile \"the \").copy ✓",
                   available: true,
@@ -4407,16 +4407,16 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "pp-bwd",
-                  typeName: "BackwardPattern",
-                  instanceName: "dropEndWhile / endsWith / dropSuffix?",
+                  typeName: "BackwardPat",
+                  instanceName: "BackwardPattern (dropEndWhile / endsWith)",
                   behavior: "Matches from `endExclusive` backward (`Char`, `String`, `Char → Bool`).",
                   sampleResult: "(\"red admiral\".dropEndWhile Char.isAlpha).copy ✓",
                   available: true
                 },
                 {
                   id: "pp-srch",
-                  typeName: "ToForwardSearcher",
-                  instanceName: "split / contains (outParam σ)",
+                  typeName: "FwdSearcher",
+                  instanceName: "ToForwardSearcher (split / contains, outParam σ)",
                   behavior: "Constructs an iterator state `σ sl` for scanning all occurrences.",
                   sampleResult: "(\"a,b,c\".split ',').toList ✓",
                   available: true
@@ -4618,7 +4618,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 leftNote: "Calling `(unzip xys).fst` and `(unzip xys).snd` doubles work at EVERY step — exploding to `2^n`!",
                 rightLabel: "With let (1 Bowl!)",
                 rightDepths: [1, 1, 1, 1],
-                rightNote: "`let (xs, ys) := unzip xys` computes the rest **ONCE** and reuses both halves in linear time!"
+                rightNote: "`let (xs, ys) := unzip xys` computes the rest **ONCE** and reuses both halves in one straight pass!"
               },
               interactiveStep: 3,
               hint: "Click `1 Pair` through `4 Pairs` to watch the left stack explode while `let` stays calm!"
@@ -4631,7 +4631,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Drop lists of pairs into `unzipFast` to see `let (xs, ys)` split the left items and right items in one smooth pass!",
             durationMs: 3600,
             highlightCode:
-              "#eval unzipFast [(1, \"a\"), (2, \"b\"), (3, \"c\")]\n-- ([1, 2, 3], [\"a\", \"b\", \"c\"])",
+              "def unzipPair : List (Nat × String) → List Nat × List String\n  | [] => ([], [])\n  | (x, y) :: xys => let (xs, ys) := unzipPair xys; (x :: xs, y :: ys)\n#eval unzipPair [(1, \"a\"), (2, \"b\"), (3, \"c\")] -- ([1, 2, 3], [\"a\", \"b\", \"c\"])",
             leanCheck:
               "def unzipPairB2 : List (Nat × String) → List Nat × List String\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipPairB2 xys\n    (x :: xs, y :: ys)\n#eval unzipPairB2 []\n#eval unzipPairB2 [(1, \"a\"), (2, \"b\")]",
             visual: {
@@ -4662,7 +4662,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "uz-2",
                   coinLabel: "3 prs",
                   coinType: "3 pairs",
-                  outputLabel: "([1..3],[a..c])",
+                  outputLabel: "[1..3],a..c",
                   outputType: "4 steps!",
                   chuteShape: "gem",
                   note: "3 pairs take just 4 steps total — instead of calling the tail over and over!"
@@ -4693,7 +4693,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   focusedExpr: "helper xs []",
                   contextItems: [
                     { name: "helper", value: "local let rec", visible: true, highlight: true },
-                    { name: "soFar", value: "accum bowl", visible: true }
+                    { name: "soFar", value: "finished bowl", visible: true }
                   ],
                   goalOrResult: "helper [1,2,3] [] → [3, 2, 1] ✓",
                   note: "Inside `reverse`, `let rec helper` is right on stage and can call itself cleanly!"
@@ -4703,15 +4703,15 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   triggerLabel: "Outside reverse",
                   focusedExpr: "reverse [1, 2, 3]",
                   contextItems: [
-                    { name: "reverse", value: "List α → List α", visible: true, highlight: true },
+                    { name: "reverse", value: "flips a list", visible: true, highlight: true },
                     { name: "helper", value: "tucked away", visible: false }
                   ],
-                  goalOrResult: "Clean API: callers only see reverse!",
-                  note: "Outside `reverse`, `helper` stays tucked behind the curtain so callers never have to pass `[]`!"
+                  goalOrResult: "Tidy outside: only reverse!",
+                  note: "Outside `reverse`, `helper` stays tucked behind the curtain so nobody ever has to pass `[]`!"
                 }
               ],
               initialScene: 0,
-              hint: "Toggle inside vs outside `reverse` to see `let rec` scoping!"
+              hint: "Toggle inside vs outside `reverse` to see how `let rec` stays tucked inside!"
             }
           }
         ]
@@ -4741,9 +4741,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Compare the recursive call count of uncached `unzipSlow` (`1 → 2 → 4 → 8`) vs `let`-cached `unzipFast` (`1` call per element)!",
             durationMs: 3800,
             highlightCode:
-              "def unzipFast : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFast xys\n    (x :: xs, y :: ys)",
+              "def unzipScores : List (String × Nat) → List String × List Nat\n  | [] => ([], [])\n  | (name, score) :: rest =>\n    let (names, scores) := unzipScores rest\n    (name :: names, score :: scores)\n#eval unzipScores [(\"Ada\", 95), (\"Grace\", 99), (\"Alan\", 92)]",
             leanCheck:
-              "def unzipFastO1 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFastO1 xys\n    (x :: xs, y :: ys)\n#eval unzipFastO1 [(1, \"a\"), (2, \"b\"), (3, \"c\")]",
+              "def unzipScoresO1 : List (String × Nat) → List String × List Nat\n  | [] => ([], [])\n  | (name, score) :: rest =>\n    let (names, scores) := unzipScoresO1 rest\n    (name :: names, score :: scores)\n#eval unzipScoresO1 [(\"Ada\", 95), (\"Grace\", 99), (\"Alan\", 92)]",
             funTip:
               "In Lean, `let` CANNOT call itself recursively — if your local helper is recursive, write **`let rec`** (before the body) or **`where`** (after the body)!",
             visual: {
@@ -4815,7 +4815,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "xs, ys", value: "local const", visible: true, highlight: true },
                     { name: "self-call", value: "forbidden", visible: false }
                   ],
-                  goalOrResult: "Caches value once; supports single-ctor destructuring ✓",
+                  goalOrResult: "Caches once & destructures ✓",
                   note: "Use `let` for non-recursive local values (like `const [xs, ys] = ...`)."
                 },
                 {
@@ -4826,7 +4826,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "helper", value: "recursive fn", visible: true, highlight: true },
                     { name: "public", value: "hidden outside", visible: false }
                   ],
-                  goalOrResult: "Defines recursive helper right before calling helper xs [] ✓",
+                  goalOrResult: "Recursive helper before body ✓",
                   note: "Use `let rec` when the helper calls itself (like an accumulator loop)."
                 },
                 {
@@ -4837,7 +4837,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "helper", value: "post-body def", visible: true, highlight: true },
                     { name: "readOrder", value: "top-down API", visible: true }
                   ],
-                  goalOrResult: "Reads top-down: main result first, helper below ✓",
+                  goalOrResult: "Top-down: main first, helper ↓",
                   note: "`where` puts the high-level call first and tucks the recursive `helper` cleanly underneath!"
                 }
               ],
@@ -4852,9 +4852,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify that `unzipSlow` and `unzipFast` return the exact same pair of lists while slashing runtime from exponential to linear!",
             durationMs: 3400,
             highlightCode:
-              "example : unzipSlow [(1, \"a\"), (2, \"b\")] = unzipFast [(1, \"a\"), (2, \"b\")] := rfl",
+              "def unzipSlow : List (Nat × String) → List Nat × List String\n  | [] => ([], [])\n  | (k, v) :: ps => (k :: (unzipSlow ps).1, v :: (unzipSlow ps).2)\ndef unzipFast : List (Nat × String) → List Nat × List String\n  | [] => ([], [])\n  | (k, v) :: ps => let (ks, vs) := unzipFast ps; (k :: ks, v :: vs)\nexample : unzipSlow [(1, \"a\"), (2, \"b\")] = unzipFast [(1, \"a\"), (2, \"b\")] := rfl",
             leanCheck:
-              "def unzipSlowO3 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys => (x :: (unzipSlowO3 xys).fst, y :: (unzipSlowO3 xys).snd)\ndef unzipFastO3 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFastO3 xys\n    (x :: xs, y :: ys)\nexample : unzipSlowO3 [(1, \"a\"), (2, \"b\")] = unzipFastO3 [(1, \"a\"), (2, \"b\")] := rfl",
+              "def unzipSlowO3 : List (Nat × String) → List Nat × List String\n  | [] => ([], [])\n  | (k, v) :: ps => (k :: (unzipSlowO3 ps).1, v :: (unzipSlowO3 ps).2)\ndef unzipFastO3 : List (Nat × String) → List Nat × List String\n  | [] => ([], [])\n  | (k, v) :: ps =>\n    let (ks, vs) := unzipFastO3 ps\n    (k :: ks, v :: vs)\nexample : unzipSlowO3 [(1, \"a\"), (2, \"b\")] = unzipFastO3 [(1, \"a\"), (2, \"b\")] := rfl",
             visual: {
               template: "balance-scale",
               title: "SAME RESULT, O(2^n) VS O(n) WORK",
@@ -4911,9 +4911,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Compare how strict evaluation executes unshared `(unzip xys).fst` / `.snd` (`1 → 2 → 4 → 8` calls!) versus `let`-shared `unzipFast` (`1` call per cons cell).",
             durationMs: 3800,
             highlightCode:
-              "def unzipFast : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFast xys\n    (x :: xs, y :: ys)",
+              "def unzipShared {α β : Type} : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (a, b) :: tail =>\n    let (as, bs) := unzipShared tail\n    (a :: as, b :: bs)\n#guard unzipShared [(10, true), (20, false)] == ([10, 20], [true, false])",
             leanCheck:
-              "def unzipFastF1 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFastF1 xys\n    (x :: xs, y :: ys)\n#eval unzipFastF1 [(1, 'a'), (2, 'b'), (3, 'c')]",
+              "def unzipSharedF1 {α β : Type} : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (a, b) :: tail =>\n    let (as, bs) := unzipSharedF1 tail\n    (a :: as, b :: bs)\n#guard unzipSharedF1 [(10, true), (20, false)] == ([10, 20], [true, false])\n#eval unzipSharedF1 [(10, true), (20, false), (30, true)]",
             funTip:
               "Coming from Haskell? Unlike Haskell's universally recursive `let`, Lean follows **OCaml**: plain `let` is non-recursive (so you can safely shadow `let x := x + 1`), and recursive locals explicitly require **`let rec`**!",
             visual: {
@@ -4985,7 +4985,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "xs", value: "List α", visible: true, highlight: true },
                     { name: "ys", value: "List β", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Irrefutable single-ctor destructuring ✓",
+                  goalOrResult: "Single-ctor destructuring ✓",
                   note: "Pattern `let` works on single-constructor types (`Prod`, structures); multi-ctor types need `match` or `let ... | fallback`."
                 },
                 {
@@ -4993,10 +4993,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   triggerLabel: "let rec go",
                   focusedExpr: "let rec go ...",
                   contextItems: [
-                    { name: "go", value: "local recursive", visible: true, highlight: true },
+                    { name: "go", value: "local rec fn", visible: true, highlight: true },
                     { name: "acc", value: "hidden param", visible: true }
                   ],
-                  goalOrResult: "Tail-recursive helper scoped before body ✓",
+                  goalOrResult: "Tail-rec helper before body ✓",
                   note: "Explicit `let rec` enables self-recursion while keeping plain `let` safe for shadowing!"
                 },
                 {
@@ -5004,7 +5004,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   triggerLabel: "where go",
                   focusedExpr: "go xs [] where ...",
                   contextItems: [
-                    { name: "go", value: "Haskell-style where", visible: true, highlight: true },
+                    { name: "go", value: "where helper", visible: true, highlight: true },
                     { name: "rev.go", value: "aux decl name", visible: false }
                   ],
                   goalOrResult: "Post-body recursive helper ✓",
@@ -5094,9 +5094,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Compare the operational call complexity of `unzipSlow` (`2^n`) against `unzipFast` (`n`) — before we formally prove they compute identical outputs!",
             durationMs: 3700,
             highlightCode:
-              "def unzipFast : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFast xys\n    (x :: xs, y :: ys)",
+              "def unzipSpec : List (α × β) → List α × List β\n  | [] => ([], []) | (x, y) :: t => (x :: (unzipSpec t).1, y :: (unzipSpec t).2)\ndef unzipOpt : List (α × β) → List α × List β\n  | [] => ([], []) | (x, y) :: t => let (xs, ys) := unzipOpt t; (x :: xs, y :: ys)\n#guard unzipOpt [(1, 'x'), (2, 'y')] == unzipSpec [(1, 'x'), (2, 'y')]",
             leanCheck:
-              "def unzipFastP1 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFastP1 xys\n    (x :: xs, y :: ys)\nexample : unzipFastP1 [(1, true), (2, false)] = ([1, 2], [true, false]) := rfl",
+              "def unzipSpecP1 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: t => (x :: (unzipSpecP1 t).1, y :: (unzipSpecP1 t).2)\ndef unzipOptP1 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: t => let (xs, ys) := unzipOptP1 t; (x :: xs, y :: ys)\n#guard unzipOptP1 [(1, 'x'), (2, 'y')] == unzipSpecP1 [(1, 'x'), (2, 'y')]",
             funTip:
               "For proving theorems about local recursive helpers, **`where`** is often cleaner than `let rec` because `where` names the helper `fn.helper` explicitly for lemmas and `simp`!",
             visual: {
@@ -5152,7 +5152,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Step through the inductive proof of `∀ xys, unzipFast xys = unzipSlow xys`: rewriting `[unzipFast, unzipSlow, ih]` closes the inductive step directly via ζ-reduction!",
             durationMs: 3800,
             highlightCode:
-              "theorem unzip_eq (xys : List (α × β)) : unzipFast xys = unzipSlow xys := by\n  induction xys with\n  | nil => rfl\n  | cons p tl ih => cases p with | mk x y => rw [unzipFast, unzipSlow, ih]",
+              "def unzipSlow : List (α × β) → List α × List β\n  | [] => ([], []) | (x, y) :: t => (x :: (unzipSlow t).1, y :: (unzipSlow t).2)\ndef unzipFast : List (α × β) → List α × List β\n  | [] => ([], []) | (x, y) :: t => let (xs, ys) := unzipFast t; (x :: xs, y :: ys)\ntheorem unzip_eq (xys : List (α × β)) : unzipFast xys = unzipSlow xys := by\n  induction xys with\n  | nil => rfl\n  | cons p tl ih => cases p with | mk x y => rw [unzipFast, unzipSlow, ih]",
             leanCheck:
               "def unzipSlowP2 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys => (x :: (unzipSlowP2 xys).fst, y :: (unzipSlowP2 xys).snd)\ndef unzipFastP2 : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (x, y) :: xys =>\n    let (xs, ys) := unzipFastP2 xys\n    (x :: xs, y :: ys)\ntheorem unzip_eq_p2 (xys : List (α × β)) : unzipFastP2 xys = unzipSlowP2 xys := by\n  induction xys with\n  | nil => rfl\n  | cons p tl ih =>\n    cases p with\n    | mk x y =>\n      rw [unzipFastP2, unzipSlowP2, ih]",
             visual: {
@@ -5183,12 +5183,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "pu-zeta",
-                  buttonLabel: "cases + rfl",
-                  leftExpr: "(x::a, y::b)",
-                  rightExpr: "(x::a, y::b)",
+                  buttonLabel: "ζ + Prod η",
+                  leftExpr: "(x::s.1,y::s.2)",
+                  rightExpr: "(x::s.1,y::s.2)",
                   tilt: "balanced",
-                  rule: "ζ + rfl",
-                  note: "Splitting `unzipSlow tl` into `(a, b)` lets ζ-reduction match `(x :: a, y :: b)` by **`rfl`**!"
+                  rule: "ζ + Prod η",
+                  note: "Rewriting `[unzipFast, unzipSlow, ih]` unfolds `let` via ζ-reduction and `Prod` η-equality closes the goal immediately — no extra `cases` needed!"
                 }
               ]
             }
@@ -5216,7 +5216,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "helper", value: "in scope", visible: true, highlight: true },
                     { name: "reverseWhere", value: "main decl", visible: true }
                   ],
-                  goalOrResult: "Unqualified helper works inside body ✓",
+                  goalOrResult: "Unqualified helper in body ✓",
                   note: "Inside `reverseWhere`, call `helper` directly without any prefix."
                 },
                 {
@@ -5227,7 +5227,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "helper", value: "not global", visible: false },
                     { name: "rev.helper", value: "qualified ✓", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Prove invariants on reverseWhere.helper cleanly ✓",
+                  goalOrResult: "Proves reverseWhere.helper ✓",
                   note: "Outside, `helper` doesn't pollute the global namespace, yet remains provable via `reverseWhere.helper`!"
                 }
               ],
@@ -5340,13 +5340,13 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "sz-pair",
                   triggerLabel: "Wrapped (xs, ys)",
-                  focusedExpr: "Prod.mk xs ys",
+                  focusedExpr: "(xs, ys) pair",
                   contextItems: [
                     { name: "xs' < xs", value: "obscured!", visible: false },
                     { name: "pair", value: "new wrapper", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Safety Guard sees a brand-new pair — link to xs is hidden ✗",
-                  note: "The extra `Prod.mk` box sits between parameter `xs` and pattern `xs'`, hiding that `xs'` came straight from `xs`!"
+                  goalOrResult: "Pair box hides link to xs ✗",
+                  note: "The extra pair box `(xs, ys)` sits between parameter `xs` and pattern `xs'`, hiding that `xs'` came straight from `xs`!"
                 },
                 {
                   id: "sz-sim",
@@ -5356,7 +5356,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "xs' < xs", value: "direct link ✓", visible: true, highlight: true },
                     { name: "ys' < ys", value: "direct link ✓", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Safety Guard sees BOTH lists strictly shrinking ✓",
+                  goalOrResult: "Both lists shrink clearly ✓",
                   note: "Matching `xs, ys` directly keeps both connections crystal clear — Lean accepts `sameLength` immediately!"
                 }
               ],
@@ -5371,7 +5371,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Push the dominoes to watch `sameLength [1, 2] [\"a\", \"b\"]` peel one item from BOTH lists together until both hit `[]`!",
             durationMs: 3500,
             highlightCode:
-              "#eval sameLength [1, 2] [\"a\", \"b\"] -- true\n#eval sameLength [1] [\"a\", \"b\"]    -- false",
+              "def sameLength : List α → List β → Bool\n  | [], [] => true | _ :: xs', _ :: ys' => sameLength xs' ys' | _, _ => false\n#eval sameLength [1, 2] [\"a\", \"b\"] -- true\n#eval sameLength [1] [\"a\", \"b\"]    -- false",
             leanCheck:
               "def sameLengthB3 : List α → List β → Bool\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLengthB3 xs' ys'\n  | _, _ => false\n#eval sameLengthB3 [1, 2] [\"a\", \"b\"]\n#eval sameLengthB3 [1] [\"a\", \"b\"]",
             visual: {
@@ -5421,9 +5421,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Test C#/Rust-style `match (xs, ys)` against Lean's idiomatic `match xs, ys` at the Compiler Provenance Gate!",
             durationMs: 3700,
             highlightCode:
-              "def sameLength (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLength xs' ys'\n  | _, _ => false",
+              "def zipPairs (xs : List α) (ys : List β) : List (α × β) :=\n  match xs, ys with\n  | x :: xs', y :: ys' => (x, y) :: zipPairs xs' ys'\n  | _, _ => []\n#eval zipPairs [\"id\", \"role\"] [101, 202]",
             leanCheck:
-              "def sameLengthO1 (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLengthO1 xs' ys'\n  | _, _ => false\n#guard_msgs (drop error) in\ndef badPairO1 (xs : List α) (ys : List β) : Bool :=\n  match (xs, ys) with\n  | ([], []) => true\n  | (_ :: xs', _ :: ys') => badPairO1 xs' ys'\n  | _ => false\n#eval sameLengthO1 [1, 2, 3] [\"x\", \"y\", \"z\"]",
+              "def zipPairsO1 (xs : List α) (ys : List β) : List (α × β) :=\n  match xs, ys with\n  | x :: xs', y :: ys' => (x, y) :: zipPairsO1 xs' ys'\n  | _, _ => []\n#guard_msgs (drop error) in\ndef zipPairsBadO1 (xs : List α) (ys : List β) : List (α × β) :=\n  match (xs, ys) with\n  | (x :: xs', y :: ys') => (x, y) :: zipPairsBadO1 xs' ys'\n  | _ => []\n#eval zipPairsO1 [\"id\", \"role\"] [101, 202]",
             funTip:
               "Bonus performance perk: `match xs, ys with` doesn't even construct a temporary `Prod` tuple — it's both cleaner for the termination checker AND zero-allocation!",
             visual: {
@@ -5483,7 +5483,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "scrutinee", value: "Prod.mk xs ys", visible: true, highlight: true },
                     { name: "xs' < xs", value: "lost in Prod!", visible: false }
                   ],
-                  goalOrResult: "Termination checker sees unknown pair component ✗",
+                  goalOrResult: "Pair breaks subterm tracking ✗",
                   note: "Matching on a freshly allocated tuple breaks provenance from parameter `xs` to subterm `xs'`."
                 },
                 {
@@ -5494,7 +5494,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "arg 1", value: "xs → _ :: xs'", visible: true, highlight: true },
                     { name: "arg 2", value: "ys → _ :: ys'", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Both parameters directly proven structurally smaller ✓",
+                  goalOrResult: "Both params shrink directly ✓",
                   note: "Simultaneous matching binds each parameter directly to its pattern without an intervening `Prod`!"
                 }
               ],
@@ -5504,29 +5504,29 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
           },
           {
             id: "o3",
-            stepBadge: "3. Tracing `drop n xs` Simultaneously",
+            stepBadge: "3. Tracing `takeN n xs` Simultaneously",
             caption:
-              "Step `drop 2 [10, 20, 30, 40]` down its simultaneous `Nat` + `List` chain!",
+              "Step `takeN 2 [10, 20, 30, 40]` down its simultaneous `Nat` + `List` chain!",
             durationMs: 3500,
             highlightCode:
-              "def drop (n : Nat) (xs : List α) : List α :=\n  match n, xs with\n  | Nat.zero, ys => ys\n  | _, [] => []\n  | Nat.succ k, _ :: ys => drop k ys",
+              "def takeN (n : Nat) (xs : List α) : List α :=\n  match n, xs with\n  | 0, _ => []\n  | _, [] => []\n  | k + 1, x :: ys => x :: takeN k ys",
             leanCheck:
-              "def dropO3 (n : Nat) (xs : List α) : List α :=\n  match n, xs with\n  | Nat.zero, ys => ys\n  | _, [] => []\n  | Nat.succ k, _ :: ys => dropO3 k ys\n#eval dropO3 2 [10, 20, 30, 40]\n#eval dropO3 5 [10, 20]",
+              "def takeNO3 (n : Nat) (xs : List α) : List α :=\n  match n, xs with\n  | 0, _ => []\n  | _, [] => []\n  | k + 1, x :: ys => x :: takeNO3 k ys\n#eval takeNO3 2 [10, 20, 30, 40]\n#eval takeNO3 5 [10, 20]",
             visual: {
               template: "domino-chain",
-              title: "SIMULTANEOUS DROP 2 [10, 20, 30, 40]",
-              baseLabel: "Base: 0, ys => ys  OR  _, [] => []",
-              stepRule: "Simultaneous: succ k, _ :: ys → drop k ys",
+              title: "SIMULTANEOUS TAKE 2 [10, 20, 30, 40]",
+              baseLabel: "Base: 0, _ => []  OR  _, [] => []",
+              stepRule: "Simultaneous: k + 1, x :: ys → x :: takeN k ys",
               baseProved: true,
               stepProved: true,
               interactive: true,
               dominoes: [
-                { label: "2, [10,20,30,40]", note: "Strip succ & 10 → drop 1 [20,30,40]", fallen: true, highlight: true },
-                { label: "1, [20,30,40]", note: "Strip succ & 20 → drop 0 [30,40]", fallen: true },
-                { label: "0, [30,40]", note: "Hits Nat.zero base → [30, 40] ✓", fallen: true }
+                { label: "2, [10,20,30,40]", note: "Keep 10 → takeN 1 [20,30,40]", fallen: true, highlight: true },
+                { label: "1, [20,30,40]", note: "Keep 20 → takeN 0 [30,40]", fallen: true },
+                { label: "0, [30,40]", note: "Hits 0 base → [10, 20] ✓", fallen: true }
               ],
               customStatus: {
-                pushed: "Both `n` (`2 → 1 → 0`) and `xs` shrink together via `match n, xs`, returning `[30, 40]`!",
+                pushed: "Both `n` (`2 → 1 → 0`) and `xs` shrink together via `match n, xs`, returning `[10, 20]`!",
                 brokenBase: "Missing `_, [] => []` would fail when `n` exceeds the list length!",
                 brokenStep: "Wrapping `(n, xs)` in a tuple hides the structural shrink from the termination checker!"
               }
@@ -5559,9 +5559,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Zoom into how Lean tracks parameter provenance in `match xs, ys` vs losing it inside `match (xs, ys)`!",
             durationMs: 3700,
             highlightCode:
-              "def sameLength (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLength xs' ys'\n  | _, _ => false",
+              "def dropSim (n : Nat) (xs : List α) : List α :=\n  match n, xs with\n  | Nat.zero, ys => ys\n  | _, [] => []\n  | Nat.succ k, _ :: ys => dropSim k ys\n#guard dropSim 2 [1, 2, 3, 4] == [3, 4]",
             leanCheck:
-              "def sameLengthF1 (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLengthF1 xs' ys'\n  | _, _ => false\n#guard_msgs (drop error) in\ndef sameLengthPairF1 (xs : List α) (ys : List β) : Bool :=\n  match (xs, ys) with\n  | ([], []) => true\n  | (_ :: xs', _ :: ys') => sameLengthPairF1 xs' ys'\n  | _ => false\n#eval sameLengthF1 [1, 2] [true, false]",
+              "def dropSimF1 (n : Nat) (xs : List α) : List α :=\n  match n, xs with\n  | Nat.zero, ys => ys\n  | _, [] => []\n  | Nat.succ k, _ :: ys => dropSimF1 k ys\n#guard_msgs (drop error) in\ndef dropPairF1 (n : Nat) (xs : List α) : List α :=\n  match (n, xs) with\n  | (Nat.zero, ys) => ys\n  | (_, []) => []\n  | (Nat.succ k, _ :: ys) => dropPairF1 k ys\n#guard dropSimF1 2 [1, 2, 3, 4] == [3, 4]",
             funTip:
               "FP muscle-memory saver: whenever you're tempted to type `match (a, b) with` from OCaml or `case (a, b) of` from Haskell, delete the parentheses immediately — `match a, b with` is strictly more powerful in Lean!",
             visual: {
@@ -5578,7 +5578,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "ys' < ys", value: "obscured (?)", visible: false },
                     { name: "scrutinee", value: "synthetic Prod", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Termination table: [?, ?] → Rejected ✗",
+                  goalOrResult: "Matrix: [?, ?] → Rejected ✗",
                   note: "The intervening `Prod` constructor breaks the direct syntactic link from arguments `xs, ys` to subterms `xs', ys'`."
                 },
                 {
@@ -5589,7 +5589,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "xs' < xs", value: "verified (<)", visible: true, highlight: true },
                     { name: "ys' < ys", value: "verified (<)", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Termination table: [<, <] → Accepted ✓",
+                  goalOrResult: "Matrix: [<, <] → Accepted ✓",
                   note: "Direct multi-scrutinee matching retains both subterm links AND propagates dependent type equalities!"
                 }
               ],
@@ -5656,7 +5656,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Step `sameLength [1, 2, 3] [\"a\", \"b\", \"c\"]` across its simultaneous structural descent down to `[] / []`!",
             durationMs: 3400,
             highlightCode:
-              "#eval sameLength [1, 2, 3] [\"a\", \"b\", \"c\"] -- true",
+              "def sameLen : List α → List β → Bool\n  | [], [] => true | _ :: xs', _ :: ys' => sameLen xs' ys' | _, _ => false\n#eval sameLen [1, 2, 3] [\"a\", \"b\", \"c\"] -- true",
             leanCheck:
               "def sameLenF3 : List α → List β → Bool\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLenF3 xs' ys'\n  | _, _ => false\n#eval sameLenF3 [1, 2, 3] [\"a\", \"b\", \"c\"]",
             visual: {
@@ -5726,7 +5726,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "col 2 (ys)", value: "? (obscured)", visible: false },
                     { name: "motive", value: "sees Prod only", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Structural check FAILS (no decreasing column) ✗",
+                  goalOrResult: "No decreasing column [?, ?] ✗",
                   note: "The intervening `Prod.mk` hides `xs' < xs` from the structural recursor compiler."
                 },
                 {
@@ -5737,7 +5737,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "branch true", value: "v : Nat ✓", visible: true, highlight: true },
                     { name: "branch false", value: "v : String ✓", visible: true, highlight: true }
                   ],
-                  goalOrResult: "Refines dependent types AND tracks structural subterms ✓",
+                  goalOrResult: "Refines types & subterms ✓",
                   note: "Simultaneous matching generalizes both scrutinees in the motive, enabling dependent pattern matching AND structural recursion!"
                 }
               ],
@@ -5804,7 +5804,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Prove `sameLength xs ys = (xs.length == ys.length)` directly by induction aligned with simultaneous matching!",
             durationMs: 3600,
             highlightCode:
-              "theorem sameLen_spec (xs : List α) (ys : List β) :\n    sameLen xs ys = (xs.length == ys.length) := by\n  induction xs generalizing ys with\n  | nil => cases ys <;> rfl\n  | cons _ xs' ih => cases ys with | nil => rfl | cons _ ys' => exact ih ys'",
+              "def sameLen (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true | _ :: xs', _ :: ys' => sameLen xs' ys' | _, _ => false\ntheorem sameLen_spec (xs : List α) (ys : List β) :\n    sameLen xs ys = (xs.length == ys.length) := by\n  induction xs generalizing ys with\n  | nil => cases ys <;> rfl\n  | cons _ xs' ih => cases ys with | nil => rfl | cons _ ys' => simpa [sameLen] using ih ys'",
             leanCheck:
               "def sameLenP3 (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLenP3 xs' ys'\n  | _, _ => false\ntheorem sameLen_spec_p3 (xs : List α) (ys : List β) :\n    sameLenP3 xs ys = (xs.length == ys.length) := by\n  induction xs generalizing ys with\n  | nil => cases ys <;> rfl\n  | cons _ xs' ih =>\n    cases ys with\n    | nil => rfl\n    | cons _ ys' =>\n      simpa [sameLenP3] using ih ys'",
             visual: {
@@ -5862,7 +5862,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
           icon: "kitchen",
           bridge: [
             { realLife: "Surly Cook in the quiet kitchen", inLean: "Pure Lean functions" },
-            { realLife: "Friendly Counter Worker out front", inLean: "Lean Run-Time System (RTS)" },
+            { realLife: "Friendly Counter Worker out front", inLean: "Lean Run-Time System" },
             { realLife: "Paper note slipped under the hatch", inLean: "IO α (action note)" },
             { realLife: "Counter Worker's reply note back", inLean: "let name ← stdin.getLine" }
           ]
@@ -5890,7 +5890,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "Counter",
                   item: "Ask name",
                   status: "ok",
-                  note: "**Counter Worker (RTS)** greets the customer and hands the reply `\"Ada\"` under the hatch."
+                  note: "**Counter Worker** greets the customer and hands the reply `\"Ada\"` under the hatch."
                 },
                 {
                   id: "cf-2",
@@ -5901,17 +5901,17 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "cf-3",
-                  label: "Paper Note",
-                  item: "IO.println",
+                  label: "Note Slip",
+                  item: "println",
                   status: "ok",
-                  note: "Cook slips a paper note (`IO Unit`) under the hatch: \"Please hand this to Ada!\""
+                  note: "Cook slips a paper note (`IO.println`, type `IO Unit`) under the hatch: \"Please hand this to Ada!\""
                 },
                 {
                   id: "cf-4",
                   label: "Served!",
-                  item: "Print screen",
+                  item: "On screen",
                   status: "ok",
-                  note: "**Counter Worker (RTS)** reads the note and prints `Espresso for Ada` to the real screen!"
+                  note: "**Counter Worker** reads the note and prints `Espresso for Ada` to the real screen!"
                 }
               ],
               interactiveStep: 0,
@@ -5936,20 +5936,20 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               items: [
                 {
                   id: "cl-1",
-                  label: "Quiet Kitchen (Lean)",
+                  label: "Quiet Kitchen",
                   badge: "Pure",
                   detail: "`makeReceipt \"Latte\" 5` ALWAYS returns `\"Latte: $5\"` — zero side effects, easy to test!",
                   active: true
                 },
                 {
                   id: "cl-2",
-                  label: "Note Hatch (IO α)",
-                  badge: "Action Note",
+                  label: "Note Hatch",
+                  badge: "IO α Note",
                   detail: "`IO.println ...` is just a written instruction note — NOT the act of shouting yet!"
                 },
                 {
                   id: "cl-3",
-                  label: "Front Counter (RTS)",
+                  label: "Front Counter",
                   badge: "Runs main",
                   detail: "When you run the compiled app, the Counter Worker executes `main`'s notes on the real computer!"
                 }
@@ -6025,12 +6025,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o1",
             stepBadge: "1. Functional Core / Imperative Shell",
             caption:
-              "Trace how separating `pureOrder` (Functional Core) from `serveOrder` (Imperative `IO` Shell) eliminates hidden coupling between components!",
+              "Trace how separating `formatTicket` (Functional Core) from `emitTicket` (Imperative `IO` Shell) eliminates hidden coupling between components!",
             durationMs: 3800,
             highlightCode:
-              "def pureOrder (name : String) : String := s!\"Espresso for {name}\"\ndef serveOrder (name : String) : IO Unit := IO.println (pureOrder name)",
+              "def formatTicket (user : String) : String := s!\"Ticket[{user}]\"\ndef emitTicket (user : String) : IO Unit := IO.println (formatTicket user)",
             leanCheck:
-              "def pureOrderO1 (name : String) : String := s!\"Espresso for {name}\"\ndef serveOrderO1 (name : String) : IO Unit := IO.println (pureOrderO1 name)\n#eval pureOrderO1 \"Grace\"\n#check (serveOrderO1 \"Grace\" : IO Unit)",
+              "def formatTicketO1 (user : String) : String := s!\"Ticket[{user}]\"\ndef emitTicketO1 (user : String) : IO Unit := IO.println (formatTicketO1 user)\n#eval formatTicketO1 \"Grace\"\n#check (emitTicketO1 \"Grace\" : IO Unit)",
             funTip:
               "No dependency-injection frameworks or mocking libraries needed for your core logic! Anything without `IO` in its type is guaranteed free of hidden I/O, network calls, or global state!",
             visual: {
@@ -6040,29 +6040,29 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               stations: [
                 {
                   id: "oc-1",
-                  label: "C RTS Shell",
-                  item: "Read input",
+                  label: "RTS Shell",
+                  item: "Read in",
                   status: "ok",
                   note: "The C Run-Time System reads raw bytes from OS stdin and hands a pure `String` to Lean."
                 },
                 {
                   id: "oc-2",
                   label: "Pure Core",
-                  item: "pureOrder",
+                  item: "fmtTicket",
                   status: "ok",
-                  note: "`pureOrder` runs deterministically in isolation — zero hidden mutable fields or mocks!"
+                  note: "`formatTicket` runs deterministically in isolation — zero hidden mutable fields or mocks!"
                 },
                 {
                   id: "oc-3",
-                  label: "IO Command",
-                  item: "IO.println",
+                  label: "IO Cmd",
+                  item: "println",
                   status: "ok",
-                  note: "Lean constructs an immutable `IO Unit` command slip describing the print effect."
+                  note: "Lean constructs an immutable `IO Unit` (`IO.println`) command slip describing the print effect."
                 },
                 {
                   id: "oc-4",
-                  label: "OS Syscall",
-                  item: "Write stdout",
+                  label: "OS Call",
+                  item: "stdout",
                   status: "ok",
                   note: "The C RTS executes the command slip against stdout and returns `()`."
                 }
@@ -6089,20 +6089,20 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               items: [
                 {
                   id: "ol-core",
-                  label: "Pure Business Core",
+                  label: "Pure Core",
                   badge: "Zero Mocks",
                   detail: "`buildBanner` is plain `String → String` — test it directly with `#eval`, zero stubs required!",
                   active: true
                 },
                 {
                   id: "ol-cmd",
-                  label: "IO Command Layer",
+                  label: "IO Command",
                   badge: "IO Unit",
                   detail: "`IO.println` builds a command value rather than mutating stdout mid-expression."
                 },
                 {
                   id: "ol-rts",
-                  label: "C Run-Time System",
+                  label: "C Runtime",
                   badge: "OS Boundary",
                   detail: "Only the C RTS invokes `main` and performs real file, network, and console I/O."
                 }
@@ -6114,10 +6114,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o3",
             stepBadge: "3. Pure Value vs Command Slip",
             caption:
-              "Compare dispensing a pure `String` vs an unexecuted `IO Unit` Command slip from the Café Dispenser!",
+              "Compare dispensing a pure `String` (`pureCup`) vs an unexecuted `IO Unit` Command slip (`serveCup`) from the Café Dispenser!",
             durationMs: 3500,
             highlightCode:
-              "#eval pureOrder \"Ada\"               -- \"Espresso for Ada\" (pure value)\n#check (serveOrder \"Ada\" : IO Unit) -- Command slip (not yet run!)",
+              "def pureCup (who : String) : String := s!\"Coffee for {who}\"\ndef serveCup (who : String) : IO Unit := IO.println (pureCup who)\n#eval pureCup \"Ada\"               -- \"Coffee for Ada\" (pure value)\n#check (serveCup \"Ada\" : IO Unit) -- Command slip (not yet run!)",
             leanCheck:
               "def pureCupO3 (who : String) : String := s!\"Coffee for {who}\"\ndef serveCupO3 (who : String) : IO Unit := IO.println (pureCupO3 who)\n#eval pureCupO3 \"Ada\"\n#check (serveCupO3 \"Ada\" : IO Unit)",
             visual: {
@@ -6189,21 +6189,21 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               items: [
                 {
                   id: "fl-p",
-                  label: "Pure Reduction",
-                  badge: "Cook (Lean)",
+                  label: "Pure Eval",
+                  badge: "Cook",
                   detail: "`brewPure \"matcha\"` reduces equationally to `\"Fresh matcha\"` with full referential transparency.",
                   active: true
                 },
                 {
                   id: "fl-io",
-                  label: "IO α Description",
+                  label: "IO α Value",
                   badge: "Hatch Note",
                   detail: "`IO.println` is a first-class description value — constructing it causes zero I/O."
                 },
                 {
                   id: "fl-rts",
-                  label: "C RTS Interpreter",
-                  badge: "Counter Worker",
+                  label: "C RTS Runner",
+                  badge: "Counter",
                   detail: "At runtime, the C RTS interprets `main : IO Unit` and hands reply values back to pure code."
                 }
               ],
@@ -6249,9 +6249,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "fc-4",
                   label: "Out Note",
-                  item: "IO.println",
+                  item: "println",
                   status: "ok",
-                  note: "Cook slips the final print note back to the Counter Worker!"
+                  note: "Cook slips the final `IO.println` note back to the Counter Worker!"
                 }
               ],
               interactiveStep: 0,
@@ -6350,7 +6350,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "pl-c",
-                  label: "External C RTS",
+                  label: "C Runtime",
                   badge: "Outside Logic",
                   detail: "Actual OS syscalls execute strictly outside the logical kernel when running `main`."
                 }
@@ -6376,30 +6376,30 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "pc-1",
                   label: "Pure Spec",
-                  item: "totalCents",
+                  item: "cups*450",
                   status: "ok",
-                  note: "Pure function `cups * 450` lives inside the quiet kitchen."
+                  note: "Pure function `totalCents cups := cups * 450` lives inside the quiet kitchen."
                 },
                 {
                   id: "pc-2",
                   label: "Theorem",
-                  item: "succ + 450",
+                  item: "succ+450",
                   status: "ok",
                   note: "Kernel proves `totalCents (n + 1) = totalCents n + 450` for ALL `n : Nat`!"
                 },
                 {
                   id: "pc-3",
                   label: "IO Note",
-                  item: "IO.println",
+                  item: "println",
                   status: "ok",
-                  note: "Thin `IO` shell formats the verified number into a print note."
+                  note: "Thin `IO` shell (`IO.println`) formats the verified number into a print note."
                 },
                 {
                   id: "pc-4",
                   label: "RTS Print",
-                  item: "1350 cents",
+                  item: "1350 cts",
                   status: "ok",
-                  note: "Counter Worker prints the formally verified bill to stdout!"
+                  note: "Counter Worker prints the formally verified bill (`1350 cents`) to stdout!"
                 }
               ],
               interactiveStep: 1,
@@ -6413,7 +6413,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Balance `pureOrder \"Ada\"` against `\"Espresso for Ada\"` — congruence (`congrArg`) and `rfl` hold ONLY because pure functions never depend on hidden world state!",
             durationMs: 3400,
             highlightCode:
-              "example (h : x = y) : pureOrder x = pureOrder y := congrArg pureOrder h",
+              "def pureOrder (name : String) : String := s!\"Espresso for {name}\"\nexample (x y : String) (h : x = y) : pureOrder x = pureOrder y := congrArg pureOrder h",
             leanCheck:
               "def pureOrderP3 (name : String) : String := s!\"Espresso for {name}\"\nexample : pureOrderP3 \"Ada\" = \"Espresso for Ada\" := rfl\nexample (x y : String) (h : x = y) : pureOrderP3 x = pureOrderP3 y := congrArg pureOrderP3 h",
             visual: {
@@ -6506,27 +6506,27 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               items: [
                 {
                   id: "wb-0",
-                  label: "World 0 (Start)",
-                  badge: "Empty screen",
+                  label: "World 0 Start",
+                  badge: "Blank",
                   detail: "Your app starts with `World 0` — nothing printed yet!",
                   active: true
                 },
                 {
                   id: "wb-1",
-                  label: "World 1 (Print)",
-                  badge: "\"Hi!\" shown",
+                  label: "World 1 Print",
+                  badge: "Hi! shown",
                   detail: "`IO.println \"Hi!\"` takes `World 0` and hands back `World 1` with `\"Hi!\"` on screen!"
                 },
                 {
                   id: "wb-2",
-                  label: "World 2 (Read)",
-                  badge: "Got \"Ada\"",
+                  label: "World 2 Read",
+                  badge: "Got Ada",
                   detail: "Reading input takes `World 1`, returns `\"Ada\"` PLUS a brand-new `World 2`!"
                 },
                 {
                   id: "wb-3",
-                  label: "World 3 (Done)",
-                  badge: "Greeted Ada",
+                  label: "World 3 Done",
+                  badge: "Greeted",
                   detail: "Printing `\"Welcome, Ada!\"` hands the finished `World 3` back to the computer!"
                 }
               ],
@@ -6554,8 +6554,8 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   name: "do W0→W1→W2",
                   badge: "1-to-1 Handoff",
                   pass: true,
-                  verdict: "Safe — linear baton!",
-                  reason: "`do` passes `World 0 → World 1 → World 2` cleanly without ever letting you touch the raw token."
+                  verdict: "Safe — one baton passed!",
+                  reason: "`do` passes `World 0 → World 1 → World 2` cleanly without ever letting you touch the hidden baton."
                 },
                 {
                   id: "wg-clone",
@@ -6605,7 +6605,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "Start",
                   item: "Get W0",
                   status: "ok",
-                  note: "The OS hands the starting world token `W0` into `main`."
+                  note: "Your computer hands the starting planet baton `W0` into `main`."
                 },
                 {
                   id: "wr-2",
@@ -6670,19 +6670,19 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               mode: "receipt-vs-board",
               title: "LINEAR WORLD RECEIPT VS MUTABLE BOARD",
               subtitle: "Toggle between the sequential `W0 → W1 → W2` receipt and an unstructured global board!",
-              toggleA: "Linear World Receipt",
-              toggleB: "Mutable Global Board",
+              toggleA: "World Receipt",
+              toggleB: "Global Board",
               items: [
                 {
                   id: "ow-1",
-                  label: "W0 → W1 (print)",
+                  label: "W0 → W1 print",
                   badge: "new world",
                   detail: "Writing stdout is pure because output `W1` differs from input `W0`!",
                   active: true
                 },
                 {
                   id: "ow-2",
-                  label: "W1 → W2 (read)",
+                  label: "W1 → W2 read",
                   badge: "fresh input",
                   detail: "Reading stdin twice returns different text purely because input `W1 ≠ W2`!"
                 },
@@ -6752,12 +6752,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o3",
             stepBadge: "3. Zero-Cost Real Definition in Lean 4.36",
             caption:
-              "Peel Lean 4.36's actual `Init` layers from `IO α` down to `Void IO.RealWorld → EST.Out` — zero heap bytes for the world token!",
+              "Inspect how Lean compiles `IO α` down to a zero-byte runtime token — zero heap allocation, full native C speed!",
             durationMs: 3600,
             highlightCode:
-              "example (α : Type) : IO α = EIO IO.Error α := rfl\nexample (α : Type) : BaseIO α = ST IO.RealWorld α := rfl",
+              "example (α : Type) : IO α = EIO IO.Error α := rfl\n#check (IO.RealWorld : Type)\n#check (IO.Error : Type)",
             leanCheck:
-              "example (α : Type) : IO α = EIO IO.Error α := rfl\nexample (α : Type) : BaseIO α = ST IO.RealWorld α := rfl\n#check (IO.RealWorld : Type)",
+              "example (α : Type) : IO α = EIO IO.Error α := rfl\n#check (IO.RealWorld : Type)\n#check (IO.Error : Type)\n#check (IO.FS.Stream : Type)",
             visual: {
               template: "real-world-ledger",
               mode: "effect-layers",
@@ -6773,8 +6773,8 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "os-est",
-                  label: "EST ε RealWorld α",
-                  badge: "State + Error",
+                  label: "EST ε World α",
+                  badge: "State+Err",
                   detail: "`EIO ε α` is `EST ε IO.RealWorld α`: error-capable state transition over `IO.RealWorld`!"
                 },
                 {
@@ -6811,7 +6811,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f1",
             stepBadge: "1. Unpacking `IO` = `EIO` = `EST`",
             caption:
-              "Peel Lean 4.36's exact `Init` definitions from `IO α` and `BaseIO α` down to `Void IO.RealWorld → EST.Out`!",
+              "Unwrap `IO`, `EIO`, and `BaseIO` by `rfl` to see how Lean embeds effectful state-passing straight into pure types!",
             durationMs: 3800,
             highlightCode:
               "example (α : Type) : IO α = EIO IO.Error α := rfl\nexample (ε α : Type) : EIO ε α = EST ε IO.RealWorld α := rfl\nexample (α : Type) : BaseIO α = ST IO.RealWorld α := rfl",
@@ -6840,9 +6840,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "fi-3",
-                  label: "EST.Out.ok / error",
-                  badge: "Always returns w'",
-                  detail: "BOTH `.ok a w'` and `.error e w'` return the successor world token `w'`!"
+                  label: "EST.Out",
+                  badge: "Returns new w'",
+                  detail: "BOTH `EST.Out.ok a w'` and `EST.Out.error e w'` return the successor world token `w'`!"
                 }
               ],
               hint: "Click each tier to peel back Lean's real `IO` representation!"
@@ -6921,7 +6921,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "W1",
                   coinType: "[\"Ada\",\"Grace\"]",
                   outputLabel: "\"Ada\" + W2",
-                  outputType: "Str × World",
+                  outputType: "Str × W",
                   chuteShape: "capsule",
                   note: "Calling `readLine` on `W1` deterministically returns `\"Ada\"` paired with new world `W2`!"
                 },
@@ -6930,7 +6930,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "W2",
                   coinType: "[\"Grace\"]",
                   outputLabel: "\"Grace\" + W3",
-                  outputType: "Str × World",
+                  outputType: "Str × W",
                   chuteShape: "gem",
                   note: "Calling the EXACT same pure function on `W2` returns `\"Grace\"` + `W3` — purity preserved!"
                 }
@@ -6979,9 +6979,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               items: [
                 {
                   id: "pi-1",
-                  label: "IO α := EIO IO.Error α",
+                  label: "IO α = EIO",
                   badge: "@[reducible]",
-                  detail: "Unfolds during typeclass search so `Monad IO`, `MonadExcept IO.Error IO` resolve automatically.",
+                  detail: "`IO α := EIO IO.Error α` unfolds during typeclass search so `Monad IO`, `MonadExcept IO.Error IO` resolve automatically.",
                   active: true
                 },
                 {
@@ -6992,9 +6992,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "pi-3",
-                  label: "BaseIO α := ST RealWorld",
-                  badge: "Total / No Err",
-                  detail: "`ST σ α := Void σ → ST.Out σ α` has ONLY `ST.Out.mk val state` — statically ruling out `IO.Error`!"
+                  label: "BaseIO = ST",
+                  badge: "No IO.Error",
+                  detail: "`BaseIO α := ST IO.RealWorld α` (`Void σ → ST.Out σ α`) has ONLY `ST.Out.mk val state` — statically ruling out `IO.Error`!"
                 }
               ],
               hint: "Click each tier to inspect the exact `Init` definitions!"
@@ -7173,16 +7173,16 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "from5",
                   coinType: "countdown 5",
                   outputLabel: "6 cards!",
-                  outputType: "List (IO ())",
+                  outputType: "List IO",
                   chuteShape: "capsule",
-                  note: "Packs `[print \"5\", ..., print \"Blast off!\"]` into a list — ZERO lines printed!"
+                  note: "Packs `[print \"5\", ..., print \"Blast off!\"]` (`List (IO Unit)`) into a list — ZERO lines printed!"
                 },
                 {
                   id: "av-4",
                   coinLabel: "len",
                   coinType: "from5.length",
                   outputLabel: "6",
-                  outputType: "Nat (0 I/O!)",
+                  outputType: "Nat (0 IO)",
                   chuteShape: "gem",
                   note: "Counting the cards in the box (`from5.length = 6`) NEVER runs a single card!"
                 }
@@ -7216,14 +7216,14 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "ra-2",
                   label: "Cards 2-5",
-                  item: "4, 3, 2, 1",
+                  item: "4,3,2,1",
                   status: "ok",
                   note: "Recursively plays each remaining card in exact order (`4`, `3`, `2`, `1`)!"
                 },
                 {
                   id: "ra-3",
                   label: "Card 6",
-                  item: "Blast off!",
+                  item: "Blastoff!",
                   status: "ok",
                   note: "Plays the final card `IO.println \"Blast off!\"`!"
                 },
@@ -7343,7 +7343,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "nTim",
                   coinType: "IO Unit",
                   outputLabel: "Nat → IO ()",
-                  outputType: "Repeater Fn",
+                  outputType: "Repeat Fn",
                   chuteShape: "mini-machine",
                   note: "Partially applying `nTimes act` returns a mini-machine waiting for how many repetitions `n`!"
                 },
@@ -7352,7 +7352,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "list",
                   coinType: "countdown 5",
                   outputLabel: "6 Commands",
-                  outputType: "List (IO ())",
+                  outputType: "List IO",
                   chuteShape: "box",
                   note: "`from5 := countdown 5` builds 6 dormant `IO Unit` objects — zero stdout!"
                 }
@@ -7393,7 +7393,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "or-3",
                   label: "Final Cmd",
-                  item: "Blast off!",
+                  item: "Blastoff!",
                   status: "ok",
                   note: "Executes the 6th command `IO.println \"Blast off!\"`."
                 },
@@ -7416,7 +7416,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify which operations perform pure evaluation (zero I/O!) vs real runtime execution.",
             durationMs: 3400,
             highlightCode:
-              "#eval (countdown 5).length -- 6 (pure evaluation, zero printing!)",
+              "def countdown : Nat → List (IO Unit)\n  | 0 => [IO.println \"Blast off!\"]\n  | n + 1 => IO.println s!\"{n + 1}\" :: countdown n\n#eval (countdown 5).length -- 6 (pure evaluation, zero printing!)",
             leanCheck:
               "def countdownO3 : Nat → List (IO Unit)\n  | 0 => [IO.println \"Blast off!\"]\n  | n + 1 => IO.println s!\"{n + 1}\" :: countdownO3 n\n#eval (countdownO3 5).length\n#eval (countdownO3 0).length",
             visual: {
@@ -7480,7 +7480,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Explore `twice`, `nTimes`, and `countdown` as ordinary curried combinators over `IO Unit`!",
             durationMs: 3700,
             highlightCode:
-              "def nTimes (action : IO Unit) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do action; nTimes action n",
+              "def twice (a : IO Unit) : IO Unit := do a; a\ndef nTimes (a : IO Unit) : Nat → IO Unit\n  | 0 => pure () | n + 1 => do a; nTimes a n\n#check (nTimes (IO.println \"hi\") : Nat → IO Unit)",
             leanCheck:
               "def twiceF1 (action : IO Unit) : IO Unit := do action; action\ndef nTimesF1 (action : IO Unit) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do action; nTimesF1 action n\ndef countdownF1 : Nat → List (IO Unit)\n  | 0 => [IO.println \"Blast off!\"]\n  | n + 1 => IO.println s!\"{n + 1}\" :: countdownF1 n\n#eval (countdownF1 5).length\n#check (nTimesF1 (IO.println \"hi\") : Nat → IO Unit)",
             funTip:
@@ -7514,9 +7514,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "cd 5",
                   coinType: "Nat",
                   outputLabel: "6 actions",
-                  outputType: "List (IO ())",
+                  outputType: "List IO",
                   chuteShape: "capsule",
-                  note: "Pure structural recursion builds 6 unexecuted `IO Unit` actions."
+                  note: "Pure structural recursion builds 6 unexecuted `IO Unit` actions (`List (IO Unit)`)."
                 }
               ],
               activeSlot: 1,
@@ -7541,14 +7541,14 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "fr-1",
                   label: "from5",
-                  item: "List (IO ())",
+                  item: "List IO",
                   status: "ok",
-                  note: "Pure list of 6 unevaluated action descriptions (`from5.length = 6`)."
+                  note: "Pure list of 6 unevaluated action descriptions (`List (IO Unit)`, `from5.length = 6`)."
                 },
                 {
                   id: "fr-2",
                   label: "Cons",
-                  item: "do act; ...",
+                  item: "do a; run",
                   status: "ok",
                   note: "Each `act :: rest` sequences `act` ahead of `runActions rest`."
                 },
@@ -7578,9 +7578,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Step the microscope along FPIL's exact reduction trace of `runActions [a1, a2]` → `do a1; a2; pure ()`!",
             durationMs: 3600,
             highlightCode:
-              "-- runActions [a1, a2]\n--   => do a1; runActions [a2]\n--   => do a1; a2; runActions []\n--   => do a1; a2; pure ()",
+              "def runActions : List (IO Unit) → IO Unit\n  | [] => pure () | act :: rest => do act; runActions rest\nexample (a1 a2 : IO Unit) : runActions [a1, a2] = (do a1; a2; pure ()) := rfl",
             leanCheck:
-              "def runActionsF3 : List (IO Unit) → IO Unit\n  | [] => pure ()\n  | act :: rest => do act; runActionsF3 rest\nexample (a : IO Unit) : runActionsF3 [a] = (do a; pure ()) := rfl",
+              "def runActionsF3 : List (IO Unit) → IO Unit\n  | [] => pure ()\n  | act :: rest => do act; runActionsF3 rest\nexample (a1 a2 : IO Unit) : runActionsF3 [a1, a2] = (do a1; a2; pure ()) := rfl",
             visual: {
               template: "rewrite-lens",
               title: "REDUCTION TRACE OF RUNACTIONS",
@@ -7833,7 +7833,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "happy", value: "behind curtain", visible: false },
                     { name: "secret", value: "protected", visible: false }
                   ],
-                  goalOrResult: "Use full name Expression.happy ✓ (short happy hidden!)",
+                  goalOrResult: "Use full Expression.happy ✓",
                   note: "`import Greeting.Smile` delivered the file, NOT short names — call `Expression.happy` with its full label!"
                 },
                 {
@@ -7844,7 +7844,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "happy", value: "\"a big smile\"", visible: true, highlight: true },
                     { name: "secret", value: "protected!", visible: false }
                   ],
-                  goalOrResult: "Short happy works ✓ | secret still needs Expression.secret!",
+                  goalOrResult: "happy OK ✓; secret needs prefix",
                   note: "Pulling open the curtain brings `happy` on stage, while `protected def secret` STILL requires `Expression.secret`!"
                 },
                 {
@@ -7855,7 +7855,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "happy", value: "just 1 expr!", visible: true, highlight: true },
                     { name: "rest", value: "stays tidy", visible: false }
                   ],
-                  goalOrResult: "Temporary spotlight for ONE expression only ✓",
+                  goalOrResult: "Spotlight for 1 expr only ✓",
                   note: "`open Expression in ...` peeks behind the curtain for a single expression, keeping the rest of your file clean!"
                 },
                 {
@@ -7866,7 +7866,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "toFloat", value: "Nat.toFloat", visible: true, highlight: true },
                     { name: "other Nat", value: "still backstage", visible: false }
                   ],
-                  goalOrResult: "Only toFloat steps into the spotlight ✓",
+                  goalOrResult: "Only toFloat enters stage ✓",
                   note: "Selective `open Nat (toFloat)` brings out ONLY `toFloat` — no messy crowd of extra names!"
                 }
               ],
@@ -7881,7 +7881,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Send four name calls past Lean's Stage Door Guard after `open Expression` — watch `protected def secret` insist on its full name!",
             durationMs: 3600,
             highlightCode:
-              "#guard_msgs (drop error) in\ndef oops : String := open Expression in secret\ndef ok : String := open Expression in Expression.secret",
+              "namespace Expression\n  protected def secret : String := \"must qualify\"\nend Expression\n#guard_msgs (drop error) in\ndef oops : String := open Expression in secret\ndef ok : String := open Expression in Expression.secret",
             leanCheck:
               "namespace ExpressionB2\n  def happy : String := \"a big smile\"\n  protected def secret : String := \"must qualify\"\nend ExpressionB2\n#guard_msgs (drop error) in\ndef oopsB2 : String := open ExpressionB2 in secret\ndef okB2 : String := open ExpressionB2 in ExpressionB2.secret\n#eval okB2",
             visual: {
@@ -7933,7 +7933,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Remember the big surprise from FPIL: file `Greeting/Smile.lean` does NOT force its names to start with `Greeting.Smile`! Click each coin to see the decoupled mapping.",
             durationMs: 3500,
             highlightCode:
-              "-- File: Greeting/Smile.lean  (loaded via `import Greeting.Smile`)\n-- Can freely define `Expression.happy`!",
+              "-- File: Greeting/Smile.lean (import Greeting.Smile) can define namespace Expression:\nnamespace Expression\n  def happy : String := \"a big smile\"\nend Expression\n#eval (Expression.happy, open Nat (toFloat) in toFloat 7)",
             leanCheck:
               "namespace ExpressionB3\n  def happy : String := \"a big smile\"\nend ExpressionB3\ndef selectiveB3 : Float := open Nat (toFloat) in toFloat 7\n#eval (ExpressionB3.happy, selectiveB3)",
             visual: {
@@ -7946,8 +7946,8 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "mn-1",
                   coinLabel: "File",
                   coinType: "Greeting/Smile.lean",
-                  outputLabel: "import G.Smile",
-                  outputType: "Module path",
+                  outputLabel: "import Smile",
+                  outputType: "File path",
                   chuteShape: "box",
                   note: "Folder `/` turns into `.` in `import Greeting.Smile` — that ONLY loads the file!"
                 },
@@ -7955,7 +7955,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "mn-2",
                   coinLabel: "Name",
                   coinType: "Expression.happy",
-                  outputLabel: "ns Expression",
+                  outputLabel: "ns Expr",
                   outputType: "Namespace",
                   chuteShape: "ticket",
                   note: "Inside `Greeting/Smile.lean`, `def Expression.happy` lives in namespace `Expression`, NOT `Greeting.Smile`!"
@@ -7965,7 +7965,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   coinLabel: "Sel",
                   coinType: "open Nat (toFloat)",
                   outputLabel: "toFloat 7",
-                  outputType: "7.0 : Float",
+                  outputType: "Float",
                   chuteShape: "gem",
                   note: "Selective `open` picks just `toFloat` out of `Nat` cleanly."
                 }
@@ -8019,7 +8019,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "happy", value: "qualified only", visible: false },
                     { name: "secret", value: "protected", visible: false }
                   ],
-                  goalOrResult: "File loaded — access via Expression.happy ✓",
+                  goalOrResult: "Loaded — use Expression.happy ✓",
                   note: "`import` brings compiled declarations into the environment without polluting unqualified names."
                 },
                 {
@@ -8030,7 +8030,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "happy", value: "unqualified ✓", visible: true, highlight: true },
                     { name: "secret", value: "protected!", visible: false }
                   ],
-                  goalOrResult: "happy resolves directly; secret still requires Expression.secret!",
+                  goalOrResult: "happy OK ✓; secret qualified!",
                   note: "Analogous to C# `using Expression;`, except `protected` members refuse unqualified access."
                 },
                 {
@@ -8041,7 +8041,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "toFloat", value: "selective ✓", visible: true, highlight: true },
                     { name: "Nat.add", value: "not opened", visible: false }
                   ],
-                  goalOrResult: "Imports just 1 symbol for 1 expression (like TS selective import) ✓",
+                  goalOrResult: "1 symbol for 1 expression ✓",
                   note: "Selective `open ... in` keeps symbol tables razor-clean!"
                 }
               ],
@@ -8056,7 +8056,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Test how Lean's `protected` and `private` modifiers behave compared to Java/C#!",
             durationMs: 3600,
             highlightCode:
-              "private def internalHelper (x : Nat) : Nat := x + 1\n#guard_msgs (drop error) in\ndef bad : String := open Expression in secret",
+              "namespace Expression\n  protected def secret : String := \"must qualify\"\nend Expression\nprivate def internalHelper (x : Nat) : Nat := x + 1\n#guard_msgs (drop error) in\ndef bad : String := open Expression in secret",
             leanCheck:
               "namespace ExpressionO2\n  def happy : String := \"a big smile\"\n  protected def secret : String := \"must qualify\"\nend ExpressionO2\nprivate def internalHelperO2 (x : Nat) : Nat := x + 1\n#guard_msgs (drop error) in\ndef badO2 : String := open ExpressionO2 in secret\n#eval (open ExpressionO2 in ExpressionO2.secret, internalHelperO2 41)",
             visual: {
@@ -8108,7 +8108,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Compare Java's rigid directory-equals-package rule against Lean's clean separation of file modules and logical namespaces.",
             durationMs: 3500,
             highlightCode:
-              "-- File: Greeting/Smile.lean → import Greeting.Smile\n-- Declares: def Expression.happy := \"a big smile\" (namespace Expression!)",
+              "-- File Greeting/Smile.lean can declare ANY namespace:\ndef Expression.happy : String := \"a big smile\"\n#eval open Expression in happy -- \"a big smile\"",
             leanCheck:
               "def ExpressionO3.happy : String := \"a big smile\"\n#eval open ExpressionO3 in happy",
             visual: {
@@ -8186,7 +8186,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "😊", value: "scoped off", visible: false },
                     { name: "secret", value: "protected", visible: false }
                   ],
-                  goalOrResult: "Zero unqualified names or notations in scope",
+                  goalOrResult: "No unqualified names in scope",
                   note: "After `import`, names live strictly under their declared namespace (`Expression.happy`)."
                 },
                 {
@@ -8198,7 +8198,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "😊", value: "active ✓", visible: true },
                     { name: "secret", value: "protected!", visible: false }
                   ],
-                  goalOrResult: "happy & 😊 on stage; protected secret stays qualified ✓",
+                  goalOrResult: "happy & 😊 on; secret guarded ✓",
                   note: "`open Expression in` opens unqualified names AND scoped notations for a single expression."
                 },
                 {
@@ -8210,7 +8210,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "happy", value: "still off-stage", visible: false },
                     { name: "secret", value: "protected", visible: false }
                   ],
-                  goalOrResult: "Activates ONLY scoped notation 😊 without dumping names ✓",
+                  goalOrResult: "Only scoped 😊 active ✓",
                   note: "`open scoped` turns on notations & scoped instances without risking identifier collisions!"
                 },
                 {
@@ -8221,7 +8221,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "toFloat", value: "Nat.toFloat", visible: true, highlight: true },
                     { name: "Nat.*", value: "off-stage", visible: false }
                   ],
-                  goalOrResult: "Selective import list: only toFloat ✓",
+                  goalOrResult: "Selective: only toFloat ✓",
                   note: "Just like Haskell `import Data.Nat (toFloat)`, scoped strictly to one expression with `in`."
                 }
               ],
@@ -8236,7 +8236,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "See why Lean's standard library marks common operations `protected` so opening namespaces stays safe!",
             durationMs: 3600,
             highlightCode:
-              "#guard_msgs (drop error) in\ndef badProtected : String := open Expression in secret",
+              "namespace Expression\n  protected def secret : String := \"must qualify\"\nend Expression\n#guard_msgs (drop error) in\ndef badProtected : String := open Expression in secret",
             leanCheck:
               "namespace ExpressionF2\n  def happy : String := \"a big smile\"\n  protected def secret : String := \"must qualify\"\nend ExpressionF2\n#guard_msgs (drop error) in\ndef badProtectedF2 : String := open ExpressionF2 in secret\ndef okProtectedF2 : String := open ExpressionF2 in ExpressionF2.secret\n#eval okProtectedF2",
             visual: {
@@ -8277,10 +8277,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f3",
             stepBadge: "3. Trying All 4 Lookup Forms",
             caption:
-              "Dispense values using qualified lookup, `open ... in`, `open scoped ... in`, and selective `open Nat (toFloat) in`!",
+              "Click each coin to compare how qualified paths, local `open`, scoped emoji syntax, and selective symbol lists return values cleanly!",
             durationMs: 3400,
             highlightCode:
-              "#eval (Expression.happy, open Expression in happy, open Nat (toFloat) in toFloat 7)",
+              "namespace Expression\n  def happy : String := \"a big smile\"\nend Expression\n#eval (Expression.happy, open Expression in happy, open Nat (toFloat) in toFloat 7)",
             leanCheck:
               "namespace ExpressionF3\n  def happy : String := \"a big smile\"\n  scoped notation \"😊\" => happy\nend ExpressionF3\n#eval (ExpressionF3.happy, open ExpressionF3 in happy, open scoped ExpressionF3 in 😊, open Nat (toFloat) in toFloat 7)",
             visual: {
@@ -8293,7 +8293,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "fn-1",
                   coinLabel: "Qual",
                   coinType: "Expression.happy",
-                  outputLabel: "\"a big smile\"",
+                  outputLabel: "a big smile",
                   outputType: "String",
                   chuteShape: "box",
                   note: "Works anywhere after `import`, zero `open` needed."
@@ -8302,8 +8302,8 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "fn-2",
                   coinLabel: "Open",
                   coinType: "open Expr in",
-                  outputLabel: "\"a big smile\"",
-                  outputType: "Local scope",
+                  outputLabel: "a big smile",
+                  outputType: "1-expr",
                   chuteShape: "ticket",
                   note: "Brings `happy` into scope for one expression only."
                 },
@@ -8354,7 +8354,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "p1",
             stepBadge: "1. Local Name-Resolution Table",
             caption:
-              "Toggle the elaborator's local resolution table across qualified lookup, `open ... in`, `open scoped ... in`, and selective `open Nat (toFloat) in`!",
+              "Step through the elaborator's environment table to see how name resolution stays purely syntactic and never mutates kernel constants!",
             durationMs: 3800,
             highlightCode:
               "namespace Expression\n  def happy : String := \"a big smile\"\n  protected def secret : String := \"must qualify\"\n  scoped notation \"😊\" => happy\nend Expression",
@@ -8376,7 +8376,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "😊", value: "scoped off", visible: false },
                     { name: "secret", value: "protected", visible: false }
                   ],
-                  goalOrResult: "Canonical constant Expression.happy resolved ✓",
+                  goalOrResult: "Constant Expression.happy ✓",
                   note: "The kernel Environment stores every declaration under its full hierarchical `Name`."
                 },
                 {
@@ -8388,7 +8388,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "😊", value: "→ Expr.happy", visible: true },
                     { name: "secret", value: "excluded!", visible: false }
                   ],
-                  goalOrResult: "Elaborator maps happy → Expression.happy; skips protected ✓",
+                  goalOrResult: "happy → Expr.happy (prot off) ✓",
                   note: "`open ... in` populates the elaborator's open-namespace list strictly for one command or term."
                 },
                 {
@@ -8399,7 +8399,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                     { name: "😊", value: "→ Expr.happy", visible: true, highlight: true },
                     { name: "happy", value: "off-stage", visible: false }
                   ],
-                  goalOrResult: "Activates scoped syntax/instances without polluting identifiers ✓",
+                  goalOrResult: "Scoped syntax only (no names) ✓",
                   note: "Essential in large math libraries to activate notation bundles cleanly!"
                 }
               ],
@@ -8414,7 +8414,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Test elaborator resolution rules on `Expression.happy`, `open ... in happy`, `open ... in secret`, and `open ... in Expression.secret`.",
             durationMs: 3600,
             highlightCode:
-              "#guard_msgs (drop error) in\ndef failProt : String := open Expression in secret\ndef passProt : String := open Expression in Expression.secret",
+              "namespace Expression\n  protected def secret : String := \"must qualify\"\nend Expression\n#guard_msgs (drop error) in\ndef failProt : String := open Expression in secret\ndef passProt : String := open Expression in Expression.secret",
             leanCheck:
               "namespace ExpressionP2\n  def happy : String := \"a big smile\"\n  protected def secret : String := \"must qualify\"\nend ExpressionP2\n#guard_msgs (drop error) in\ndef failProtP2 : String := open ExpressionP2 in secret\ndef passProtP2 : String := open ExpressionP2 in ExpressionP2.secret\nexample : passProtP2 = ExpressionP2.secret := rfl",
             visual: {
@@ -8466,9 +8466,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify that qualified, `open ... in`, and `open scoped ... in` all elaborate to the exact same underlying kernel constant (`rfl`)!",
             durationMs: 3400,
             highlightCode:
-              "example : (open Expression in happy) = Expression.happy := rfl\nexample : (open Nat (toFloat) in toFloat 7) = Nat.toFloat 7 := rfl",
+              "namespace Expression\n  def happy : String := \"a big smile\"\n  scoped notation \"😊\" => happy\nend Expression\nexample : (open Expression in happy) = Expression.happy := rfl\nexample : (open scoped Expression in 😊) = Expression.happy := rfl\nexample : (open List (length) in length [1, 2, 3]) = List.length [1, 2, 3] := rfl",
             leanCheck:
-              "namespace ExpressionP3\n  def happy : String := \"a big smile\"\n  scoped notation \"😊\" => happy\nend ExpressionP3\nexample : (open ExpressionP3 in happy) = ExpressionP3.happy := rfl\nexample : (open scoped ExpressionP3 in 😊) = ExpressionP3.happy := rfl\nexample : (open Nat (toFloat) in toFloat 7) = Nat.toFloat 7 := rfl",
+              "namespace ExpressionP3\n  def happy : String := \"a big smile\"\n  scoped notation \"😊\" => happy\nend ExpressionP3\nexample : (open ExpressionP3 in happy) = ExpressionP3.happy := rfl\nexample : (open scoped ExpressionP3 in 😊) = ExpressionP3.happy := rfl\nexample : (open List (length) in length [1, 2, 3]) = List.length [1, 2, 3] := rfl",
             visual: {
               template: "balance-scale",
               title: "SURFACE SYNTAX VS KERNEL CONSTANT",
@@ -8525,7 +8525,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
         kind: "scene",
         title: "Bucket Brigade on an Endless River (`partial` + 20 KB Scoops)",
         takeaway:
-          "You can't wait for an endless river (`/dev/random`) to finish before pouring! `dump` scoops **20 KB chunks** at a time, wears an honest **`partial`** badge (\"this stream might never end!\"), and reuses **1 single stack slot** so it never overflows!",
+          "You can't wait for an endless river (`/dev/random`) to finish before pouring! `dump` scoops **20 KB chunks** at a time, wears an honest **`partial`** badge (\"this stream might never end!\"), and reuses **1 single mixing bowl** so plates never pile up!",
         analogy: {
           world: "20 KB Bucket Brigade on a Flowing River",
           setting:
@@ -8535,7 +8535,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             { realLife: "20 KB ladle scoop at a time", inLean: "def bufsize : USize := 20 * 1024" },
             { realLife: "Empty ladle means river dried up!", inLean: "if buf.isEmpty then pure ()" },
             { realLife: "Honest \"might never end\" badge", inLean: "partial def dump" },
-            { realLife: "Reuse the SAME single bucket spot", inLean: "Tail call (constant stack!)" }
+            { realLife: "Reuse the SAME single bowl", inLean: "dump stream (very last step)" }
           ]
         },
         steps: [
@@ -8593,7 +8593,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Test four stream functions at Lean's Endless-Loop Guard! Because `/dev/random` never runs out of bytes, there is NO way to prove `dump` stops — so **`partial`** honestly opts out!",
             durationMs: 3800,
             highlightCode:
-              "-- Without `partial`, Lean rejects `dump` because `stream` didn't shrink!\n-- With `partial def dump`, Lean accepts it for real-world endless streams!",
+              "#guard_msgs (drop error) in\ndef dumpNoPartial (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read 1024\n  if buf.isEmpty then pure () else dumpNoPartial stream",
             leanCheck:
               "#guard_msgs (drop error) in\ndef dumpNoPartialB2 (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read 1024\n  if buf.isEmpty then pure () else dumpNoPartialB2 stream\n\ndef testBufB2 : IO String := do\n  let inRef ← IO.mkRef { data := \"hello stream!\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outRef ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  let src := IO.FS.Stream.ofBuffer inRef\n  let dst := IO.FS.Stream.ofBuffer outRef\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | n + 1 => do\n      let buf ← src.read 4\n      if buf.isEmpty then pure () else dst.write buf; loop n\n  loop 20\n  pure (String.fromUTF8! (← outRef.get).data)\n#eval testBufB2",
             visual: {
@@ -8632,18 +8632,18 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
           },
           {
             id: "b3",
-            stepBadge: "3. In Lean 4: Constant Stack (No Pile-Up!)",
+            stepBadge: "3. In Lean 4: Reuse 1 Bowl (No Pile-Up!)",
             caption:
-              "Because `dump stream` is the VERY LAST step in its branch, Lean reuses **1 single mixing bowl** instead of piling up millions of waiting frames on gigabyte files!",
+              "Because `dump stream` is the VERY LAST step in its branch, Lean wipes and reuses **1 single mixing bowl** forever instead of piling up millions of waiting plates on huge files!",
             durationMs: 3600,
             highlightCode:
-              "  else\n    let stdout ← IO.getStdout\n    stdout.write buf\n    dump stream -- LAST thing done! Reuses 1 stack slot!",
+              "partial def dumpFast (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read (20 * 1024)\n  if buf.isEmpty then pure ()\n  else\n    (← IO.getStdout).write buf\n    dumpFast stream -- Very last step! Reuses 1 single bowl!",
             leanCheck:
-              "def dummyStreamB3 : IO.FS.Stream := {\n  flush := pure ()\n  read := fun _ => pure ByteArray.empty\n  write := fun _ => pure ()\n  getLine := pure \"\"\n  putStr := fun _ => pure ()\n  isTty := pure false\n}\n#check (dummyStreamB3 : IO.FS.Stream)",
+              "partial def dumpFastB3 (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read (20 * 1024)\n  if buf.isEmpty then pure ()\n  else\n    (← IO.getStdout).write buf\n    dumpFastB3 stream\n\ndef copyTailB3 : IO String := do\n  let inR ← IO.mkRef { data := \"pour bucket by bucket!\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outR ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  let src := IO.FS.Stream.ofBuffer inR\n  let dst := IO.FS.Stream.ofBuffer outR\n  let rec go : Nat → IO Unit\n    | 0 => pure ()\n    | n + 1 => do\n      let buf ← src.read 5\n      if buf.isEmpty then pure ()\n      else\n        dst.write buf\n        go n\n  go 10\n  pure (String.fromUTF8! (← outR.get).data)\n\n#eval copyTailB3\n#check (dumpFastB3 : IO.FS.Stream → IO Unit)",
             visual: {
               template: "kitchen-assembly",
               mode: "stack-vs-bowl",
-              title: "WOBBLING CALL STACK VS REUSED TAIL-CALL BOWL",
+              title: "PILING PLATES VS 1 REUSED BOWL",
               stations: [
                 {
                   id: "ts-1",
@@ -8657,33 +8657,33 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "Chunk 2",
                   item: "40 KB",
                   status: "warn",
-                  note: "Non-tail recursion keeps old frames waiting; tail-call `dump` reuses 1 slot!"
+                  note: "Saving extra work for later keeps old plates waiting; finishing on `dump` reuses 1 single bowl!"
                 },
                 {
                   id: "ts-3",
                   label: "Chunk 4",
                   item: "80 KB",
                   status: "warn",
-                  note: "Left plate stack climbs rapidly while `dump` stays flat at **1 bowl**!"
+                  note: "Left plate pile climbs rapidly while `dump` stays flat at **1 bowl**!"
                 },
                 {
                   id: "ts-4",
                   label: "Chunk 8",
                   item: "160 KB+",
                   status: "fail",
-                  note: "On a huge movie file, the left stack crashes — tail-recursive `dump` runs forever in **constant space**!"
+                  note: "On a huge movie file, the left plate pile topples over — 1-bowl `dump` keeps scooping forever without growing!"
                 }
               ],
               comparison: {
-                leftLabel: "Non-Tail Stack",
+                leftLabel: "Wait-Around Pile",
                 leftDepths: [1, 2, 4, 8],
-                leftNote: "Doing extra work AFTER the recursive call piles up a new waiting frame for every 20 KB chunk!",
-                rightLabel: "Tail-Call dump (1!)",
+                leftNote: "Saving extra work for AFTER the next scoop piles up a new waiting plate for every 20 KB bucket!",
+                rightLabel: "1-Bowl dump (1!)",
                 rightDepths: [1, 1, 1, 1],
-                rightNote: "`dump stream` is the final action — Lean compiles it to a fast jump reusing **1 stack frame**!"
+                rightNote: "Because `dump stream` is the very last step, Lean wipes and reuses the **exact same single bowl** every turn!"
               },
               interactiveStep: 3,
-              hint: "Click `Chunk 1` through `Chunk 8` to compare stack depth!"
+              hint: "Click `Chunk 1` through `Chunk 8` to compare piling plates vs 1 reused bowl!"
             }
           }
         ]
@@ -8710,21 +8710,21 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o1",
             stepBadge: "1. Chunked Stream & In-Memory Mock (`ofBuffer`)",
             caption:
-              "Slide the 4-byte read window over `\"hello stream!\"` — and notice Lean's `IO.FS.Stream.ofBuffer` lets you unit-test streaming code 100% in memory!",
+              "Slide the 4-byte read window over `\"GET /api 200\"` — and notice Lean's `IO.FS.Stream.ofBuffer` lets you unit-test HTTP/file streaming 100% in memory!",
             durationMs: 3900,
             highlightCode:
-              "def copyBounded (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | f + 1 => do let b ← src.read chunk; if b.isEmpty then pure () else dst.write b; loop f\n  loop 100",
+              "def copyHttp (src dst : IO.FS.Stream) : IO Unit := do\n  let rec step : Nat → IO Unit\n    | 0 => pure ()\n    | k + 1 => do let pkt ← src.read 4; if pkt.isEmpty then pure () else dst.write pkt; step k\n  step 10",
             leanCheck:
-              "def copyBoundedO1 (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | f + 1 => do\n      let buf ← src.read chunk\n      if buf.isEmpty then pure ()\n      else\n        dst.write buf\n        loop f\n  loop 100\n\ndef testBufferStreamO1 : IO String := do\n  let inRef ← IO.mkRef { data := \"hello stream!\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outRef ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  copyBoundedO1 (IO.FS.Stream.ofBuffer inRef) (IO.FS.Stream.ofBuffer outRef) 4\n  pure (String.fromUTF8! (← outRef.get).data)\n\n#eval testBufferStreamO1",
+              "def copyHttpO1 (src dst : IO.FS.Stream) : IO Unit := do\n  let rec step : Nat → IO Unit\n    | 0 => pure ()\n    | k + 1 => do\n      let pkt ← src.read 4\n      if pkt.isEmpty then pure ()\n      else\n        dst.write pkt\n        step k\n  step 10\n\ndef mockHttpO1 : IO String := do\n  let reqBuf ← IO.mkRef { data := \"GET /api 200\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let resBuf ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  copyHttpO1 (IO.FS.Stream.ofBuffer reqBuf) (IO.FS.Stream.ofBuffer resBuf)\n  pure (String.fromUTF8! (← resBuf.get).data)\n\n#eval mockHttpO1",
             funTip:
               "Why is `IO.getStdout` an `IO` action instead of a global constant? So a caller can temporarily swap `stdout` with an in-memory `IO.FS.Stream.ofBuffer` and capture all output cleanly!",
             visual: {
               template: "real-world-ledger",
               mode: "slice-window",
               title: "IN-MEMORY BUFFERED STREAM CHUNKS",
-              subtitle: "`IO.FS.Stream.ofBuffer` reads `\"hello stream!\"` in 4-byte `ByteArray` chunks!",
+              subtitle: "`IO.FS.Stream.ofBuffer` reads `\"GET /api 200\"` in 4-byte `ByteArray` chunks (`\"GET \"`, `\"/api\"`, `\" 200\"`)!",
               sliceData: {
-                fullText: "hello stream!",
+                fullText: "GET /api 200",
                 start: 0,
                 end: 4,
                 unitLabel: "bytes"
@@ -8757,12 +8757,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o2",
             stepBadge: "2. Play With It: `partial` Opt-Out Gate",
             caption:
-              "Compare how Lean checks bounded vs unbounded stream loops — and why `partial` is strictly explicit!",
+              "Compare how Lean checks bounded vs unbounded stream loops — and why `partial` is strictly explicit even with injected output streams!",
             durationMs: 3600,
             highlightCode:
-              "def bufsize : USize := 20 * 1024\npartial def dump (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read bufsize\n  if buf.isEmpty then pure () else (← IO.getStdout).write buf; dump stream",
+              "def blockSize : USize := 20 * 1024\npartial def dumpTo (out stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read blockSize\n  if buf.isEmpty then pure () else out.write buf; dumpTo out stream",
             leanCheck:
-              "def bufsizeO2 : USize := 20 * 1024\npartial def dumpO2 (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read bufsizeO2\n  if buf.isEmpty then pure ()\n  else\n    let stdout ← IO.getStdout\n    stdout.write buf\n    dumpO2 stream\n#check (dumpO2 : IO.FS.Stream → IO Unit)",
+              "def blockSizeO2 : USize := 20 * 1024\npartial def dumpToO2 (out stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read blockSizeO2\n  if buf.isEmpty then pure ()\n  else\n    out.write buf\n    dumpToO2 out stream\n#check (dumpToO2 : IO.FS.Stream → IO.FS.Stream → IO Unit)",
             visual: {
               template: "bouncer-gate",
               title: "UNBOUNDED STREAM TERMINATION GATE",
@@ -8787,11 +8787,11 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "og-bnd",
-                  name: "copyBounded",
+                  name: "copyHttp",
                   badge: "Fuel : Nat",
                   pass: true,
                   verdict: "Total — no partial needed!",
-                  reason: "Fuel parameter shrinks structurally (`f + 1 → f`)."
+                  reason: "Fuel parameter shrinks structurally (`k + 1 → k`)."
                 },
                 {
                   id: "og-mock",
@@ -8809,12 +8809,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o3",
             stepBadge: "3. Tail-Call Loop Compilation",
             caption:
-              "Compare stack growth of a non-tail recursive call vs tail-recursive `dump stream` — zero stack overflow even on multi-gigabyte files!",
+              "Compare stack growth of a non-tail recursive call vs tail-recursive `drainLoop` with implicit `do` in `if`/`else` — zero stack overflow even on multi-gigabyte files!",
             durationMs: 3500,
             highlightCode:
-              "-- In `if ... then ... else ...`, each branch inside `do` gets an implicit `do`!\n-- Ending with `dump stream` compiles to a constant-stack jump!",
+              "def drainLoop (src dst : IO.FS.Stream) : Nat → IO Unit\n  | 0 => pure ()\n  | fuel + 1 => do\n    let chunk ← src.read 6\n    if chunk.isEmpty then pure ()\n    else -- implicit `do` block; `drainLoop` sits in tail position!\n      dst.write chunk\n      drainLoop src dst fuel",
             leanCheck:
-              "def emptyStreamO3 : IO.FS.Stream := {\n  flush := pure ()\n  read := fun _ => pure ByteArray.empty\n  write := fun _ => pure ()\n  getLine := pure \"\"\n  putStr := fun _ => pure ()\n  isTty := pure false\n}\n#check (emptyStreamO3.isTty : BaseIO Bool)",
+              "def drainLoopO3 (src dst : IO.FS.Stream) : Nat → IO Unit\n  | 0 => pure ()\n  | fuel + 1 => do\n    let chunk ← src.read 6\n    if chunk.isEmpty then pure ()\n    else\n      dst.write chunk\n      drainLoopO3 src dst fuel\n\ndef testDrainO3 : IO String := do\n  let rIn ← IO.mkRef { data := \"HTTP/1.1 200 OK\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let rOut ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  drainLoopO3 (IO.FS.Stream.ofBuffer rIn) (IO.FS.Stream.ofBuffer rOut) 8\n  pure (String.fromUTF8! (← rOut.get).data)\n\n#eval testDrainO3",
             visual: {
               template: "kitchen-assembly",
               mode: "stack-vs-bowl",
@@ -8885,23 +8885,23 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f1",
             stepBadge: "1. Streaming `ByteArray` Chunks",
             caption:
-              "Inspect chunked `ByteArray` reads across `\"hello stream!\"`, tested purely in memory via `IO.FS.Stream.ofBuffer`!",
+              "Inspect 6-byte `ByteArray` reads across `\"chunkA|chunkB\"`, tested purely in memory via `IO.FS.Stream.ofBuffer`!",
             durationMs: 3800,
             highlightCode:
-              "def roundTrip : IO String := do\n  let inR ← IO.mkRef { data := \"hello stream!\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outR ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  copyBounded (IO.FS.Stream.ofBuffer inR) (IO.FS.Stream.ofBuffer outR) 4\n  pure (String.fromUTF8! (← outR.get).data)",
+              "def streamChunks (src dst : IO.FS.Stream) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do\n    let seg ← src.read 6\n    if seg.isEmpty then pure () else dst.write seg; streamChunks src dst n",
             leanCheck:
-              "def copyBoundedF1 (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | f + 1 => do\n      let buf ← src.read chunk\n      if buf.isEmpty then pure ()\n      else dst.write buf; loop f\n  loop 50\n\ndef roundTripF1 : IO String := do\n  let inR ← IO.mkRef { data := \"hello stream!\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outR ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  copyBoundedF1 (IO.FS.Stream.ofBuffer inR) (IO.FS.Stream.ofBuffer outR) 4\n  pure (String.fromUTF8! (← outR.get).data)\n\n#eval roundTripF1",
+              "def streamChunksF1 (src dst : IO.FS.Stream) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do\n    let seg ← src.read 6\n    if seg.isEmpty then pure ()\n    else dst.write seg; streamChunksF1 src dst n\n\ndef roundTripF1 : IO (String × Bool) := do\n  let srcRef ← IO.mkRef { data := \"chunkA|chunkB\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let dstRef ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  let s := IO.FS.Stream.ofBuffer srcRef\n  streamChunksF1 s (IO.FS.Stream.ofBuffer dstRef) 10\n  pure (String.fromUTF8! (← dstRef.get).data, ← s.isTty)\n\n#eval roundTripF1",
             funTip:
               "Notice `IO.FS.Stream` uses `BaseIO Bool` for `isTty` and `IO` for `read`/`write` — Lean's type system distinguishes infallible stream queries from fallible OS operations!",
             visual: {
               template: "real-world-ledger",
               mode: "slice-window",
               title: "BYTEARRAY CHUNK STREAMING",
-              subtitle: "Reads `ByteArray` slices of `chunk : USize` bytes until `buf.isEmpty`!",
+              subtitle: "Reads 6-byte `ByteArray` slices across `\"chunkA|chunkB\"` until `seg.isEmpty`!",
               sliceData: {
-                fullText: "hello stream!",
+                fullText: "chunkA|chunkB",
                 start: 0,
-                end: 4,
+                end: 6,
                 unitLabel: "bytes"
               },
               items: [
@@ -8925,19 +8925,19 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   detail: "Replaces OS handles with an in-memory `IO.FS.Stream.Buffer` for deterministic `#eval` tests!"
                 }
               ],
-              hint: "Slide `Start` and `End` to step through 4-byte `ByteArray` chunks!"
+              hint: "Slide `Start` and `End` to step through 6-byte `ByteArray` chunks!"
             }
           },
           {
             id: "f2",
             stepBadge: "2. Play With It: Totality Boundary",
             caption:
-              "Compare total fuel-bounded `copyBounded` against `partial def dump` — and see why un-annotated `dump` cannot pass structural checking!",
+              "Compare total fuel-bounded `streamChunks` against `partial def dump` — and see why un-annotated `dump` cannot pass structural checking!",
             durationMs: 3600,
             highlightCode:
-              "def bufsize : USize := 20 * 1024\npartial def dump (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read bufsize\n  if buf.isEmpty then pure () else (← IO.getStdout).write buf; dump stream",
+              "partial def dumpStream (chunk : USize) (src sink : IO.FS.Stream) : IO Unit := do\n  let data ← src.read chunk\n  if data.isEmpty then pure () else sink.write data; dumpStream chunk src sink\n#guard_msgs (drop error) in\ndef dumpTotalFail (chunk : USize) (src : IO.FS.Stream) : IO Unit := do\n  let data ← src.read chunk\n  if data.isEmpty then pure () else dumpTotalFail chunk src",
             leanCheck:
-              "def bufsizeF2 : USize := 20 * 1024\npartial def dumpF2 (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read bufsizeF2\n  if buf.isEmpty then pure ()\n  else\n    let stdout ← IO.getStdout\n    stdout.write buf\n    dumpF2 stream\n#guard_msgs (drop error) in\ndef dumpTotalFailF2 (stream : IO.FS.Stream) : IO Unit := do\n  let buf ← stream.read bufsizeF2\n  if buf.isEmpty then pure () else dumpTotalFailF2 stream\n#check (dumpF2 : IO.FS.Stream → IO Unit)",
+              "partial def dumpStreamF2 (chunk : USize) (src sink : IO.FS.Stream) : IO Unit := do\n  let data ← src.read chunk\n  if data.isEmpty then pure ()\n  else\n    sink.write data\n    dumpStreamF2 chunk src sink\n#guard_msgs (drop error) in\ndef dumpTotalFailF2 (chunk : USize) (src : IO.FS.Stream) : IO Unit := do\n  let data ← src.read chunk\n  if data.isEmpty then pure () else dumpTotalFailF2 chunk src\n#check (dumpStreamF2 : USize → IO.FS.Stream → IO.FS.Stream → IO Unit)",
             visual: {
               template: "bouncer-gate",
               title: "TOTALITY VS PARTIAL STREAM GATE",
@@ -8946,11 +8946,11 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               visitors: [
                 {
                   id: "ff-tot",
-                  name: "copyBounded",
+                  name: "streamChunks",
                   badge: "Structural Nat",
                   pass: true,
                   verdict: "Total ✓",
-                  reason: "Fuel parameter `f + 1 → f` gives a trivial structural proof."
+                  reason: "Fuel parameter `n + 1 → n` gives a trivial structural proof."
                 },
                 {
                   id: "ff-fail",
@@ -8984,12 +8984,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f3",
             stepBadge: "3. Tail-Position Stack Reuse",
             caption:
-              "Compare stack frames when `dump stream` sits in tail position (`[1, 1, 1, 1]`) vs non-tail recursion (`[1, 2, 4, 8]`)!",
+              "Compare stack frames when `pipeStream` sits in tail position inside implicit `do` (`[1, 1, 1, 1]`) vs non-tail recursion (`[1, 2, 4, 8]`)!",
             durationMs: 3500,
             highlightCode:
-              "-- Implicit `do` inside `if ... else`: `dump stream` is in tail position!",
+              "partial def pipeStream (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let bytes ← src.read chunk\n  if bytes.isEmpty then pure ()\n  else -- implicit `do` in `else`: tail-position jump!\n    dst.write bytes\n    pipeStream src dst chunk",
             leanCheck:
-              "#check (@IO.FS.Stream.ofBuffer)\n#check (@IO.FS.Stream.ofHandle)\n#check (@IO.getStdout)",
+              "partial def pipeStreamF3 (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let bytes ← src.read chunk\n  if bytes.isEmpty then pure ()\n  else\n    dst.write bytes\n    pipeStreamF3 src dst chunk\n#check (pipeStreamF3 : IO.FS.Stream → IO.FS.Stream → USize → IO Unit)\n#check (@IO.FS.Stream.ofBuffer)\n#check (@IO.FS.Stream.ofHandle)",
             visual: {
               template: "kitchen-assembly",
               mode: "stack-vs-bowl",
@@ -9050,7 +9050,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
           icon: "scanner",
           bridge: [
             { realLife: "Requires `Inhabited` witness", inLean: "partial def dump : ... → IO Unit", familiar: "Kernel sees opaque `noncomputable` inhabitant" },
-            { realLife: "Blocks `partial def boom : Empty`", inLean: "No Inhabited Empty!", familiar: "Cannot forge `False` or `Empty`!" },
+            { realLife: "Blocks `partial def boom (_ : Unit) : Empty`", inLean: "No Nonempty (Unit → Empty)!", familiar: "Cannot forge `False` or `Empty`!" },
             { realLife: "Kernel-opaque body", inLean: "rfl won't unfold partial", familiar: "Prevents divergent kernel reduction" },
             { realLife: "Provably terminating bounded variant", inLean: "copyBounded (fuel : Nat)", familiar: "Kernel-transparent total recursion" }
           ]
@@ -9060,12 +9060,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "p1",
             stepBadge: "1. Soundness Quarantine Gate",
             caption:
-              "Inspect how Lean's kernel protects logical soundness when elaborating `partial`: `IO Unit` is `Inhabited` (safe!), whereas `partial def boom : Empty` is REJECTED!",
+              "Inspect how Lean's kernel protects logical soundness when elaborating `partial`: `IO Unit` is `Inhabited` (safe!), whereas `partial def boom (_ : Unit) : Empty := boom ()` is REJECTED because `Unit → Empty` is uninhabited!",
             durationMs: 3800,
             highlightCode:
-              "partial def dump (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure () else (← IO.getStdout).write b; dump s\n\n#guard_msgs (drop error) in\npartial def boom : Empty := boom -- Rejected: Empty is NOT Inhabited!",
+              "partial def dump (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure () else (← IO.getStdout).write b; dump s\n\n#guard_msgs (drop error) in\npartial def boom (_ : Unit) : Empty := boom () -- Rejected: Unit → Empty is NOT nonempty!",
             leanCheck:
-              "partial def dumpP1 (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure ()\n  else (← IO.getStdout).write b; dumpP1 s\n#guard_msgs (drop error) in\npartial def boomP1 : Empty := boomP1\n#check (inferInstance : Inhabited (IO Unit))",
+              "partial def dumpP1 (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure ()\n  else (← IO.getStdout).write b; dumpP1 s\n#guard_msgs (drop error) in\npartial def boomP1 (_ : Unit) : Empty := boomP1 ()\n#check (inferInstance : Inhabited (IO Unit))",
             funTip:
               "That's the genius of Lean's `partial`: logically, `partial def f : A → B` is just an **opaque constant** whose existence is witnessed by `Inhabited B`, while the C compiler generates the fast native loop!",
             visual: {
@@ -9093,10 +9093,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "pk-empty",
                   name: "partial Empty",
-                  badge: "No Inhabited!",
+                  badge: "No Nonempty!",
                   pass: false,
                   verdict: "Blocked — protects False!",
-                  reason: "`Empty` has no `Inhabited` instance, so `partial` can NEVER break soundness!"
+                  reason: "`Unit → Empty` is uninhabited (`Empty` has no `Inhabited`/`Nonempty` instance), so `partial` can NEVER break soundness!"
                 },
                 {
                   id: "pk-bnd",
@@ -9114,21 +9114,21 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "p2",
             stepBadge: "2. Play With It: Bounded vs Unbounded Stream",
             caption:
-              "Inspect the deterministic in-memory buffer copy over `\"hello stream!\"` (4-byte chunks) vs unbounded `partial def dump` for `/dev/random`!",
+              "Inspect the deterministic in-memory buffer copy over `\"alpha-beta-ok\"` (5-byte chunks) vs unbounded `partial def dump` for `/dev/random`!",
             durationMs: 3700,
             highlightCode:
-              "def copyBounded (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit | 0 => pure () | f+1 => ...\n  loop 100",
+              "def copyBounded (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | f + 1 => do\n      let buf ← src.read chunk\n      if buf.isEmpty then pure () else dst.write buf; loop f\n  loop 20",
             leanCheck:
-              "def copyBoundedP2 (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | f + 1 => do\n      let buf ← src.read chunk\n      if buf.isEmpty then pure ()\n      else dst.write buf; loop f\n  loop 100\ndef testBufP2 : IO String := do\n  let inR ← IO.mkRef { data := \"hello stream!\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outR ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  copyBoundedP2 (IO.FS.Stream.ofBuffer inR) (IO.FS.Stream.ofBuffer outR) 4\n  pure (String.fromUTF8! (← outR.get).data)\n#eval testBufP2",
+              "def copyBoundedP2 (src dst : IO.FS.Stream) (chunk : USize) : IO Unit := do\n  let rec loop : Nat → IO Unit\n    | 0 => pure ()\n    | f + 1 => do\n      let buf ← src.read chunk\n      if buf.isEmpty then pure ()\n      else dst.write buf; loop f\n  loop 20\ndef verifyAlphaP2 : IO Bool := do\n  let inR ← IO.mkRef { data := \"alpha-beta-ok\".toUTF8, pos := 0 : IO.FS.Stream.Buffer }\n  let outR ← IO.mkRef ({} : IO.FS.Stream.Buffer)\n  copyBoundedP2 (IO.FS.Stream.ofBuffer inR) (IO.FS.Stream.ofBuffer outR) 5\n  pure (String.fromUTF8! (← outR.get).data == \"alpha-beta-ok\")\n#eval verifyAlphaP2",
             visual: {
               template: "real-world-ledger",
               mode: "slice-window",
               title: "BOUNDED BUFFER VS UNBOUNDED STREAM",
-              subtitle: "Finite `ofBuffer` terminates cleanly; unbounded OS streams require `partial`.",
+              subtitle: "Finite `ofBuffer` (`\"alpha-beta-ok\"`, 5-byte blocks) terminates cleanly; OS streams need `partial`.",
               sliceData: {
-                fullText: "hello stream!",
+                fullText: "alpha-beta-ok",
                 start: 0,
-                end: 4,
+                end: 5,
                 unitLabel: "bytes"
               },
               items: [
@@ -9136,7 +9136,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   id: "pb-1",
                   label: "copyBounded",
                   badge: "Total (Nat fuel)",
-                  detail: "Fuel parameter guarantees termination for finite in-memory buffer streams.",
+                  detail: "Fuel parameter guarantees termination for finite in-memory buffer streams (`\"alpha\"`, `\"-beta\"`, `\"-ok\"`).",
                   active: true
                 },
                 {
@@ -9152,7 +9152,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   detail: "Because `dump` is kernel-opaque, proving properties requires factoring pure helpers out of `partial`!"
                 }
               ],
-              hint: "Slide `Start` and `End` across the 4-byte stream chunks!"
+              hint: "Slide `Start` and `End` across the 5-byte stream chunks!"
             }
           },
           {
@@ -9162,7 +9162,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Confirm that placing `dump stream` in tail position compiles to a single reused stack frame (`[1, 1, 1, 1]`), preventing stack overflow on unbounded streams.",
             durationMs: 3400,
             highlightCode:
-              "def bufsizeP3 : USize := 20 * 1024\n#guard bufsizeP3 == 20480",
+              "def bufsize : USize := 20 * 1024\n#guard bufsize == 20480\nexample : (20 * 1024 : Nat) = 20480 := rfl",
             leanCheck:
               "def bufsizeP3 : USize := 20 * 1024\n#guard bufsizeP3 == 20480\nexample : (20 * 1024 : Nat) = 20480 := rfl\n#check (@IO.FS.Stream.isTty : IO.FS.Stream → BaseIO Bool)",
             visual: {
@@ -9259,9 +9259,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Push the checklist dominoes! Every Lean list is finite, so crossing off one filename at a time (`[\"-\", \"a.txt\", \"b.txt\"] → [\"a.txt\", \"b.txt\"] → [\"b.txt\"] → []`) ALWAYS hits the empty checklist `[]`!",
             durationMs: 3900,
             highlightCode:
-              "def process (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest => dumpFn (← IO.getStdin); process dumpFn exitCode rest\n  | filename :: rest => ...",
+              "def runChecklist (showItem : String → IO Unit) (code : UInt32) : List String → IO UInt32\n  | [] => pure code\n  | \"-\" :: rest => do showItem \"(stdin)\"; runChecklist showItem code rest\n  | file :: rest => do showItem file; runChecklist showItem code rest",
             leanCheck:
-              "def fileStreamB1 (filename : System.FilePath) : IO (Option IO.FS.Stream) := do\n  let ok ← filename.pathExists\n  if not ok then\n    (← IO.getStderr).putStrLn s!\"File not found: {filename}\"\n    pure none\n  else\n    pure (some (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk filename IO.FS.Mode.read)))\n\ndef processB1 (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest =>\n    dumpFn (← IO.getStdin)\n    processB1 dumpFn exitCode rest\n  | filename :: rest =>\n    match ← fileStreamB1 ⟨filename⟩ with\n    | none => processB1 dumpFn 1 rest\n    | some s => dumpFn s; processB1 dumpFn exitCode rest\n\n#check (processB1 : (IO.FS.Stream → IO Unit) → UInt32 → List String → IO UInt32)",
+              "def runChecklistB1 (showItem : String → IO Unit) (code : UInt32) : List String → IO UInt32\n  | [] => pure code\n  | \"-\" :: rest => do\n    showItem \"(stdin)\"\n    runChecklistB1 showItem code rest\n  | file :: rest => do\n    showItem file\n    runChecklistB1 showItem code rest\n\n#check (runChecklistB1 : (String → IO Unit) → UInt32 → List String → IO UInt32)",
             funTip:
               "Notice `process` NEVER needs the `partial` badge even though it calls `dump`! Each function is checked on its OWN shrinking steps — `process` shrinks `args`, so Lean trusts it right away!",
             visual: {
@@ -9312,12 +9312,12 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "missing",
                   item: "none → 1!",
                   status: "warn",
-                  note: "`fileStream` prints an error to `stderr` and returns `none` → switches `exitCode` to `1`, and KEEPS GOING!"
+                  note: "`fileStream` prints a friendly error message and returns `none` → switches `exitCode` to `1`, and KEEPS GOING!"
                 },
                 {
                   id: "pr-3",
                   label: "notes.txt",
-                  item: "some s (1)",
+                  item: "some s, 1",
                   status: "ok",
                   note: "Opens `⟨\"notes.txt\"⟩`, dumps its contents, and remembers `exitCode = 1`!"
                 },
@@ -9326,7 +9326,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "Empty []",
                   item: "return 1",
                   status: "ok",
-                  note: "Returns final `exitCode = 1` so the caller knows at least one file was missing!"
+                  note: "Returns final `exitCode = 1` so whoever ran the tool knows at least one file was missing!"
                 }
               ],
               interactiveStep: 1,
@@ -9345,7 +9345,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "#check (⟨\"notes.txt\"⟩ : System.FilePath)\ndef checkPathB3 (p : System.FilePath) : BaseIO Bool := p.pathExists\n#check (checkPathB3 : System.FilePath → BaseIO Bool)",
             visual: {
               template: "bouncer-gate",
-              title: "DUMP (PARTIAL) VS PROCESS (TOTAL) GUARD",
+              title: "DUMP (OPEN-ENDED) VS PROCESS (FINITE)",
               gateRule: "`dump` reads an endless stream (`partial`); `process` shrinks a finite `List String` (NO `partial` needed!)",
               scannerLabel: "feline Checker",
               visitors: [
@@ -9362,7 +9362,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   name: "def process",
                   badge: "Shrinks rest",
                   pass: true,
-                  verdict: "Total — NO partial! ✓",
+                  verdict: "Always ends — no partial! ✓",
                   reason: "Calling `dump` doesn't force `process` to be `partial` — `rest` is strictly shorter than `filename :: rest`!"
                 },
                 {
@@ -9371,7 +9371,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   badge: "Same args!",
                   pass: false,
                   verdict: "Blocked — forgot rest!",
-                  reason: "Passing `args` instead of `rest` fails structural termination right away!"
+                  reason: "Passing `args` instead of `rest` passes the exact same unshrunk list, so Lean stops it right away!"
                 },
                 {
                   id: "fc-fp",
@@ -9412,9 +9412,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Trace `process` stepping strictly across `[\"-\", \"missing.txt\", \"notes.txt\"]` down to `[]` — every recursive call peels off one element!",
             durationMs: 3800,
             highlightCode:
-              "def process (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest => dumpFn (← IO.getStdin); process dumpFn exitCode rest\n  | filename :: rest => ...",
+              "def dispatchArgs (handle : String → IO Bool) (exitCode : UInt32) : List String → IO UInt32\n  | [] => pure exitCode\n  | \"-\" :: rest => dispatchArgs handle exitCode rest\n  | path :: rest => do\n    if ← handle path then dispatchArgs handle exitCode rest\n    else dispatchArgs handle 1 rest",
             leanCheck:
-              "def fileStreamO1 (filename : System.FilePath) : IO (Option IO.FS.Stream) := do\n  if not (← filename.pathExists) then\n    (← IO.getStderr).putStrLn s!\"File not found: {filename}\"\n    pure none\n  else\n    pure (some (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk filename IO.FS.Mode.read)))\n\ndef processO1 (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest =>\n    dumpFn (← IO.getStdin)\n    processO1 dumpFn exitCode rest\n  | filename :: rest =>\n    match ← fileStreamO1 ⟨filename⟩ with\n    | none => processO1 dumpFn 1 rest\n    | some s => dumpFn s; processO1 dumpFn exitCode rest\n\n#check (processO1 : (IO.FS.Stream → IO Unit) → UInt32 → List String → IO UInt32)",
+              "def dispatchArgsO1 (handle : String → IO Bool) (exitCode : UInt32) : List String → IO UInt32\n  | [] => pure exitCode\n  | \"-\" :: rest => dispatchArgsO1 handle exitCode rest\n  | path :: rest => do\n    if ← handle path then dispatchArgsO1 handle exitCode rest\n    else dispatchArgsO1 handle 1 rest\n#eval dispatchArgsO1 (fun p => pure (p == \"ok.txt\")) 0 [\"-\", \"miss.txt\", \"ok.txt\"]",
             funTip:
               "Notice `main` in Lean accepts `List String → IO UInt32` (just like C's `int main(int argc, char** argv)`!), and `feline` defaults empty CLI args `[]` to `process 0 [\"-\"]`!",
             visual: {
@@ -9442,10 +9442,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o2",
             stepBadge: "2. Play With It: Error Exit-Code Threading",
             caption:
-              "Walk through `process`'s state transitions on `[\"-\", \"missing.txt\", \"notes.txt\"]`: like Unix `cat`, a missing file logs to `stderr`, switches `exitCode` to `1`, and STILL outputs later valid files!",
+              "Walk through `simProcess`'s state transitions on `[\"-\", \"missing.txt\", \"notes.txt\"]`: like Unix `cat`, a missing file logs to `stderr`, switches `exitCode` to `1`, and STILL outputs later valid files!",
             durationMs: 3700,
             highlightCode:
-              "def mainArgsDemo (run : UInt32 → List String → IO UInt32) : List String → IO UInt32\n  | [] => run 0 [\"-\"]\n  | args => run 0 args",
+              "def simProcess (existsFn : String → Bool) (code : UInt32) : List String → UInt32\n  | [] => code\n  | \"-\" :: rest => simProcess existsFn code rest\n  | f :: rest => simProcess existsFn (if existsFn f then code else 1) rest\n#eval simProcess (· == \"notes.txt\") 0 [\"-\", \"missing.txt\", \"notes.txt\"] -- 1",
             leanCheck:
               "def simProcessO2 (existsFn : String → Bool) (code : UInt32) : List String → UInt32\n  | [] => code\n  | \"-\" :: rest => simProcessO2 existsFn code rest\n  | f :: rest => simProcessO2 existsFn (if existsFn f then code else 1) rest\n#eval simProcessO2 (fun f => f == \"notes.txt\") 0 [\"-\", \"missing.txt\", \"notes.txt\"]\n#eval simProcessO2 (fun _ => true) 0 [\"a.txt\", \"b.txt\"]",
             visual: {
@@ -9477,9 +9477,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "op-4",
                   label: "Return",
-                  item: "1 : UInt32",
+                  item: "1:UInt32",
                   status: "ok",
-                  note: "Matches `[] => pure 1` — clean Unix exit status!"
+                  note: "Matches `[] => pure 1` (`1 : UInt32`) — clean Unix exit status!"
                 }
               ],
               interactiveStep: 1,
@@ -9493,7 +9493,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify at the Compiler Gate why `partial` stays quarantined inside `dump` instead of spreading virally through your whole codebase!",
             durationMs: 3500,
             highlightCode:
-              "partial def dumpStub (_ : IO.FS.Stream) : IO Unit := pure ()\ndef callerNotPartial : List String → IO UInt32\n  | [] => pure 0 | _ :: rest => callerNotPartial rest -- NO partial!",
+              "partial def dumpStub (_ : IO.FS.Stream) : IO Unit := pure ()\ndef callerNotPartial (s : IO.FS.Stream) (code : UInt32) : List String → IO UInt32\n  | [] => pure code\n  | _ :: rest => do\n    dumpStub s\n    callerNotPartial s code rest -- NO partial needed!",
             leanCheck:
               "partial def dumpStubO3 (_ : IO.FS.Stream) : IO Unit := pure ()\ndef callerNotPartialO3 (s : IO.FS.Stream) (code : UInt32) : List String → IO UInt32\n  | [] => pure code\n  | _ :: rest => do\n    dumpStubO3 s\n    callerNotPartialO3 s code rest\n#check (callerNotPartialO3 : IO.FS.Stream → UInt32 → List String → IO UInt32)",
             visual: {
@@ -9557,11 +9557,11 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Step down `args : List String`: strictness guarantees every `List String` is finite, so peeling `hd :: rest → rest` ALWAYS terminates at `[]`!",
             durationMs: 3800,
             highlightCode:
-              "def process (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest => dumpFn (← IO.getStdin); process dumpFn exitCode rest\n  | filename :: rest => ...",
+              "def openFile (f : System.FilePath) : IO (Option IO.FS.Stream) := do\n  if not (← f.pathExists) then pure none\n  else pure (some (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk f IO.FS.Mode.read)))\n\ndef process (dumpFn : IO.FS.Stream → IO Unit) (code : UInt32) : List String → IO UInt32\n  | [] => pure code\n  | \"-\" :: rest => do dumpFn (← IO.getStdin); process dumpFn code rest\n  | name :: rest => do\n    match ← openFile ⟨name⟩ with\n    | none => process dumpFn 1 rest\n    | some s => dumpFn s; process dumpFn code rest",
             leanCheck:
-              "def fileStreamF1 (filename : System.FilePath) : IO (Option IO.FS.Stream) := do\n  if not (← filename.pathExists) then\n    (← IO.getStderr).putStrLn s!\"File not found: {filename}\"\n    pure none\n  else\n    pure (some (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk filename IO.FS.Mode.read)))\n\ndef processF1 (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest =>\n    let stdin ← IO.getStdin\n    dumpFn stdin\n    processF1 dumpFn exitCode rest\n  | filename :: rest =>\n    let stream ← fileStreamF1 ⟨filename⟩\n    match stream with\n    | none => processF1 dumpFn 1 rest\n    | some s =>\n      dumpFn s\n      processF1 dumpFn exitCode rest\n\n#check (processF1 : (IO.FS.Stream → IO Unit) → UInt32 → List String → IO UInt32)",
+              "def openFileF1 (f : System.FilePath) : IO (Option IO.FS.Stream) := do\n  if not (← f.pathExists) then\n    (← IO.getStderr).putStrLn s!\"File not found: {f}\"\n    pure none\n  else\n    pure (some (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk f IO.FS.Mode.read)))\n\ndef processF1 (dumpFn : IO.FS.Stream → IO Unit) (code : UInt32) : List String → IO UInt32\n  | [] => pure code\n  | \"-\" :: rest => do\n    let stdin ← IO.getStdin\n    dumpFn stdin\n    processF1 dumpFn code rest\n  | name :: rest => do\n    match ← openFileF1 ⟨name⟩ with\n    | none => processF1 dumpFn 1 rest\n    | some s =>\n      dumpFn s\n      processF1 dumpFn code rest\n\n#check (processF1 : (IO.FS.Stream → IO Unit) → UInt32 → List String → IO UInt32)",
             funTip:
-              "Notice `fileStream` doesn't need manual `close(handle)`: Lean's `IO.FS.Handle` closes automatically via its finalizer when unreferenced!",
+              "Notice `openFile` doesn't need manual `close(handle)`: Lean's `IO.FS.Handle` closes automatically via its finalizer when unreferenced!",
             visual: {
               template: "domino-chain",
               title: "STRICT FINITE LIST STRUCTURAL DESCENT",
@@ -9587,7 +9587,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f2",
             stepBadge: "2. Play With It: Implicit `do` & `Option` Stream",
             caption:
-              "Walk through `match args` inside `do`: each branch receives an implicit `do` block, and `fileStream ⟨filename⟩` returns `IO (Option IO.FS.Stream)` cleanly!",
+              "Walk through `match args` inside `do`: each branch receives an implicit `do` block, and `openFile ⟨filename⟩` returns `IO (Option IO.FS.Stream)` cleanly!",
             durationMs: 3600,
             highlightCode:
               "def felineMain (proc : UInt32 → List String → IO UInt32) : List String → IO UInt32\n  | [] => proc 0 [\"-\"]\n  | args => proc 0 args",
@@ -9601,14 +9601,14 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "fp-m1",
                   label: "Match \"-\"",
-                  item: "implicit do",
+                  item: "auto do",
                   status: "ok",
-                  note: "Multi-statement branch inside `do` needs NO nested `do` keyword!"
+                  note: "Multi-statement branch inside `do` gets an implicit `do` with NO extra keyword!"
                 },
                 {
                   id: "fp-m2",
-                  label: "fileStream",
-                  item: "Option Stream",
+                  label: "openFile",
+                  item: "Opt Strm",
                   status: "ok",
                   note: "`filename.pathExists` checks existence safely and returns `IO (Option IO.FS.Stream)`."
                 },
@@ -9699,7 +9699,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             { realLife: "Opaque `partial` constant", inLean: "dump : IO.FS.Stream → IO Unit", familiar: "Does not taint caller's termination proof" },
             { realLife: "Structural list recursor", inLean: "Compiled to List.rec", familiar: "Strict subterm `rest < hd :: rest`" },
             { realLife: "Single-field structure constructor", inLean: "⟨filename⟩ : System.FilePath", familiar: "Anonymous ctor `{ toString := filename }`" },
-            { realLife: "Provable pure exit-code spec", inLean: "theorem exit_one_if_missing", familiar: "Proved by `List` induction!" }
+            { realLife: "Provable pure exit-code spec", inLean: "theorem exitModel_sticky", familiar: "Proved by `List` induction!" }
           ]
         },
         steps: [
@@ -9710,11 +9710,11 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Inspect how `process` compiles via `List.rec` strictly along `rest < hd :: rest`, completely independent of `dump` being `partial`!",
             durationMs: 3800,
             highlightCode:
-              "def process (dumpFn : IO.FS.Stream → IO Unit) (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest => dumpFn (← IO.getStdin); process dumpFn exitCode rest\n  | filename :: rest => ...",
+              "partial def dump (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure () else (← IO.getStdout).write b; dump s\n\ndef process (exitCode : UInt32) : List String → IO UInt32\n  | [] => pure exitCode\n  | \"-\" :: rest => do dump (← IO.getStdin); process exitCode rest\n  | filename :: rest => do\n    let path : System.FilePath := ⟨filename⟩\n    if ← path.pathExists then\n      dump (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk path IO.FS.Mode.read))\n      process exitCode rest\n    else process 1 rest",
             leanCheck:
-              "partial def dumpP1 (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure () else (← IO.getStdout).write b; dumpP1 s\n\ndef fileStreamP1 (filename : System.FilePath) : IO (Option IO.FS.Stream) := do\n  if not (← filename.pathExists) then pure none\n  else pure (some (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk filename IO.FS.Mode.read)))\n\ndef processP1 (exitCode : UInt32) (args : List String) : IO UInt32 := do\n  match args with\n  | [] => pure exitCode\n  | \"-\" :: rest => dumpP1 (← IO.getStdin); processP1 exitCode rest\n  | filename :: rest =>\n    match ← fileStreamP1 ⟨filename⟩ with\n    | none => processP1 1 rest\n    | some s => dumpP1 s; processP1 exitCode rest\n\n#check (processP1 : UInt32 → List String → IO UInt32)",
+              "partial def dumpP1 (s : IO.FS.Stream) : IO Unit := do\n  let b ← s.read (20 * 1024)\n  if b.isEmpty then pure () else (← IO.getStdout).write b; dumpP1 s\n\ndef processP1 (exitCode : UInt32) : List String → IO UInt32\n  | [] => pure exitCode\n  | \"-\" :: rest => do dumpP1 (← IO.getStdin); processP1 exitCode rest\n  | filename :: rest => do\n    let path : System.FilePath := ⟨filename⟩\n    if ← path.pathExists then\n      dumpP1 (IO.FS.Stream.ofHandle (← IO.FS.Handle.mk path IO.FS.Mode.read))\n      processP1 exitCode rest\n    else processP1 1 rest\n\n#check (processP1 : UInt32 → List String → IO UInt32)",
             funTip:
-              "In `processP1` above, `processP1` directly calls `partial def dumpP1` yet still needs ZERO `partial` annotation itself — Lean's structural checker verifies `rest < hd :: rest` cleanly!",
+              "In `process` above, `process` directly calls `partial def dump` yet still needs ZERO `partial` annotation itself — Lean's structural checker verifies `rest < hd :: rest` cleanly!",
             visual: {
               template: "domino-chain",
               title: "LIST.REC SUBTERM DESCENT IN PROCESS",
@@ -9795,9 +9795,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Model `process`'s exit-code propagation purely and prove by `List` induction that once `exitCode = 1`, it stays `1` for all remaining files!",
             durationMs: 3700,
             highlightCode:
-              "def exitModel (ok : String → Bool) (code : UInt32) : List String → UInt32\n  | [] => code | \"-\" :: r => exitModel ok code r\n  | f :: r => exitModel ok (if ok f then code else 1) r\n\ntheorem exitModel_sticky (ok : String → Bool) (args : List String) :\n    exitModel ok 1 args = 1 := by\n  induction args with | nil => rfl | cons a r ih => cases h : (a == \"-\") <;> ...",
+              "def exitModel (ok : String → Bool) (code : UInt32) : List String → UInt32\n  | [] => code\n  | \"-\" :: rest => exitModel ok code rest\n  | f :: rest => exitModel ok (if ok f then code else 1) rest\n\ntheorem exitModel_sticky (ok : String → Bool) (args : List String) :\n    exitModel ok 1 args = 1 := by\n  induction args with\n  | nil => rfl\n  | cons a rest ih =>\n    by_cases h : a = \"-\"\n    · subst h; simp [exitModel, ih]\n    · simp [exitModel, ih]",
             leanCheck:
-              "def exitModelP3 (ok : String → Bool) (code : UInt32) : List String → UInt32\n  | [] => code\n  | \"-\" :: rest => exitModelP3 ok code rest\n  | f :: rest => exitModelP3 ok (if ok f then code else 1) rest\n\ntheorem exitModel_sticky_p3 (ok : String → Bool) (args : List String) :\n    exitModelP3 ok 1 args = 1 := by\n  induction args with\n  | nil => rfl\n  | cons a rest ih =>\n    by_cases h : a = \"-\"\n    · subst h; simp [exitModelP3, ih]\n    · simp [exitModelP3, h, ih]",
+              "def exitModelP3 (ok : String → Bool) (code : UInt32) : List String → UInt32\n  | [] => code\n  | \"-\" :: rest => exitModelP3 ok code rest\n  | f :: rest => exitModelP3 ok (if ok f then code else 1) rest\n\ntheorem exitModel_sticky_p3 (ok : String → Bool) (args : List String) :\n    exitModelP3 ok 1 args = 1 := by\n  induction args with\n  | nil => rfl\n  | cons a rest ih =>\n    by_cases h : a = \"-\"\n    · subst h; simp [exitModelP3, ih]\n    · simp [exitModelP3, ih]",
             visual: {
               template: "kitchen-assembly",
               mode: "recipe",
@@ -9806,9 +9806,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "pe-1",
                   label: "Code = 1",
-                  item: "Sticky err",
+                  item: "Err = 1",
                   status: "warn",
-                  note: "Once any file is missing, `exitCode` becomes `1`."
+                  note: "Once any file is missing, `exitCode` becomes `1` (sticky error)."
                 },
                 {
                   id: "pe-2",
@@ -9827,7 +9827,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 {
                   id: "pe-4",
                   label: "Base []",
-                  item: "1 = 1 (rfl)",
+                  item: "1=1 (rfl)",
                   status: "ok",
                   note: "Proves `∀ args, exitModel ok 1 args = 1` for ALL finite CLI lists!"
                 }
