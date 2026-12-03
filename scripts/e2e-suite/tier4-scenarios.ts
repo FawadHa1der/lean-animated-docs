@@ -22,6 +22,7 @@ import {
   DEDICATED_SITE_URLS,
   MOBILE_MAX_OVERFLOW_PX,
   MOBILE_VIEWPORT,
+  PERSONA_IDS,
   RESIZER_BOUNDS,
   TEMPLATE_TEST_IDS,
   buildStudioExplanationFixture,
@@ -33,6 +34,7 @@ import type {
   E2ETestCase,
   PersonaId,
   StudioCatalogEntry,
+  StudioStepSpec,
 } from "./types.js";
 
 const FORBIDDEN_BEGINNER_JARGON: readonly string[] = [
@@ -211,10 +213,80 @@ async function assertMobileOverflowOk(page: Page, label: string): Promise<void> 
   );
 }
 
+function isMultiControlAnalogyWorldStep(step: StudioStepSpec): boolean {
+  const v = step.visual;
+  switch (v.template) {
+    case "balance-scale":
+      return Array.isArray(v.steps) && v.steps.length >= 1;
+    case "vending-machine":
+      return Array.isArray(v.slots) && v.slots.length >= 2;
+    case "bouncer-gate":
+      return Array.isArray(v.visitors) && v.visitors.length >= 2;
+    case "kitchen-assembly":
+      return (
+        (Array.isArray(v.stations) && v.stations.length >= 2) ||
+        Boolean(v.comparison)
+      );
+    case "real-world-ledger":
+      return (
+        (Array.isArray(v.items) && v.items.length >= 2) ||
+        Boolean(v.sliceData) ||
+        Boolean(v.toggleA && v.toggleB)
+      );
+    case "scope-curtain":
+      return Array.isArray(v.scenes) && v.scenes.length >= 2;
+    default:
+      return false;
+  }
+}
+
+interface ActiveConceptSyncHints {
+  codeChip: string;
+  conceptTag: string;
+  stageTitle: string;
+}
+
+async function captureActiveConceptSyncHints(
+  page: Page,
+): Promise<ActiveConceptSyncHints> {
+  const player = page.locator("[data-testid='lad-stage-player']").first();
+  const codeChipLoc = player.locator("[data-testid='lad-code-chip']").first();
+  const codeChip =
+    (await codeChipLoc.count()) > 0
+      ? stripInlineMarkdownAndNormalize((await codeChipLoc.textContent()) ?? "")
+      : "";
+  const kickerLoc = player.locator(".lad-concept-kicker span").first();
+  const rawKicker =
+    (await kickerLoc.count()) > 0 ? ((await kickerLoc.textContent()) ?? "") : "";
+  const conceptTag = stripInlineMarkdownAndNormalize(
+    rawKicker.replace(/^✦\s*/, ""),
+  );
+  const titleLoc = player.locator(".lad-stage-title").first();
+  const stageTitle =
+    (await titleLoc.count()) > 0
+      ? stripInlineMarkdownAndNormalize((await titleLoc.textContent()) ?? "")
+      : "";
+  return { codeChip, conceptTag, stageTitle };
+}
+
+function deliveredPayloadMatchesConcept(
+  payload: string,
+  hints: ActiveConceptSyncHints,
+): boolean {
+  const normPayload = stripInlineMarkdownAndNormalize(payload).toLowerCase();
+  if (!normPayload) return false;
+  const candidates = [hints.codeChip, hints.conceptTag, hints.stageTitle]
+    .map((s) => s.toLowerCase().trim())
+    .filter((s) => s.length >= 3);
+  if (candidates.length === 0) return false;
+  return candidates.some((c) => normPayload.includes(c));
+}
+
 async function stepToTemplateInPlayer(
   page: Page,
   templateTestId: string,
   scope?: Locator,
+  options: { preferNonFinal?: boolean } = {},
 ): Promise<boolean> {
   const root = scope ?? page.locator("[data-testid='lad-stage-player']").first();
   await assertVisibleGuard(
@@ -222,22 +294,36 @@ async function stepToTemplateInPlayer(
     `Expected StagePlayer container visible before stepping to ${templateTestId}`,
     10_000,
   );
-  await pauseStagePlayerIfPlaying(page, root);
-
-  const target = root.locator(`[data-testid='${templateTestId}']`).first();
-  if ((await target.count()) > 0 && (await target.isVisible())) {
-    return true;
+  if ((await root.locator("[data-testid='lad-play-pause']").count()) > 0) {
+    await pauseStagePlayerIfPlaying(page, root);
   }
 
+  const target = root.locator(`[data-testid='${templateTestId}']`).first();
   const dots = root.locator(".lad-step-dot");
   const dotCount = await dots.count();
-  for (let i = 0; i < dotCount; i++) {
+
+  if (!options.preferNonFinal || dotCount <= 1) {
+    if ((await target.count()) > 0 && (await target.isVisible())) {
+      return true;
+    }
+    for (let i = 0; i < dotCount; i++) {
+      await dots.nth(i).click();
+      if ((await target.count()) > 0 && (await target.isVisible())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Prefer non-final steps (0 .. dotCount - 2) before checking the final step (dotCount - 1)
+  for (let i = 0; i < dotCount - 1; i++) {
     await dots.nth(i).click();
     if ((await target.count()) > 0 && (await target.isVisible())) {
       return true;
     }
   }
-  return false;
+  await dots.nth(dotCount - 1).click();
+  return (await target.count()) > 0 && (await target.isVisible());
 }
 
 async function clickTocPage(
@@ -341,9 +427,9 @@ const WARM_QED64_STUB_HTML = [
   "        },",
   "        on: function (eventName, cb) {",
   "          if (typeof cb === 'function') {",
-  "            if (eventName === 'ready') { try { cb({ ready: true }); } catch (_) {} }",
-  "            else if (eventName === 'status') { try { cb({ ready: true, phase: 'ready', state: 'ready' }); } catch (_) {} }",
-  "            else if (eventName === 'boot') { try { cb({ ready: true, done: true, progress: 1 }); } catch (_) {} }",
+  "            if (eventName === 'ready') { cb({ ready: true }); }",
+  "            else if (eventName === 'status') { cb({ ready: true, phase: 'ready', state: 'ready' }); }",
+  "            else if (eventName === 'boot') { cb({ ready: true, done: true, progress: 1 }); }",
   "          }",
   "          return function () {};",
   "        }",
@@ -561,9 +647,13 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
         assert.ok(iframeHandle, "Failed to acquire warm qed64-iframe handle");
         try {
           const fetchesBefore = harness.getFetchCount();
-          const subBefore = (
-            await session.page.locator(".qed64-sub").first().innerText()
-          ).trim();
+          const qedSubLoc = session.page.locator(".qed64-sub").first();
+          await assertVisibleGuard(
+            qedSubLoc,
+            "Expected .qed64-sub visible in QED64 header before beacon click",
+            3_000,
+          );
+          const subBefore = (await qedSubLoc.innerText()).trim();
           const docsBefore = await harness.readCapturedDocs();
           const initialHashCode = decodeURIComponent(
             initialSrc.split("#code=")[1] ?? "",
@@ -620,15 +710,42 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             (await analogyFrame.count()) > 0 &&
             (await analogyFrame.isVisible())
           ) {
-            const frameText = stripInlineMarkdownAndNormalize(
-              (await analogyFrame.textContent()) ?? "",
-            );
-            if (frameText.length === 0 || !frameText.includes("↔")) {
+            const frameAudit = await analogyFrame.evaluate((el) => {
+              const worldText = (
+                el.querySelector(".lad-analogy-world")?.textContent ?? ""
+              )
+                .replace(/\s+/g, " ")
+                .trim();
+              const settingText = (
+                el.querySelector(".lad-analogy-setting")?.textContent ?? ""
+              )
+                .replace(/\s+/g, " ")
+                .trim();
+              const chips = Array.from(
+                el.querySelectorAll(".lad-analogy-bridge .lad-analogy-chip"),
+              ).map((c) => (c.textContent ?? "").replace(/\s+/g, " ").trim());
+              const imgCount = el.querySelectorAll("img").length;
+              return { worldText, settingText, chips, imgCount };
+            });
+            if (frameAudit.worldText.length === 0) {
               failures.push(
-                `Ch. 2 AnalogyFrame rendered without Real Life ↔ Lean bridge text: "${frameText}"`,
+                "Ch. 2 AnalogyFrame missing non-empty .lad-analogy-world",
               );
             }
-            if ((await analogyFrame.locator("img").count()) !== 0) {
+            if (frameAudit.settingText.length === 0) {
+              failures.push(
+                "Ch. 2 AnalogyFrame missing non-empty .lad-analogy-setting",
+              );
+            }
+            if (
+              frameAudit.chips.length < 1 ||
+              !frameAudit.chips.some((c) => c.includes("↔"))
+            ) {
+              failures.push(
+                `Ch. 2 AnalogyFrame missing >= 1 .lad-analogy-chip containing ↔ (chips=${JSON.stringify(frameAudit.chips)})`,
+              );
+            }
+            if (frameAudit.imgCount !== 0) {
               failures.push("Ch. 2 AnalogyFrame rendered forbidden external <img>");
             }
           } else {
@@ -637,23 +754,43 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             );
           }
 
-          // 5. Interact with shape-sorter (bonk -> auto-pause -> fit)
+          // 5. Interact with shape-sorter (prefer non-final step so auto-pause can run without Replay reset)
           const foundSorter = await stepToTemplateInPlayer(
             session.page,
             "lad-shape-sorter",
+            undefined,
+            { preferNonFinal: true },
           );
           assert.equal(
             foundSorter,
             true,
             "Expected lad-shape-sorter on tpil4-dtt-every-expr-has-type (beginner)",
           );
-          await ensureStagePlayerPlaying(session.page);
-          await session.page
+          const playPauseLoc = session.page
+            .locator("[data-testid='lad-stage-player'] [data-testid='lad-play-pause']")
+            .first();
+          const hasPlayPause =
+            (await playPauseLoc.count()) > 0 && (await playPauseLoc.isVisible());
+          const playPauseBefore = hasPlayPause
+            ? (await playPauseLoc.innerText()).trim()
+            : "";
+          const canTestAutoPause =
+            hasPlayPause && playPauseBefore !== "Replay";
+          if (canTestAutoPause) {
+            await ensureStagePlayerPlaying(session.page);
+          }
+
+          const mismatchPeg = session.page
             .locator("[data-testid='lad-shape-sorter'] .lad-peg-btn", {
               hasText: /\btrue\b/i,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            mismatchPeg,
+            "Expected mismatch peg button ('true') visible inside lad-shape-sorter",
+            3_000,
+          );
+          await mismatchPeg.click();
           await assertVisibleGuard(
             session.page.locator(
               "[data-testid='lad-shape-sorter'] .lad-sorter-reaction.is-bonk",
@@ -661,22 +798,25 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             "Expected .is-bonk reaction when clicking mismatch peg 'true'",
             3_000,
           );
-          assert.equal(
-            (
-              await session.page
-                .locator("[data-testid='lad-play-pause']")
-                .first()
-                .innerText()
-            ).trim(),
-            "Play",
-            "Clicking shape-sorter peg did not auto-pause StagePlayer",
-          );
-          await session.page
+          if (canTestAutoPause) {
+            assert.equal(
+              (await playPauseLoc.innerText()).trim(),
+              "Play",
+              "Clicking shape-sorter peg did not auto-pause StagePlayer",
+            );
+          }
+
+          const matchPeg = session.page
             .locator("[data-testid='lad-shape-sorter'] .lad-peg-btn", {
               hasText: /10\s*\^\s*50|42/,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            matchPeg,
+            "Expected matching Nat peg button ('10 ^ 50' or '42') visible inside lad-shape-sorter",
+            3_000,
+          );
+          await matchPeg.click();
           await assertVisibleGuard(
             session.page.locator(
               "[data-testid='lad-shape-sorter'] .lad-sorter-reaction.is-fit",
@@ -685,11 +825,16 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             3_000,
           );
 
-          // 6. Keyboard step forward with ArrowRight
+          // 6. Keyboard step forward with ArrowRight (wraps cleanly if on final step)
           const playerRoot = session.page
             .locator("[data-testid='lad-stage-player']")
             .first();
           const counterLoc = playerRoot.locator(".lad-step-counter").first();
+          await assertVisibleGuard(
+            counterLoc,
+            "Expected .lad-step-counter visible inside StagePlayer before ArrowRight",
+            3_000,
+          );
           const counterBeforeKey = (await counterLoc.innerText()).trim();
           await playerRoot.focus();
           await session.page.keyboard.press("ArrowRight");
@@ -710,11 +855,23 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             "ArrowRight did not advance StagePlayer step counter",
           );
 
-          // 7. Click lad-try-qed64-btn -> returns to QED64 preserving warm iframe + delivering code
-          await session.page
+          // 7. Click lad-try-qed64-btn -> returns to QED64 preserving warm iframe + delivering matching concept code
+          const tryBtn = session.page
             .locator("[data-testid='lad-try-qed64-btn']")
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            tryBtn,
+            "Expected lad-try-qed64-btn visible inside StagePlayer on Ch. 2",
+            5_000,
+          );
+          const syncHints = await captureActiveConceptSyncHints(session.page);
+          assert.ok(
+            syncHints.codeChip.length >= 3 ||
+              syncHints.conceptTag.length >= 3 ||
+              syncHints.stageTitle.length >= 3,
+            `Expected active StagePlayer sync hints before lad-try-qed64-btn click (got ${JSON.stringify(syncHints)})`,
+          );
+          await tryBtn.click();
           assert.equal(
             await qedTab.getAttribute("aria-selected"),
             "true",
@@ -764,14 +921,21 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             )
             .catch(() => {});
 
-          const subAfter = (
-            await session.page.locator(".qed64-sub").first().innerText()
-          ).trim();
+          await assertVisibleGuard(
+            qedSubLoc,
+            "Expected .qed64-sub visible in QED64 header after lad-try-qed64-btn click",
+            3_000,
+          );
+          const subAfter = (await qedSubLoc.innerText()).trim();
+          const expectedSubTag = syncHints.conceptTag.toLowerCase();
           assert.ok(
             subAfter.length > 0 &&
               subAfter !== "Lean 4.36 Core" &&
-              subAfter !== subBefore,
-            `Expected .qed64-sub to update to synced concept name, got "${subAfter}"`,
+              subAfter !== "TPIL4 Starter" &&
+              (expectedSubTag.length > 0
+                ? subAfter.toLowerCase().includes(expectedSubTag)
+                : subAfter !== subBefore),
+            `Expected .qed64-sub to reflect synced concept "${syncHints.conceptTag}" (was "${subBefore}"), got "${subAfter}"`,
           );
 
           const docsAfter = await harness.readCapturedDocs();
@@ -779,18 +943,22 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
           const afterHashCode = decodeURIComponent(
             afterSrc.split("#code=")[1] ?? "",
           );
+          const lastDocText =
+            docsAfter.length > docsBefore.length
+              ? docsAfter[docsAfter.length - 1]!.text.trim()
+              : "";
           const apiSynced =
-            docsAfter.length > docsBefore.length &&
-            docsAfter[docsAfter.length - 1]!.text.trim().length > 0 &&
-            docsAfter[docsAfter.length - 1]!.text.trim() !==
-              initialHashCode.trim();
+            lastDocText.length > 0 &&
+            lastDocText !== initialHashCode.trim() &&
+            deliveredPayloadMatchesConcept(lastDocText, syncHints);
           const hashSynced =
             afterSrc.includes("#code=") &&
             afterHashCode.trim().length > 0 &&
-            afterHashCode.trim() !== initialHashCode.trim();
+            afterHashCode.trim() !== initialHashCode.trim() &&
+            deliveredPayloadMatchesConcept(afterHashCode, syncHints);
           assert.ok(
             apiSynced || hashSynced,
-            "Warm lad-try-qed64-btn click neither delivered concept code via qed64:frame-api setDocument nor updated #code=",
+            `Warm lad-try-qed64-btn click did not deliver matching concept code via qed64:frame-api setDocument (lastDoc="${lastDocText.slice(0, 140)}") or #code= matching hints=${JSON.stringify(syncHints)}`,
           );
         } finally {
           await iframeHandle.dispose();
@@ -985,19 +1153,61 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
           "OOP persona was not preserved upon navigating to Ch. 4.2",
         );
 
-        // 4. Inspect OOP AnalogyFrame (3-way Real Life ↔ Lean ↔ Familiar bridge) & funTip
+        // 4. Inspect OOP AnalogyFrame (per-chip 3-way Real Life ↔ Lean ↔ Familiar bridge) & funTip
         const frame = session.page
           .locator("[data-testid='lad-analogy-frame']")
           .first();
         await frame.waitFor({ state: "visible", timeout: 1_500 }).catch(() => {});
         if ((await frame.count()) > 0 && (await frame.isVisible())) {
-          const frameText = stripInlineMarkdownAndNormalize(
-            (await frame.textContent()) ?? "",
-          );
-          const arrowMatches = frameText.match(/↔/g) ?? [];
-          if (arrowMatches.length < 2) {
+          const oopAudit = await frame.evaluate((el) => {
+            const worldText = (
+              el.querySelector(".lad-analogy-world")?.textContent ?? ""
+            )
+              .replace(/\s+/g, " ")
+              .trim();
+            const settingText = (
+              el.querySelector(".lad-analogy-setting")?.textContent ?? ""
+            )
+              .replace(/\s+/g, " ")
+              .trim();
+            const chips = Array.from(
+              el.querySelectorAll(".lad-analogy-bridge .lad-analogy-chip"),
+            ).map((chip) => {
+              const fullText = (chip.textContent ?? "")
+                .replace(/\s+/g, " ")
+                .trim();
+              const arrowCount = (fullText.match(/↔/g) ?? []).length;
+              const famEl = chip.querySelector(".lad-analogy-familiar");
+              const famText = (famEl?.textContent ?? "")
+                .replace(/\s+/g, " ")
+                .trim();
+              const famVisible = Boolean(
+                famEl &&
+                  getComputedStyle(famEl).display !== "none" &&
+                  getComputedStyle(famEl).visibility !== "hidden" &&
+                  (famEl.getBoundingClientRect().width > 0 ||
+                    famEl.getBoundingClientRect().height > 0),
+              );
+              return { fullText, arrowCount, famText, famVisible };
+            });
+            return { worldText, settingText, chips };
+          });
+          if (oopAudit.worldText.length === 0) {
             failures.push(
-              `OOP AnalogyFrame on fpil-monad-typeclass lacks 3-way Real Life ↔ Lean ↔ Familiar bridge (found ${arrowMatches.length} ↔ separator(s)): "${frameText}"`,
+              "OOP AnalogyFrame on fpil-monad-typeclass missing non-empty .lad-analogy-world",
+            );
+          }
+          if (oopAudit.settingText.length === 0) {
+            failures.push(
+              "OOP AnalogyFrame on fpil-monad-typeclass missing non-empty .lad-analogy-setting",
+            );
+          }
+          const hasThreeWayFamiliarChip = oopAudit.chips.some(
+            (c) => c.arrowCount >= 2 && c.famVisible && c.famText.length > 0,
+          );
+          if (!hasThreeWayFamiliarChip) {
+            failures.push(
+              `OOP AnalogyFrame on fpil-monad-typeclass lacks a per-chip 3-way Real Life ↔ Lean ↔ Familiar bridge (.lad-analogy-chip with >= 2 ↔ and visible non-empty .lad-analogy-familiar); chips=${JSON.stringify(oopAudit.chips)}`,
             );
           }
         } else {
@@ -1021,7 +1231,9 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
           if ((await tip.count()) > 0 && (await tip.isVisible())) {
             const tipText = stripInlineMarkdownAndNormalize(
               (await tip.textContent()) ?? "",
-            );
+            )
+              .replace(/^✦\s*/, "")
+              .trim();
             if (tipText.length > 0) {
               foundFunTip = true;
             }
@@ -1172,37 +1384,39 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
         template: AnalogyWorldTemplateId;
         entry: StudioCatalogEntry;
         persona: PersonaId;
+        stepIndex: number;
       } | null = null;
-      for (const tpl of ANALOGY_WORLD_TEMPLATES) {
-        const proverMatch = findShippedTemplateStep(catalog, tpl, {
-          persona: "prover",
-          predicate: (_s, e) =>
-            e.book === "tpil4" && targetChapterPaths.has(e.pagePath),
-        });
-        if (proverMatch) {
-          worldTarget = {
-            template: tpl,
-            entry: proverMatch.entry,
-            persona: "prover",
-          };
-          break;
-        }
-      }
-      if (!worldTarget) {
+
+      const worldSearchPasses: ReadonlyArray<{
+        persona?: PersonaId;
+        requireMultiControl: boolean;
+      }> = [
+        { persona: "prover", requireMultiControl: true },
+        { persona: "prover", requireMultiControl: false },
+        { requireMultiControl: true },
+        { requireMultiControl: false },
+      ];
+
+      for (const pass of worldSearchPasses) {
         for (const tpl of ANALOGY_WORLD_TEMPLATES) {
-          const anyMatch = findShippedTemplateStep(catalog, tpl, {
-            predicate: (_s, e) =>
-              e.book === "tpil4" && targetChapterPaths.has(e.pagePath),
+          const match = findShippedTemplateStep(catalog, tpl, {
+            persona: pass.persona,
+            predicate: (s, e) =>
+              e.book === "tpil4" &&
+              targetChapterPaths.has(e.pagePath) &&
+              (!pass.requireMultiControl || isMultiControlAnalogyWorldStep(s)),
           });
-          if (anyMatch) {
+          if (match) {
             worldTarget = {
               template: tpl,
-              entry: anyMatch.entry,
-              persona: anyMatch.persona,
+              entry: match.entry,
+              persona: match.persona,
+              stepIndex: match.stepIndex,
             };
             break;
           }
         }
+        if (worldTarget) break;
       }
 
       const rwMatch = findShippedTemplateStep(catalog, "rewrite-lens", {
@@ -1266,15 +1480,31 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
               .click();
           }
           const tplTestId = TEMPLATE_TEST_IDS[worldTarget.template];
-          const stepped = await stepToTemplateInPlayer(session.page, tplTestId);
-          assert.equal(
-            stepped,
-            true,
-            `Expected new SVG world ${tplTestId} on ${worldTarget.entry.id}`,
-          );
           const worldRoot = session.page
             .locator(`[data-testid='${tplTestId}']`)
             .first();
+          const variantSteps =
+            worldTarget.entry.variants[worldTarget.persona]?.steps ?? [];
+          if (variantSteps.length > 1) {
+            await stepStagePlayerToIndex(session.page, worldTarget.stepIndex);
+          }
+          if (!((await worldRoot.count()) > 0 && (await worldRoot.isVisible()))) {
+            const stepped = await stepToTemplateInPlayer(session.page, tplTestId);
+            assert.equal(
+              stepped,
+              true,
+              `Expected new SVG world ${tplTestId} on ${worldTarget.entry.id}/${worldTarget.persona} step ${worldTarget.stepIndex}`,
+            );
+          }
+          await assertVisibleGuard(
+            worldRoot,
+            `Expected ${tplTestId} visible on ${worldTarget.entry.id}/${worldTarget.persona} step ${worldTarget.stepIndex}`,
+            5_000,
+          );
+          assert.ok(
+            (await worldRoot.locator("svg").count()) >= 1,
+            `New SVG world ${tplTestId} rendered 0 <svg> elements`,
+          );
           const svgBox = await worldRoot.locator("svg").first().boundingBox();
           assert.ok(
             svgBox && svgBox.width >= 20 && svgBox.height >= 20,
@@ -1401,14 +1631,24 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
             "[data-testid='lad-domino-chain'] .lad-domino-footer .lad-domino-status",
           )
           .first();
+        await assertVisibleGuard(
+          dominoStatus,
+          `Expected .lad-domino-status visible on ${dominoMatch.entry.id}`,
+          3_000,
+        );
         const dominoTexts = new Set<string>();
         for (const labelRe of [/Break Base/i, /Break Step/i, /Push/i]) {
-          await session.page
+          const dominoBtn = session.page
             .locator("[data-testid='lad-domino-chain'] .lad-domino-btns button", {
               hasText: labelRe,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            dominoBtn,
+            `Expected domino-chain button matching ${labelRe} visible on ${dominoMatch.entry.id}`,
+            3_000,
+          );
+          await dominoBtn.click();
           dominoTexts.add(
             stripInlineMarkdownAndNormalize(
               (await dominoStatus.textContent()) ?? "",
@@ -2018,20 +2258,54 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
         if (worldItemCount >= 1) {
           await items.first().click();
           const tplTestId = TEMPLATE_TEST_IDS[selectedWorld];
-          const stepped = await stepToTemplateInPlayer(session.page, tplTestId);
-          assert.equal(
-            stepped,
-            true,
-            `Expected ${tplTestId} visible after filtering Studio by ${selectedWorld}`,
+
+          // StudioView filters by union of templates across all 4 personas: check current (beginner) first, then cycle personas
+          let foundWorldOnPersona: PersonaId | null = null;
+          if (await stepToTemplateInPlayer(session.page, tplTestId)) {
+            foundWorldOnPersona = "beginner";
+          } else {
+            for (const p of PERSONA_IDS) {
+              if (p === "beginner") continue;
+              const pBtn = session.page
+                .locator(
+                  `[data-testid='lad-stage-player'] [data-testid='lad-persona-${p}']`,
+                )
+                .first();
+              if ((await pBtn.count()) > 0 && (await pBtn.isVisible())) {
+                await pBtn.click();
+                if (await stepToTemplateInPlayer(session.page, tplTestId)) {
+                  foundWorldOnPersona = p;
+                  break;
+                }
+              }
+            }
+          }
+          assert.ok(
+            foundWorldOnPersona !== null,
+            `Expected ${tplTestId} visible across personas (${PERSONA_IDS.join(", ")}) after filtering Studio by ${selectedWorld}`,
           );
-          const svgBox = await session.page
-            .locator(`[data-testid='${tplTestId}'] svg`)
-            .first()
-            .boundingBox();
+          const worldRoot = session.page
+            .locator(`[data-testid='${tplTestId}']`)
+            .first();
+          assert.ok(
+            (await worldRoot.locator("svg").count()) >= 1,
+            `Filtered SVG world ${selectedWorld} rendered 0 <svg> elements`,
+          );
+          const svgBox = await worldRoot.locator("svg").first().boundingBox();
           assert.ok(
             svgBox && svgBox.width >= 20 && svgBox.height >= 20,
             `Filtered SVG world ${selectedWorld} did not render >= 20x20 inline <svg>`,
           );
+          if (foundWorldOnPersona !== "beginner") {
+            const begBtn = session.page
+              .locator(
+                "[data-testid='lad-stage-player'] [data-testid='lad-persona-beginner']",
+              )
+              .first();
+            if ((await begBtn.count()) > 0 && (await begBtn.isVisible())) {
+              await begBtn.click();
+            }
+          }
         } else {
           await assertVisibleGuard(
             session.page.locator("[data-testid='studio-empty-state']"),
@@ -2597,9 +2871,22 @@ export const TIER4_SCENARIO_TESTS: readonly E2ETestCase[] = [
           await docPage.close().catch(() => undefined);
         }
 
-        // Part 2: Sidepanel workflow in the SAME extension context
-        const sp = await ext.openSidepanel({ stubEmbed: true });
-        const spTracker = attachExtensionErrorTracker(sp);
+        // Part 2: Sidepanel workflow in the SAME extension context (pre-attach tracker before openSidepanel)
+        const spTrackersByPage = new Map<Page, ExtensionPageErrorTracker>();
+        const onSidepanelPage = (p: Page): void => {
+          if (!spTrackersByPage.has(p)) {
+            spTrackersByPage.set(p, attachExtensionErrorTracker(p));
+          }
+        };
+        ext.context.on("page", onSidepanelPage);
+        let sp: Page;
+        try {
+          sp = await ext.openSidepanel({ stubEmbed: true });
+        } finally {
+          ext.context.off("page", onSidepanelPage);
+        }
+        const spTracker =
+          spTrackersByPage.get(sp) ?? attachExtensionErrorTracker(sp);
         try {
           assert.equal(
             await sp.evaluate(() => window.crossOriginIsolated),

@@ -98,14 +98,39 @@ function boxesOverlap(a: Box2D, b: Box2D, tol = 2): boolean {
   return horiz && vert;
 }
 
+function parseRgba(
+  color: string,
+): { rgb: [number, number, number]; alpha: number } | null {
+  const comma =
+    /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i.exec(
+      color,
+    );
+  if (comma) {
+    const r = Number(comma[1]);
+    const g = Number(comma[2]);
+    const b = Number(comma[3]);
+    const alpha = comma[4] !== undefined ? Number(comma[4]) : 1;
+    if ([r, g, b, alpha].some((n) => Number.isNaN(n))) return null;
+    return { rgb: [r, g, b], alpha };
+  }
+  const space =
+    /rgba?\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+)(%?))?\s*\)/i.exec(
+      color,
+    );
+  if (space) {
+    const r = Number(space[1]);
+    const g = Number(space[2]);
+    const b = Number(space[3]);
+    let alpha = space[4] !== undefined ? Number(space[4]) : 1;
+    if (space[5] === "%") alpha /= 100;
+    if ([r, g, b, alpha].some((n) => Number.isNaN(n))) return null;
+    return { rgb: [r, g, b], alpha };
+  }
+  return null;
+}
+
 function parseRgb(color: string): [number, number, number] | null {
-  const m = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i.exec(color);
-  if (!m) return null;
-  const r = Number(m[1]);
-  const g = Number(m[2]);
-  const b = Number(m[3]);
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return null;
-  return [r, g, b];
+  return parseRgba(color)?.rgb ?? null;
 }
 
 function relativeLuminance(rgb: [number, number, number]): number {
@@ -125,6 +150,107 @@ function contrastRatio(
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+function isMultiControlAnalogyWorldStep(step: StudioStepSpec): boolean {
+  const v = step.visual;
+  switch (v.template) {
+    case "balance-scale":
+      return Array.isArray(v.steps) && v.steps.length >= 1;
+    case "vending-machine":
+      return Array.isArray(v.slots) && v.slots.length >= 2;
+    case "bouncer-gate":
+      return Array.isArray(v.visitors) && v.visitors.length >= 2;
+    case "kitchen-assembly":
+      return (
+        (Array.isArray(v.stations) && v.stations.length >= 2) ||
+        Boolean(v.comparison)
+      );
+    case "real-world-ledger":
+      return (
+        (Array.isArray(v.items) && v.items.length >= 2) ||
+        Boolean(v.sliceData) ||
+        Boolean(v.toggleA && v.toggleB)
+      );
+    case "scope-curtain":
+      return Array.isArray(v.scenes) && v.scenes.length >= 2;
+    default:
+      return false;
+  }
+}
+
+async function stepToTemplateInPlayer(
+  page: Page,
+  templateTestId: string,
+  scope?: Locator,
+): Promise<boolean> {
+  const root =
+    scope ?? page.locator("[data-testid='lad-stage-player']").first();
+  await assertVisibleGuard(
+    root,
+    `Expected StagePlayer container visible before stepping to ${templateTestId}`,
+    10_000,
+  );
+  if ((await root.locator("[data-testid='lad-play-pause']").count()) > 0) {
+    await pauseStagePlayerIfPlaying(page, root);
+  }
+
+  const target = root.locator(`[data-testid='${templateTestId}']`).first();
+  if ((await target.count()) > 0 && (await target.isVisible())) {
+    return true;
+  }
+
+  const dots = root.locator(".lad-step-dot");
+  const dotCount = await dots.count();
+  for (let i = 0; i < dotCount; i++) {
+    await dots.nth(i).click();
+    if ((await target.count()) > 0 && (await target.isVisible())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+interface ActiveConceptSyncHints {
+  codeChip: string;
+  conceptTag: string;
+  stageTitle: string;
+}
+
+async function captureActiveConceptSyncHints(
+  page: Page,
+): Promise<ActiveConceptSyncHints> {
+  const player = page.locator("[data-testid='lad-stage-player']").first();
+  const codeChipLoc = player.locator("[data-testid='lad-code-chip']").first();
+  const codeChip =
+    (await codeChipLoc.count()) > 0
+      ? stripInlineMarkdownAndNormalize((await codeChipLoc.textContent()) ?? "")
+      : "";
+  const kickerLoc = player.locator(".lad-concept-kicker span").first();
+  const rawKicker =
+    (await kickerLoc.count()) > 0 ? ((await kickerLoc.textContent()) ?? "") : "";
+  const conceptTag = stripInlineMarkdownAndNormalize(
+    rawKicker.replace(/^✦\s*/, ""),
+  );
+  const titleLoc = player.locator(".lad-stage-title").first();
+  const stageTitle =
+    (await titleLoc.count()) > 0
+      ? stripInlineMarkdownAndNormalize((await titleLoc.textContent()) ?? "")
+      : "";
+  return { codeChip, conceptTag, stageTitle };
+}
+
+function deliveredPayloadMatchesConcept(
+  payload: string,
+  hints: ActiveConceptSyncHints,
+): boolean {
+  const normPayload = stripInlineMarkdownAndNormalize(payload).toLowerCase();
+  if (!normPayload) return false;
+  const candidates = [hints.codeChip, hints.conceptTag, hints.stageTitle]
+    .map((s) => s.toLowerCase().trim())
+    .filter((s) => s.length >= 3);
+  if (candidates.length === 0) return false;
+  return candidates.some((c) => normPayload.includes(c));
 }
 
 interface FoundAnalogyWorld {
@@ -293,9 +419,9 @@ const WARM_QED64_STUB_HTML = [
   "        },",
   "        on: function (eventName, cb) {",
   "          if (typeof cb === 'function') {",
-  "            if (eventName === 'ready') { try { cb({ ready: true }); } catch (_) {} }",
-  "            else if (eventName === 'status') { try { cb({ ready: true, phase: 'ready', state: 'ready' }); } catch (_) {} }",
-  "            else if (eventName === 'boot') { try { cb({ ready: true, done: true, progress: 1 }); } catch (_) {} }",
+  "            if (eventName === 'ready') { cb({ ready: true }); }",
+  "            else if (eventName === 'status') { cb({ ready: true, phase: 'ready', state: 'ready' }); }",
+  "            else if (eventName === 'boot') { cb({ ready: true, done: true, progress: 1 }); }",
   "          }",
   "          return function () {};",
   "        }",
@@ -601,9 +727,13 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
         assert.ok(beforeHandle, "Could not acquire warm qed64-iframe ElementHandle");
         try {
           const fetchesBefore = harness.getFetchCount();
-          const subBefore = (
-            await session.page.locator(".qed64-sub").first().innerText()
-          ).trim();
+          const qedSubLoc = session.page.locator(".qed64-sub").first();
+          await assertVisibleGuard(
+            qedSubLoc,
+            "Expected .qed64-sub visible in QED64 header before beacon click",
+            3_000,
+          );
+          const subBefore = (await qedSubLoc.innerText()).trim();
           const docsBefore = await harness.readCapturedDocs();
           const initialHashCode = decodeURIComponent(
             initialSrc.split("#code=")[1] ?? "",
@@ -644,6 +774,13 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             tryBtn,
             "Expected lad-try-qed64-btn visible inside StagePlayer",
             10_000,
+          );
+          const syncHints = await captureActiveConceptSyncHints(session.page);
+          assert.ok(
+            syncHints.codeChip.length >= 3 ||
+              syncHints.conceptTag.length >= 3 ||
+              syncHints.stageTitle.length >= 3,
+            `Expected active StagePlayer to expose code chip / concept tag / title before lad-try-qed64-btn click (got ${JSON.stringify(syncHints)})`,
           );
           await tryBtn.click();
 
@@ -699,9 +836,12 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             )
             .catch(() => {});
 
-          const subAfter = (
-            await session.page.locator(".qed64-sub").first().innerText()
-          ).trim();
+          await assertVisibleGuard(
+            qedSubLoc,
+            "Expected .qed64-sub visible in QED64 header after clicking lad-try-qed64-btn",
+            3_000,
+          );
+          const subAfter = (await qedSubLoc.innerText()).trim();
           assert.ok(
             subAfter.length > 0 && subAfter !== subBefore,
             `Expected .qed64-sub to update from "${subBefore}" to concept name, got "${subAfter}"`,
@@ -713,19 +853,23 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             afterSrc.split("#code=")[1] ?? "",
           );
 
+          const lastDocText =
+            docsAfter.length > docsBefore.length
+              ? docsAfter[docsAfter.length - 1]!.text.trim()
+              : "";
           const deliveredViaApi =
-            docsAfter.length > docsBefore.length &&
-            docsAfter[docsAfter.length - 1]!.text.trim().length > 0 &&
-            docsAfter[docsAfter.length - 1]!.text.trim() !==
-              initialHashCode.trim();
+            lastDocText.length > 0 &&
+            lastDocText !== initialHashCode.trim() &&
+            deliveredPayloadMatchesConcept(lastDocText, syncHints);
           const deliveredViaHash =
             afterSrc.includes("#code=") &&
             afterHashCode.trim().length > 0 &&
-            afterHashCode.trim() !== initialHashCode.trim();
+            afterHashCode.trim() !== initialHashCode.trim() &&
+            deliveredPayloadMatchesConcept(afterHashCode, syncHints);
 
           assert.ok(
             deliveredViaApi || deliveredViaHash,
-            `Expected warm lad-try-qed64-btn sync to deliver concept Lean code via qed64:frame-api setDocument (docs before=${docsBefore.length}, after=${docsAfter.length}) or #code= update`,
+            `Expected warm lad-try-qed64-btn sync to deliver matching concept Lean code via qed64:frame-api setDocument (docs before=${docsBefore.length}, after=${docsAfter.length}, lastDoc="${lastDocText.slice(0, 140)}") or #code= update matching hints=${JSON.stringify(syncHints)}`,
           );
         } finally {
           await beforeHandle.dispose();
@@ -767,6 +911,13 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           "Expected lad-try-qed64-btn visible on cold-boot Animations tab",
           10_000,
         );
+        const coldSyncHints = await captureActiveConceptSyncHints(session.page);
+        assert.ok(
+          coldSyncHints.codeChip.length >= 3 ||
+            coldSyncHints.conceptTag.length >= 3 ||
+            coldSyncHints.stageTitle.length >= 3,
+          `Expected active StagePlayer sync hints before cold-boot lad-try-qed64-btn click (got ${JSON.stringify(coldSyncHints)})`,
+        );
         await tryBtn.click();
 
         const iframeLoc = session.page.locator("[data-testid='qed64-iframe']");
@@ -786,8 +937,10 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
         );
         const decodedCode = decodeURIComponent(coldSrc.split("#code=")[1] ?? "");
         assert.ok(
-          decodedCode.length > 10 && !decodedCode.includes("TPIL4 Starter"),
-          `Expected cold-boot #code= to contain synced concept Lean snippet rather than starter, got: ${decodedCode.slice(0, 140)}`,
+          decodedCode.length > 10 &&
+            !decodedCode.includes("TPIL4 Starter") &&
+            deliveredPayloadMatchesConcept(decodedCode, coldSyncHints),
+          `Expected cold-boot #code= to contain matching concept Lean snippet (hints=${JSON.stringify(coldSyncHints)}), got: ${decodedCode.slice(0, 140)}`,
         );
 
         session.assertZeroMathlibRequests("T3-02:cold");
@@ -1135,6 +1288,7 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
         await pauseStagePlayerIfPlaying(session.page);
 
         const stageFingerprints = new Set<string>();
+        const visualCanvasFingerprints = new Set<string>();
         const analogyFrameTexts = new Set<string>();
         let verifiedFamiliarBridge = false;
 
@@ -1169,58 +1323,107 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           const normSetting = stripInlineMarkdownAndNormalize(
             expectedAnalogy.setting,
           );
-          assert.ok(
-            frameText.toLowerCase().includes(normWorld.toLowerCase()),
-            `AnalogyFrame on ${match.id}/${persona} missing world "${normWorld}" (got "${frameText}")`,
+
+          const worldLoc = frame.locator(".lad-analogy-world").first();
+          const settingLoc = frame.locator(".lad-analogy-setting").first();
+          await assertVisibleGuard(
+            worldLoc,
+            `AnalogyFrame on ${match.id}/${persona} missing visible .lad-analogy-world`,
+            3_000,
+          );
+          await assertVisibleGuard(
+            settingLoc,
+            `AnalogyFrame on ${match.id}/${persona} missing visible .lad-analogy-setting`,
+            3_000,
+          );
+          const renderedWorld = stripInlineMarkdownAndNormalize(
+            (await worldLoc.textContent()) ?? "",
+          );
+          const renderedSetting = stripInlineMarkdownAndNormalize(
+            (await settingLoc.textContent()) ?? "",
           );
           assert.ok(
-            frameText.toLowerCase().includes(normSetting.toLowerCase()),
-            `AnalogyFrame on ${match.id}/${persona} missing setting "${normSetting}" (got "${frameText}")`,
+            renderedWorld.toLowerCase().includes(normWorld.toLowerCase()),
+            `AnalogyFrame .lad-analogy-world on ${match.id}/${persona} missing world "${normWorld}" (got "${renderedWorld}")`,
+          );
+          assert.ok(
+            renderedSetting.toLowerCase().includes(normSetting.toLowerCase()),
+            `AnalogyFrame .lad-analogy-setting on ${match.id}/${persona} missing setting "${normSetting}" (got "${renderedSetting}")`,
           );
 
           const bridge = expectedAnalogy.bridge ?? [];
           if (bridge.length > 0) {
-            const firstBridge = bridge[0]!;
+            const chips = frame.locator(".lad-analogy-bridge .lad-analogy-chip");
+            const chipCount = await chips.count();
             assert.ok(
-              frameText.includes("↔"),
-              `AnalogyFrame bridge on ${match.id}/${persona} missing ↔ separator`,
+              chipCount >= bridge.length,
+              `AnalogyFrame .lad-analogy-bridge on ${match.id}/${persona} rendered ${chipCount} .lad-analogy-chip(s), expected >= ${bridge.length}`,
             );
-            assert.ok(
-              frameText
-                .toLowerCase()
-                .includes(
-                  stripInlineMarkdownAndNormalize(
-                    firstBridge.realLife,
-                  ).toLowerCase(),
-                ),
-              `AnalogyFrame bridge on ${match.id}/${persona} missing realLife "${firstBridge.realLife}"`,
-            );
-            assert.ok(
-              frameText
-                .toLowerCase()
-                .includes(
-                  stripInlineMarkdownAndNormalize(
-                    firstBridge.inLean,
-                  ).toLowerCase(),
-                ),
-              `AnalogyFrame bridge on ${match.id}/${persona} missing inLean "${firstBridge.inLean}"`,
-            );
-          }
 
-          if (persona !== "beginner") {
-            const familiarItem = bridge.find((b) => Boolean(b.familiar?.trim()));
-            if (familiarItem?.familiar) {
-              assert.ok(
-                frameText
-                  .toLowerCase()
-                  .includes(
-                    stripInlineMarkdownAndNormalize(
-                      familiarItem.familiar,
-                    ).toLowerCase(),
-                  ),
-                `AnalogyFrame bridge on ${match.id}/${persona} missing familiar "${familiarItem.familiar}"`,
+            const chipData = await chips.evaluateAll((nodes) =>
+              nodes.map((chip) => {
+                const realEl = chip.querySelector(".lad-analogy-real");
+                const leanEl = chip.querySelector(".lad-analogy-lean");
+                const famEl = chip.querySelector(".lad-analogy-familiar");
+                const famVisible = Boolean(
+                  famEl &&
+                    getComputedStyle(famEl).display !== "none" &&
+                    getComputedStyle(famEl).visibility !== "hidden" &&
+                    (famEl.getBoundingClientRect().width > 0 ||
+                      famEl.getBoundingClientRect().height > 0),
+                );
+                return {
+                  fullText: (chip.textContent ?? "").replace(/\s+/g, " ").trim(),
+                  arrowCount: ((chip.textContent ?? "").match(/↔/g) ?? []).length,
+                  realText: (realEl?.textContent ?? "")
+                    .replace(/\s+/g, " ")
+                    .trim(),
+                  leanText: (leanEl?.textContent ?? "")
+                    .replace(/\s+/g, " ")
+                    .trim(),
+                  familiarText: (famEl?.textContent ?? "")
+                    .replace(/\s+/g, " ")
+                    .trim(),
+                  familiarVisible: famVisible,
+                };
+              }),
+            );
+
+            for (const item of bridge) {
+              const normReal = stripInlineMarkdownAndNormalize(
+                item.realLife,
+              ).toLowerCase();
+              const normLean = stripInlineMarkdownAndNormalize(
+                item.inLean,
+              ).toLowerCase();
+              const normFam = item.familiar?.trim()
+                ? stripInlineMarkdownAndNormalize(item.familiar).toLowerCase()
+                : "";
+
+              const matchedChip = chipData.find(
+                (c) =>
+                  c.arrowCount >= 1 &&
+                  c.realText.toLowerCase().includes(normReal) &&
+                  c.leanText.toLowerCase().includes(normLean),
               );
-              verifiedFamiliarBridge = true;
+              assert.ok(
+                matchedChip,
+                `AnalogyFrame .lad-analogy-bridge on ${match.id}/${persona} missing chip matching realLife="${item.realLife}" ↔ inLean="${item.inLean}" (chips=${JSON.stringify(chipData)})`,
+              );
+
+              if (persona !== "beginner" && normFam.length > 0) {
+                assert.ok(
+                  matchedChip.arrowCount >= 2,
+                  `AnalogyFrame chip on ${match.id}/${persona} for "${item.realLife}" expected >= 2 ↔ separators for 3-way familiar bridge, got ${matchedChip.arrowCount} ("${matchedChip.fullText}")`,
+                );
+                assert.ok(
+                  matchedChip.familiarVisible &&
+                    matchedChip.familiarText.length > 0 &&
+                    matchedChip.familiarText.toLowerCase().includes(normFam),
+                  `AnalogyFrame chip on ${match.id}/${persona} for "${item.realLife}" missing visible .lad-analogy-familiar "${item.familiar}" (visible=${matchedChip.familiarVisible}, text="${matchedChip.familiarText}")`,
+                );
+                verifiedFamiliarBridge = true;
+              }
             }
           }
 
@@ -1240,8 +1443,15 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             const player = document.querySelector(
               "[data-testid='lad-stage-player']",
             );
-            if (!player) return { testIds: "", text: "" };
-            const ids = Array.from(player.querySelectorAll("[data-testid]"))
+            const canvas = player?.querySelector(".lad-canvas");
+            if (!canvas) return { testIds: "", visualText: "" };
+            const clone = canvas.cloneNode(true) as Element;
+            for (const excluded of clone.querySelectorAll(
+              ".lad-step-ribbon, .lad-code-bar",
+            )) {
+              excluded.remove();
+            }
+            const ids = Array.from(clone.querySelectorAll("[data-testid]"))
               .map((n) => n.getAttribute("data-testid") ?? "")
               .filter(
                 (id) =>
@@ -1253,17 +1463,20 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
               .join(",");
             return {
               testIds: ids,
-              text: (player.textContent ?? "").replace(/\s+/g, " ").trim(),
+              visualText: (clone.textContent ?? "").replace(/\s+/g, " ").trim(),
             };
           });
 
           assert.ok(
-            title.length > 0 && caption.length > 0 && canvasInfo.text.length > 0,
-            `Expected non-empty title/caption/canvas on ${match.id}/${persona}`,
+            title.length > 0 &&
+              caption.length > 0 &&
+              canvasInfo.testIds.length > 0 &&
+              canvasInfo.visualText.length > 0,
+            `Expected non-empty title/caption/visual canvas inside .lad-canvas on ${match.id}/${persona} (testIds="${canvasInfo.testIds}")`,
           );
-          stageFingerprints.add(
-            `${title} || ${caption} || ${canvasInfo.testIds}`,
-          );
+          const visualFp = `${canvasInfo.testIds} || ${canvasInfo.visualText}`;
+          visualCanvasFingerprints.add(visualFp);
+          stageFingerprints.add(`${title} || ${caption} || ${visualFp}`);
           analogyFrameTexts.add(frameText);
         }
 
@@ -1271,6 +1484,10 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           stageFingerprints.size,
           4,
           `Expected 4 distinct persona stage views on ${match.id}, got ${stageFingerprints.size}`,
+        );
+        assert.ok(
+          visualCanvasFingerprints.size >= 2,
+          `Expected .lad-canvas visual content to adapt across personas on ${match.id}, got only ${visualCanvasFingerprints.size} distinct visual canvas(es) across 4 personas`,
         );
         assert.ok(
           analogyFrameTexts.size >= 2,
@@ -1311,7 +1528,11 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             id: target.id,
             persona: "beginner",
           });
-          await pauseStagePlayerIfPlaying(session.page);
+          assert.equal(
+            await stepToTemplateInPlayer(session.page, "lad-memory-lab"),
+            true,
+            `Expected lad-memory-lab across steps of ${target.id}/beginner`,
+          );
 
           const lab = session.page
             .locator("[data-testid='lad-memory-lab']")
@@ -1368,7 +1589,11 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             );
             await pBtn.click();
             assert.equal(await pBtn.getAttribute("aria-selected"), "true");
-            await pauseStagePlayerIfPlaying(session.page);
+            assert.equal(
+              await stepToTemplateInPlayer(session.page, "lad-memory-lab"),
+              true,
+              `Expected lad-memory-lab across steps after switching ${target.id} to ${techPersona}`,
+            );
 
             await assertVisibleGuard(
               lab,
@@ -1408,13 +1633,17 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             );
           }
 
-          // Switch back to beginner and verify zero sticky technical jargon
+          // Switch back to beginner and verify zero sticky technical jargon (initial + all toggled chips)
           const begBtn = session.page.locator(
             "[data-testid='lad-persona-beginner']",
           );
           await begBtn.click();
           assert.equal(await begBtn.getAttribute("aria-selected"), "true");
-          await pauseStagePlayerIfPlaying(session.page);
+          assert.equal(
+            await stepToTemplateInPlayer(session.page, "lad-memory-lab"),
+            true,
+            `Expected lad-memory-lab across steps after switching ${target.id} back to beginner`,
+          );
           await assertVisibleGuard(
             lab,
             `Expected lad-memory-lab visible after switching ${target.id} back to beginner`,
@@ -1429,6 +1658,35 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
               `${target.id}/beginner return state leaked sticky technical jargon: ${backLeaks.join(", ")}`,
             );
           }
+          const returnChips = lab.locator("button.lad-mini-chip");
+          const returnChipCount = await returnChips.count();
+          assert.ok(
+            returnChipCount >= 2,
+            `Expected >= 2 button.lad-mini-chip controls on ${target.id}/beginner return, got ${returnChipCount}`,
+          );
+          const returnStates = new Set<string>();
+          returnStates.add(await snapshotContainerState(lab));
+          for (let i = 0; i < returnChipCount; i++) {
+            const chip = returnChips.nth(i);
+            if ((await chip.isVisible()) && (await chip.isEnabled())) {
+              await chip.click();
+              const toggledReturnText = stripInlineMarkdownAndNormalize(
+                (await lab.textContent()) ?? "",
+              );
+              const toggledReturnLeaks =
+                findForbiddenBeginnerJargon(toggledReturnText);
+              if (toggledReturnLeaks.length > 0) {
+                failures.push(
+                  `${target.id}/beginner return chip #${i} leaked sticky technical jargon: ${toggledReturnLeaks.join(", ")}`,
+                );
+              }
+              returnStates.add(await snapshotContainerState(lab));
+            }
+          }
+          assert.ok(
+            returnStates.size >= 2,
+            `Expected beginner memory-lab chips on ${target.id} to remain responsive after returning from prover`,
+          );
         }
 
         session.assertZeroErrors("T3-06");
@@ -1652,9 +1910,29 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
         if (sameWorldPair) break;
       }
 
+      const isNonFinalVariantStep = (
+        step: StudioStepSpec,
+        e: StudioCatalogEntry,
+        p: PersonaId,
+      ): boolean => {
+        const steps = e.variants[p]?.steps ?? [];
+        const idx = steps.indexOf(step);
+        return steps.length >= 2 && idx >= 0 && idx < steps.length - 1;
+      };
+
       const singleWorld = sameWorldPair
         ? null
-        : findAnyShippedAnalogyWorld(catalog);
+        : findAnyShippedAnalogyWorld(
+            catalog,
+            (s, e, p) =>
+              isNonFinalVariantStep(s, e, p) &&
+              isMultiControlAnalogyWorldStep(s),
+          ) ??
+          findAnyShippedAnalogyWorld(catalog, isNonFinalVariantStep) ??
+          findAnyShippedAnalogyWorld(catalog, (s) =>
+            isMultiControlAnalogyWorldStep(s),
+          ) ??
+          findAnyShippedAnalogyWorld(catalog);
 
       assert.ok(
         sameWorldPair || singleWorld,
@@ -1674,12 +1952,46 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
         ? sameWorldPair.stepIndex
         : singleWorld!.match.stepIndex;
       const worldTestId = TEMPLATE_TEST_IDS[template];
+      const origSteps = entry.variants[persona]?.steps ?? [];
+      const needsTrailingClone =
+        !sameWorldPair ||
+        origSteps.length < 2 ||
+        stepIndex >= origSteps.length - 1;
 
       await ctx.withPage({ site: "hub" }, async (session) => {
         await openStudio(session.page, session.baseUrl, {
           id: entry.id,
           persona,
         });
+
+        // Apply trailing duplicate-step clone BEFORE Part 1 whenever !sameWorldPair or on final/1-step
+        // so BOTH Part 1 (auto-pause with !isAtEnd) AND Part 2 (same-template DOM identity) run cleanly.
+        if (needsTrailingClone) {
+          const cloned = JSON.parse(JSON.stringify(entry.raw)) as Record<
+            string,
+            unknown
+          >;
+          const variants = cloned.variants as Record<
+            string,
+            { steps: StudioStepSpec[] }
+          >;
+          const targetSteps = variants[persona]!.steps;
+          const dupStep: StudioStepSpec = {
+            ...JSON.parse(JSON.stringify(targetSteps[stepIndex]!)),
+            id: `${targetSteps[stepIndex]!.id}_next`,
+            caption: `${targetSteps[stepIndex]!.caption} (next step)`,
+          };
+          targetSteps.splice(stepIndex + 1, 0, dupStep);
+          const status = await applyStudioJson(
+            session.page,
+            JSON.stringify(cloned, null, 2),
+          );
+          assert.ok(
+            status.includes("Valid Scene Schema"),
+            `Cloning shipped SVG world entry for non-final auto-pause & consecutive-step identity check failed validation: ${status}`,
+          );
+        }
+
         await stepStagePlayerToIndex(session.page, stepIndex);
 
         const worldRoot = session.page
@@ -1691,11 +2003,22 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           5_000,
         );
 
-        // Part 1: Auto-pause on clicking SVG world interactive control
-        await ensureStagePlayerPlaying(session.page);
+        // Part 1: Auto-pause on clicking SVG world interactive control (guaranteed non-final step)
         const playPause = session.page
           .locator("[data-testid='lad-stage-player'] [data-testid='lad-play-pause']")
           .first();
+        await assertVisibleGuard(
+          playPause,
+          `Expected lad-play-pause visible on ${entry.id}/${persona} step ${stepIndex}`,
+          5_000,
+        );
+        const playTextBefore = (await playPause.innerText()).trim();
+        assert.notEqual(
+          playTextBefore,
+          "Replay",
+          `Expected non-final step before auto-pause test on ${entry.id}/${persona} step ${stepIndex}, got "${playTextBefore}"`,
+        );
+        await ensureStagePlayerPlaying(session.page);
         const counter = session.page
           .locator("[data-testid='lad-stage-player'] .lad-step-counter")
           .first();
@@ -1719,9 +2042,10 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
 
         const playTextAfter = (await playPause.innerText()).trim();
         const playAriaAfter = (await playPause.getAttribute("aria-label")) ?? "";
-        assert.ok(
-          playTextAfter === "Play" || /play/i.test(playAriaAfter),
-          `Clicking control in ${worldTestId} did not auto-pause StagePlayer (button="${playTextAfter}", aria="${playAriaAfter}")`,
+        assert.equal(
+          playTextAfter,
+          "Play",
+          `Clicking control in ${worldTestId} did not auto-pause StagePlayer to "Play" (button="${playTextAfter}", aria="${playAriaAfter}")`,
         );
         await session.page.waitForTimeout(3_200);
         assert.equal(
@@ -1731,35 +2055,6 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
         );
 
         // Part 2: Same-template DOM identity preservation across consecutive steps
-        let stepIdxForIdentity = stepIndex;
-        if (!sameWorldPair) {
-          // Real shipped SVG world exists, only in mixed-template scenes: clone real entry duplicating its world step
-          const cloned = JSON.parse(JSON.stringify(entry.raw)) as Record<
-            string,
-            unknown
-          >;
-          const variants = cloned.variants as Record<
-            string,
-            { steps: StudioStepSpec[] }
-          >;
-          const targetSteps = variants[persona]!.steps;
-          const dupStep: StudioStepSpec = {
-            ...JSON.parse(JSON.stringify(targetSteps[stepIndex]!)),
-            id: `${targetSteps[stepIndex]!.id}_next`,
-            caption: `${targetSteps[stepIndex]!.caption} (next step)`,
-          };
-          targetSteps.splice(stepIndex + 1, 0, dupStep);
-          const status = await applyStudioJson(
-            session.page,
-            JSON.stringify(cloned, null, 2),
-          );
-          assert.ok(
-            status.includes("Valid Scene Schema"),
-            `Cloning shipped SVG world entry for consecutive-step identity check failed validation: ${status}`,
-          );
-          await stepStagePlayerToIndex(session.page, stepIdxForIdentity);
-        }
-
         const beforeHandle = await session.page
           .locator(`[data-testid='lad-stage-player'] [data-testid='${worldTestId}']`)
           .first()
@@ -1769,10 +2064,15 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           `Could not acquire ElementHandle for ${worldTestId} before stepping`,
         );
         try {
-          await session.page
+          const nextBtn = session.page
             .locator("[data-testid='lad-stage-player'] [data-testid='lad-next-step']")
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            nextBtn,
+            `Expected lad-next-step visible before same-template step check on ${entry.id}/${persona}`,
+            3_000,
+          );
+          await nextBtn.click();
           await session.page.waitForFunction(
             (expectedPrefix: string) => {
               const el = document.querySelector(
@@ -1780,7 +2080,7 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
               );
               return (el?.textContent ?? "").trim().startsWith(expectedPrefix);
             },
-            `Step ${stepIdxForIdentity + 2}/`,
+            `Step ${stepIndex + 2}/`,
             { timeout: 5_000 },
           );
           const preserved = await beforeHandle.evaluate(
@@ -1813,21 +2113,100 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
       "shape-sorter, dependent-dial, and domino-chain auto-pause StagePlayer and stay interactive with 0 SMIL under prefers-reduced-motion: reduce",
     async run(ctx) {
       const catalog = await ctx.getStudioCatalog("hub");
-      const sorterMatch = findShippedTemplateStep(catalog, "shape-sorter", {
-        preferredIds: ["tpil4-dtt-every-expr-has-type"],
-        persona: "beginner",
-      });
-      const dialMatch = findShippedTemplateStep(catalog, "dependent-dial", {
-        preferredIds: ["tpil4-dense-dependent-arrow"],
-        persona: "beginner",
-      });
-      const dominoMatch = findShippedTemplateStep(catalog, "domino-chain", {
-        preferredIds: ["tpil4-induction-domino-chain"],
-        persona: "beginner",
-      });
+      const isNonFinalStep = (
+        step: StudioStepSpec,
+        entry: StudioCatalogEntry,
+        persona: PersonaId,
+      ): boolean => {
+        const steps = entry.variants[persona]?.steps ?? [];
+        const idx = steps.indexOf(step);
+        return steps.length >= 2 && idx >= 0 && idx < steps.length - 1;
+      };
+
+      const sorterMatch =
+        findShippedTemplateStep(catalog, "shape-sorter", {
+          preferredIds: ["tpil4-dtt-every-expr-has-type"],
+          persona: "beginner",
+          predicate: isNonFinalStep,
+        }) ??
+        findShippedTemplateStep(catalog, "shape-sorter", {
+          preferredIds: ["tpil4-dtt-every-expr-has-type"],
+          persona: "beginner",
+        });
+      const dialMatch =
+        findShippedTemplateStep(catalog, "dependent-dial", {
+          preferredIds: ["tpil4-dense-dependent-arrow"],
+          persona: "beginner",
+          predicate: isNonFinalStep,
+        }) ??
+        findShippedTemplateStep(catalog, "dependent-dial", {
+          preferredIds: ["tpil4-dense-dependent-arrow"],
+          persona: "beginner",
+        });
+      const dominoMatch =
+        findShippedTemplateStep(catalog, "domino-chain", {
+          preferredIds: ["tpil4-induction-domino-chain"],
+          persona: "beginner",
+          predicate: isNonFinalStep,
+        }) ??
+        findShippedTemplateStep(catalog, "domino-chain", {
+          preferredIds: ["tpil4-induction-domino-chain"],
+          persona: "beginner",
+        });
       assert.ok(sorterMatch, "No shipped shape-sorter step found");
       assert.ok(dialMatch, "No shipped dependent-dial step found");
       assert.ok(dominoMatch, "No shipped domino-chain step found");
+
+      const prepareNonFinalPlayingStep = async (
+        page: Page,
+        match: ShippedTemplateMatch,
+      ): Promise<void> => {
+        const variantSteps = match.entry.variants[match.persona]?.steps ?? [];
+        if (
+          variantSteps.length < 2 ||
+          match.stepIndex >= variantSteps.length - 1
+        ) {
+          const cloned = JSON.parse(JSON.stringify(match.entry.raw)) as Record<
+            string,
+            unknown
+          >;
+          const variants = cloned.variants as Record<
+            string,
+            { steps: StudioStepSpec[] }
+          >;
+          const targetSteps = variants[match.persona]!.steps;
+          const dupStep: StudioStepSpec = {
+            ...JSON.parse(JSON.stringify(targetSteps[match.stepIndex]!)),
+            id: `${targetSteps[match.stepIndex]!.id}_autopause_tail`,
+            caption: `${targetSteps[match.stepIndex]!.caption} (follow-up)`,
+          };
+          targetSteps.splice(match.stepIndex + 1, 0, dupStep);
+          const status = await applyStudioJson(
+            page,
+            JSON.stringify(cloned, null, 2),
+          );
+          assert.ok(
+            status.includes("Valid Scene Schema"),
+            `Cloning trailing step on ${match.entry.id}/${match.persona} for auto-pause check failed validation: ${status}`,
+          );
+        }
+        await stepStagePlayerToIndex(page, match.stepIndex);
+        const playPause = page
+          .locator("[data-testid='lad-stage-player'] [data-testid='lad-play-pause']")
+          .first();
+        await assertVisibleGuard(
+          playPause,
+          `Expected lad-play-pause visible on ${match.entry.id}/${match.persona}`,
+          5_000,
+        );
+        const playLabelBefore = (await playPause.innerText()).trim();
+        assert.notEqual(
+          playLabelBefore,
+          "Replay",
+          `Expected non-final step before ensureStagePlayerPlaying on ${match.entry.id}/${match.persona}, got "${playLabelBefore}"`,
+        );
+        await ensureStagePlayerPlaying(page);
+      };
 
       // Part A: Auto-pause across all 3 templates under standard motion
       await ctx.withPage({ site: "hub" }, async (session) => {
@@ -1836,14 +2215,18 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           id: sorterMatch.entry.id,
           persona: sorterMatch.persona,
         });
-        await stepStagePlayerToIndex(session.page, sorterMatch.stepIndex);
-        await ensureStagePlayerPlaying(session.page);
-        await session.page
+        await prepareNonFinalPlayingStep(session.page, sorterMatch);
+        const sorterBonkBtnA = session.page
           .locator("[data-testid='lad-shape-sorter'] .lad-peg-btn", {
             hasText: /\btrue\b/i,
           })
-          .first()
-          .click();
+          .first();
+        await assertVisibleGuard(
+          sorterBonkBtnA,
+          `Expected 'true' mismatch peg visible inside lad-shape-sorter on ${sorterMatch.entry.id}`,
+          3_000,
+        );
+        await sorterBonkBtnA.click();
         await assertVisibleGuard(
           session.page.locator(
             "[data-testid='lad-shape-sorter'] .lad-sorter-reaction.is-bonk",
@@ -1867,14 +2250,18 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           id: dialMatch.entry.id,
           persona: dialMatch.persona,
         });
-        await stepStagePlayerToIndex(session.page, dialMatch.stepIndex);
-        await ensureStagePlayerPlaying(session.page);
-        await session.page
+        await prepareNonFinalPlayingStep(session.page, dialMatch);
+        const dialFalseBtnA = session.page
           .locator("[data-testid='lad-dependent-dial'] .lad-dial-pill", {
             hasText: /false/i,
           })
-          .first()
-          .click();
+          .first();
+        await assertVisibleGuard(
+          dialFalseBtnA,
+          `Expected 'false' pill visible inside lad-dependent-dial on ${dialMatch.entry.id}`,
+          3_000,
+        );
+        await dialFalseBtnA.click();
         const dialType = stripInlineMarkdownAndNormalize(
           (await session.page
             .locator("[data-testid='lad-dependent-dial'] .lad-dial-type-val")
@@ -1901,22 +2288,31 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           id: dominoMatch.entry.id,
           persona: dominoMatch.persona,
         });
-        await stepStagePlayerToIndex(session.page, dominoMatch.stepIndex);
-        await ensureStagePlayerPlaying(session.page);
+        await prepareNonFinalPlayingStep(session.page, dominoMatch);
         const dominoStatus = session.page
           .locator(
             "[data-testid='lad-domino-chain'] .lad-domino-footer .lad-domino-status",
           )
           .first();
+        await assertVisibleGuard(
+          dominoStatus,
+          `Expected .lad-domino-status visible on ${dominoMatch.entry.id}`,
+          3_000,
+        );
         const beforeStatus = stripInlineMarkdownAndNormalize(
           (await dominoStatus.textContent()) ?? "",
         );
-        await session.page
+        const dominoBreakStepBtnA = session.page
           .locator("[data-testid='lad-domino-chain'] .lad-domino-btns button", {
             hasText: /Break Step/i,
           })
-          .first()
-          .click();
+          .first();
+        await assertVisibleGuard(
+          dominoBreakStepBtnA,
+          `Expected 'Break Step' button visible inside lad-domino-chain on ${dominoMatch.entry.id}`,
+          3_000,
+        );
+        await dominoBreakStepBtnA.click();
         const afterStatus = stripInlineMarkdownAndNormalize(
           (await dominoStatus.textContent()) ?? "",
         );
@@ -1963,12 +2359,17 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           });
           await stepStagePlayerToIndex(session.page, sorterMatch.stepIndex);
           await assertZeroSmil("shape-sorter:before");
-          await session.page
+          const sorterBonkBtnB = session.page
             .locator("[data-testid='lad-shape-sorter'] .lad-peg-btn", {
               hasText: /\btrue\b/i,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            sorterBonkBtnB,
+            "Expected 'true' mismatch peg visible under reduced motion",
+            3_000,
+          );
+          await sorterBonkBtnB.click();
           await assertVisibleGuard(
             session.page.locator(
               "[data-testid='lad-shape-sorter'] .lad-sorter-reaction.is-bonk",
@@ -1976,12 +2377,17 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             "shape-sorter failed .is-bonk under reduced motion",
             3_000,
           );
-          await session.page
+          const sorterFitBtnB = session.page
             .locator("[data-testid='lad-shape-sorter'] .lad-peg-btn", {
               hasText: /10\s*\^\s*50|42/,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            sorterFitBtnB,
+            "Expected matching Nat peg ('10 ^ 50' or '42') visible under reduced motion",
+            3_000,
+          );
+          await sorterFitBtnB.click();
           await assertVisibleGuard(
             session.page.locator(
               "[data-testid='lad-shape-sorter'] .lad-sorter-reaction.is-fit",
@@ -1998,12 +2404,17 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           });
           await stepStagePlayerToIndex(session.page, dialMatch.stepIndex);
           await assertZeroSmil("dependent-dial:before");
-          await session.page
+          const dialFalseBtnB = session.page
             .locator("[data-testid='lad-dependent-dial'] .lad-dial-pill", {
               hasText: /false/i,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            dialFalseBtnB,
+            "Expected 'false' pill visible inside lad-dependent-dial under reduced motion",
+            3_000,
+          );
+          await dialFalseBtnB.click();
           const dialType = stripInlineMarkdownAndNormalize(
             (await session.page
               .locator("[data-testid='lad-dependent-dial'] .lad-dial-type-val")
@@ -2028,21 +2439,36 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
               "[data-testid='lad-domino-chain'] .lad-domino-footer .lad-domino-status",
             )
             .first();
-          await session.page
+          await assertVisibleGuard(
+            dominoStatus,
+            "Expected .lad-domino-status visible under reduced motion",
+            3_000,
+          );
+          const dominoBreakBaseBtnB = session.page
             .locator("[data-testid='lad-domino-chain'] .lad-domino-btns button", {
               hasText: /Break Base/i,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            dominoBreakBaseBtnB,
+            "Expected 'Break Base' button visible under reduced motion",
+            3_000,
+          );
+          await dominoBreakBaseBtnB.click();
           const breakBaseText = stripInlineMarkdownAndNormalize(
             (await dominoStatus.textContent()) ?? "",
           );
-          await session.page
+          const dominoPushBtnB = session.page
             .locator("[data-testid='lad-domino-chain'] .lad-domino-btns button", {
               hasText: /Push/i,
             })
-            .first()
-            .click();
+            .first();
+          await assertVisibleGuard(
+            dominoPushBtnB,
+            "Expected 'Push' button visible under reduced motion",
+            3_000,
+          );
+          await dominoPushBtnB.click();
           const pushText = stripInlineMarkdownAndNormalize(
             (await dominoStatus.textContent()) ?? "",
           );
@@ -2686,32 +3112,139 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
               "[data-testid='lad-stage-player']",
             );
             const playerStyle = player ? getComputedStyle(player) : scopeStyle;
+            const stageBg = playerStyle.backgroundColor;
             const root = document.querySelector(`[data-testid='${testId}']`);
             const svg = root?.querySelector("svg");
+
+            const parseColorAlpha = (raw: string): number => {
+              if (!raw || raw === "none" || raw === "transparent") return 0;
+              const comma =
+                /rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*([\d.]+))?\s*\)/i.exec(
+                  raw,
+                );
+              if (comma) return comma[1] !== undefined ? Number(comma[1]) : 1;
+              const space =
+                /rgba?\(\s*[\d.]+\s+[\d.]+\s+[\d.]+(?:\s*\/\s*([\d.]+)(%?))?\s*\)/i.exec(
+                  raw,
+                );
+              if (space) {
+                let a = space[1] !== undefined ? Number(space[1]) : 1;
+                if (space[2] === "%") a /= 100;
+                return a;
+              }
+              return 0;
+            };
+
             const svgStyles = svg
-              ? Array.from(svg.querySelectorAll("text, path, rect, circle, line")).map(
-                  (node) => {
-                    const cs = getComputedStyle(node);
+              ? Array.from(
+                  svg.querySelectorAll("text, path, rect, circle, line"),
+                ).map((node) => {
+                  const cs = getComputedStyle(node);
+                  const rect = node.getBoundingClientRect();
+                  return {
+                    tag: node.tagName.toLowerCase(),
+                    fill: cs.fill,
+                    stroke: cs.stroke,
+                    opacity: cs.opacity,
+                    visible: rect.width > 0 || rect.height > 0,
+                  };
+                })
+              : [];
+
+            const backingShapes = svg
+              ? Array.from(svg.querySelectorAll("rect, circle, polygon")).map(
+                  (shape) => {
+                    const scs = getComputedStyle(shape);
+                    const sRect = shape.getBoundingClientRect();
+                    const fillStr = scs.fill;
+                    const fillAlpha = parseColorAlpha(fillStr);
+                    const fillOp = Number.parseFloat(scs.fillOpacity || "1");
+                    const op = Number.parseFloat(scs.opacity || "1");
+                    const effAlpha =
+                      fillAlpha *
+                      (Number.isNaN(fillOp) ? 1 : fillOp) *
+                      (Number.isNaN(op) ? 1 : op);
                     return {
-                      tag: node.tagName.toLowerCase(),
-                      fill: cs.fill,
-                      stroke: cs.stroke,
-                      opacity: cs.opacity,
+                      node: shape,
+                      fill: fillStr,
+                      effAlpha,
                       visible:
-                        node.getBoundingClientRect().width > 0 ||
-                        node.getBoundingClientRect().height > 0,
+                        scs.display !== "none" &&
+                        scs.visibility !== "hidden" &&
+                        sRect.width >= 8 &&
+                        sRect.height >= 8,
+                      rect: sRect,
                     };
                   },
                 )
               : [];
+
+            const svgTexts = svg
+              ? Array.from(svg.querySelectorAll("text")).map((textNode) => {
+                  const cs = getComputedStyle(textNode);
+                  const tRect = textNode.getBoundingClientRect();
+                  const textContent = (textNode.textContent ?? "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+                  const visible =
+                    cs.display !== "none" &&
+                    textContent.length > 0 &&
+                    (tRect.width > 0 || tRect.height > 0);
+                  const cx = tRect.left + tRect.width / 2;
+                  const cy = tRect.top + tRect.height / 2;
+
+                  let effectiveBg = stageBg;
+                  if (visible) {
+                    for (const shape of backingShapes) {
+                      if (!shape.visible || shape.effAlpha < 0.7) continue;
+                      if (
+                        shape.fill === "none" ||
+                        shape.fill === "transparent" ||
+                        shape.fill.startsWith("url(")
+                      ) {
+                        continue;
+                      }
+                      const precedesText = Boolean(
+                        shape.node.compareDocumentPosition(textNode) &
+                          Node.DOCUMENT_POSITION_FOLLOWING,
+                      );
+                      if (!precedesText) continue;
+                      const sr = shape.rect;
+                      const enclosesCenter =
+                        sr.left - 2 <= cx &&
+                        cx <= sr.right + 2 &&
+                        sr.top - 2 <= cy &&
+                        cy <= sr.bottom + 2;
+                      const largeEnough =
+                        sr.width >= Math.max(8, tRect.width * 0.75) &&
+                        sr.height >= Math.max(8, tRect.height * 0.75);
+                      if (enclosesCenter && largeEnough) {
+                        effectiveBg = shape.fill;
+                      }
+                    }
+                  }
+
+                  return {
+                    text: textContent,
+                    fill: cs.fill,
+                    fillOpacity: cs.fillOpacity,
+                    opacity: cs.opacity,
+                    visibility: cs.visibility,
+                    visible,
+                    effectiveBg,
+                  };
+                })
+              : [];
+
             return {
               theme: document.documentElement.dataset.theme ?? "",
               ladBg: scopeStyle.getPropertyValue("--lad-bg").trim(),
               ladSurface: scopeStyle.getPropertyValue("--lad-surface").trim(),
               ladInk: scopeStyle.getPropertyValue("--lad-ink").trim(),
-              stageBg: playerStyle.backgroundColor,
+              stageBg,
               stageColor: playerStyle.color,
               svgStyles,
+              svgTexts,
             };
           }, worldTestId);
 
@@ -2766,6 +3299,10 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           `Dark stage WCAG contrast ratio ${contrastRatio(darkBgRgb, darkInkRgb).toFixed(2)} < 4.5`,
         );
 
+        assert.ok(
+          (await worldRoot.locator("svg").count()) >= 1,
+          `Expected >= 1 inline <svg> inside ${worldTestId} in dark mode`,
+        );
         const svgBox = await worldRoot.locator("svg").first().boundingBox();
         assert.ok(
           svgBox && svgBox.width >= 20 && svgBox.height >= 20,
@@ -2782,16 +3319,51 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
           `No SVG fill/stroke inside ${worldTestId} reacted to dark-mode CSS variable switch`,
         );
 
-        const invisibleTexts = dark.svgStyles.filter(
-          (s) =>
-            s.tag === "text" &&
-            s.visible &&
-            (s.fill === "none" || s.opacity === "0" || s.fill === dark.stageBg),
-        );
+        if (dark.svgTexts.length > 0) {
+          const anySvgTextFillChanged = dark.svgTexts.some((d, idx) => {
+            const l = light.svgTexts[idx];
+            return l && d.fill !== l.fill;
+          });
+          assert.equal(
+            anySvgTextFillChanged,
+            true,
+            `No SVG <text> computed fill inside ${worldTestId} changed between light and dark mode`,
+          );
+        }
+
+        const illegibleTexts: string[] = [];
+        for (const t of dark.svgTexts) {
+          if (!t.visible) continue;
+          const opacityVal = Number.parseFloat(t.opacity || "1");
+          const fillOpacityVal = Number.parseFloat(t.fillOpacity || "1");
+          const parsedFill = parseRgba(t.fill);
+          if (
+            t.fill === "none" ||
+            t.visibility === "hidden" ||
+            Number.isNaN(opacityVal) ||
+            opacityVal < 0.5 ||
+            Number.isNaN(fillOpacityVal) ||
+            fillOpacityVal < 0.5 ||
+            !parsedFill ||
+            parsedFill.alpha < 0.5
+          ) {
+            illegibleTexts.push(
+              `"${t.text}" (fill=${t.fill}, fillOpacity=${t.fillOpacity}, opacity=${t.opacity}, visibility=${t.visibility})`,
+            );
+            continue;
+          }
+          const effBgRgb = parseRgba(t.effectiveBg)?.rgb ?? darkBgRgb;
+          const ratio = contrastRatio(parsedFill.rgb, effBgRgb);
+          if (ratio < 3.0) {
+            illegibleTexts.push(
+              `"${t.text}" (fill=${t.fill} on bg=${t.effectiveBg}, contrast=${ratio.toFixed(2)}:1 < 3.0)`,
+            );
+          }
+        }
         assert.equal(
-          invisibleTexts.length,
+          illegibleTexts.length,
           0,
-          `Found ${invisibleTexts.length} illegible/invisible SVG <text> element(s) in dark mode on ${worldTestId}`,
+          `Found ${illegibleTexts.length} illegible/low-contrast SVG <text> element(s) in dark mode on ${worldTestId}: ${illegibleTexts.join("; ")}`,
         );
 
         const controls = worldRoot.locator("button, [role='button']");
@@ -2918,8 +3490,21 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
       "Chrome MV3 extension sidepanel runs crossOriginIsolated with init-only QED64 and preserves warm iframe across tab switches",
     async run(ctx) {
       await ctx.withExtension(async (ext) => {
-        const sp = await ext.openSidepanel({ stubEmbed: true });
-        const tracker = attachExtensionErrorTracker(sp);
+        const trackersByPage = new Map<Page, ExtensionPageErrorTracker>();
+        const onSidepanelPage = (p: Page): void => {
+          if (!trackersByPage.has(p)) {
+            trackersByPage.set(p, attachExtensionErrorTracker(p));
+          }
+        };
+        ext.context.on("page", onSidepanelPage);
+        let sp: Page;
+        try {
+          sp = await ext.openSidepanel({ stubEmbed: true });
+        } finally {
+          ext.context.off("page", onSidepanelPage);
+        }
+        const tracker =
+          trackersByPage.get(sp) ?? attachExtensionErrorTracker(sp);
         try {
           const isolated = await sp.evaluate(() => window.crossOriginIsolated);
           assert.equal(
