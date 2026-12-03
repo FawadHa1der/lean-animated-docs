@@ -55,16 +55,20 @@ interface WorkerRunOutcome {
  * ephemeral `-O0 -lleanshared` binary inside `tmpDir` for larger runs).
  *
  * Architectural guarantees:
- * 1. Narrow import (`Lean.Elab.Frontend` only); snippets elaborate against an
- *    isolated, immutable `Init`-only `Environment` (`loadExts := true`).
+ * 1. Narrow import (`Lean.Elab.Frontend` only); batch mode elaborates snippets
+ *    against an isolated, immutable `Init`-only `Environment` (`loadExts := true`).
  * 2. Real Lean 4.36 AST header parsing (`Parser.parseHeader` + `HeaderSyntax.imports`)
  *    enforces `Init`-only imports with zero JS regexes.
  * 3. Every snippet elaborates at real top level (no wrapper namespaces) with a
  *    unique portable `mainModule` and fresh `Command.State`, guaranteeing zero
  *    cross-snippet state leakage and zero `#exit` batch truncation.
- * 4. Flushes `{"ready":true}` followed by one NDJSON line per item to `outPath`
+ * 4. Explicit-header `Init`-only snippets (`module` / `prelude` / `import Init.*`)
+ *    execute in a dedicated single-item `--solo` mode (without pre-loading
+ *    `baseEnv`) via `Elab.processHeader` + `IO.processCommands`, writing their
+ *    NDJSON completion record only after elaboration returns.
+ * 5. Flushes `{"ready":true}` followed by one NDJSON line per item to `outPath`
  *    (never stdout) so crashes, early `IO.Process.exit`, and hangs are cleanly
- *    isolated with zero silent drops.
+ *    isolated with zero silent drops in both batch and `--solo` modes.
  */
 const DRIVER_LEAN_SOURCE = `import Lean.Elab.Frontend
 
@@ -155,28 +159,94 @@ private def checkOne (baseEnv : Environment) (opts : Options) (workerTag : Strin
       errors := #[s!"{item.id}:1:0: error: internal elaborator error: {e}"]
     }
 
-unsafe def main (args : List String) : IO Unit := do
-  let [inPath, outPath, workerTag] := args
-    | throw <| IO.userError "Usage: driver <input.json> <output.jsonl> <workerTag>"
+private unsafe def checkSolo (opts : Options) (workerTag : String) (item : InputItem) :
+    IO ResultItem := do
+  try
+    let inputCtx := Parser.mkInputContext item.code item.id
+    let (header, parserState, headerMsgs) ← Parser.parseHeader inputCtx
+    if headerMsgs.hasErrors then
+      return {
+        idx := item.idx
+        id := item.id
+        status := "error"
+        errors := ← collectErrors item.id headerMsgs
+      }
+    let explicitImps := HeaderSyntax.imports header (includeInit := false)
+    let bad := explicitImps.filter (fun imp => !isAllowedInitImport imp.module) |>.map (·.module.toString)
+    if !bad.isEmpty then
+      return {
+        idx := item.idx
+        id := item.id
+        status := "external_import"
+        errors := bad.map (fun m => s!"{item.id}:1:0: error: imports '{m}' which is outside Lean 4 Core (Init-only)")
+      }
+    let modName := Name.mkSimple s!"_lad_{workerTag}_{item.idx}"
+    Lean.enableInitializersExecution
+    let (env, headerMsgs2) ← Elab.processHeader header opts headerMsgs inputCtx
+      (trustLevel := 1024) (leakEnv := true) (mainModule := modName)
+    if headerMsgs2.hasErrors then
+      return {
+        idx := item.idx
+        id := item.id
+        status := "error"
+        errors := ← collectErrors item.id headerMsgs2
+      }
+    let env := env.setMainModule modName
+    let cmdState := Command.mkState env {} opts
+    let st ← IO.processCommands inputCtx parserState cmdState
+    let combinedMsgs := headerMsgs2 ++ st.commandState.messages
+    let errs ← collectErrors item.id combinedMsgs
+    if combinedMsgs.hasErrors || !errs.isEmpty then
+      return { idx := item.idx, id := item.id, status := "error", errors := errs }
+    else
+      return { idx := item.idx, id := item.id, status := "ok", errors := #[] }
+  catch e =>
+    return {
+      idx := item.idx
+      id := item.id
+      status := "error"
+      errors := #[s!"{item.id}:1:0: error: internal elaborator error: {e}"]
+    }
+
+private def parseInputItems (inPath : String) : IO (Array InputItem) := do
   let raw ← IO.FS.readFile inPath
-  let items : Array InputItem ←
-    match Json.parse raw >>= fromJson? with
-    | .ok xs => pure xs
-    | .error err => throw <| IO.userError s!"Failed to parse input JSON: {err}"
-  let sp ← searchPathRef.get
-  if sp.isEmpty then
-    Lean.initSearchPath (← Lean.findSysroot)
-  Lean.enableInitializersExecution
-  let baseEnv ← Lean.importModules (leakEnv := true) (loadExts := true)
-    #[{ module := \`Init }, { module := \`Init, isMeta := true }] {} (trustLevel := 1024)
+  match Json.parse raw >>= fromJson? with
+  | .ok xs => pure xs
+  | .error err => throw <| IO.userError s!"Failed to parse input JSON: {err}"
+
+unsafe def main (args : List String) : IO Unit := do
   let opts := Elab.async.set (Lean.internal.cmdlineSnapshots.set {} true) true
-  let outHandle ← IO.FS.Handle.mk outPath .write
-  outHandle.putStrLn "{\\"ready\\":true}"
-  outHandle.flush
-  for item in items do
-    let res ← checkOne baseEnv opts workerTag item
+  match args with
+  | ["--solo", inPath, outPath, workerTag] =>
+    let items ← parseInputItems inPath
+    let #[item] := items
+      | throw <| IO.userError s!"Solo mode requires exactly 1 input item, got {items.size}"
+    let sp ← searchPathRef.get
+    if sp.isEmpty then
+      Lean.initSearchPath (← Lean.findSysroot)
+    let outHandle ← IO.FS.Handle.mk outPath .write
+    outHandle.putStrLn "{\\"ready\\":true}"
+    outHandle.flush
+    let res ← checkSolo opts workerTag item
     outHandle.putStrLn (toJson res).compress
     outHandle.flush
+  | [inPath, outPath, workerTag] =>
+    let items ← parseInputItems inPath
+    let sp ← searchPathRef.get
+    if sp.isEmpty then
+      Lean.initSearchPath (← Lean.findSysroot)
+    Lean.enableInitializersExecution
+    let baseEnv ← Lean.importModules (leakEnv := true) (loadExts := true)
+      #[{ module := \`Init }, { module := \`Init, isMeta := true }] {} (trustLevel := 1024)
+    let outHandle ← IO.FS.Handle.mk outPath .write
+    outHandle.putStrLn "{\\"ready\\":true}"
+    outHandle.flush
+    for item in items do
+      let res ← checkOne baseEnv opts workerTag item
+      outHandle.putStrLn (toJson res).compress
+      outHandle.flush
+  | _ =>
+    throw <| IO.userError "Usage: driver [--solo] <input.json> <output.jsonl> <workerTag>"
 `;
 
 async function runPool<T, R>(
@@ -224,21 +294,17 @@ function parseOnlyPrefixes(): string[] | null {
   return prefixes;
 }
 
-function extractLeanDiagnostics(
-  err: unknown,
-  tempFile: string,
-  itemId: string
-): string {
-  const e = err as { stdout?: string; stderr?: string; message?: string };
-  const combined = `${e.stdout ?? ""}\n${e.stderr ?? ""}`.trim();
-  const text = combined || e.message || "Lean compilation failed";
-  const lines = text
-    .split("\n")
-    .map((l) => l.replaceAll(tempFile, itemId))
-    .filter((l) => l.trim().length > 0);
-  const errorLines = lines.filter((l) => /\berror\b/i.test(l));
-  const chosen = errorLines.length > 0 ? errorLines.slice(0, 6) : lines.slice(0, 6);
-  return chosen.join("\n    ");
+function isReadyLine(line: string): boolean {
+  try {
+    const obj = JSON.parse(line) as unknown;
+    return (
+      typeof obj === "object" &&
+      obj !== null &&
+      (obj as { ready?: unknown }).ready === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 function formatStderrExcerpt(stderr: string): string {
@@ -317,7 +383,8 @@ function spawnWorkerProcess(
   command: string,
   args: string[],
   outFile: string,
-  itemCount: number
+  itemCount: number,
+  stallTimeoutMs: number = STALL_TIMEOUT_MS
 ): Promise<WorkerRunOutcome> {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
@@ -378,8 +445,8 @@ function spawnWorkerProcess(
             const now = Date.now();
             if (!hasReceivedBytes && now - startedAt >= STARTUP_GRACE_MS) {
               killForTimeout("startup grace (60s) exceeded before readiness");
-            } else if (hasReceivedBytes && now - lastProgressAt >= STALL_TIMEOUT_MS) {
-              killForTimeout("45s no-progress stall");
+            } else if (hasReceivedBytes && now - lastProgressAt >= stallTimeoutMs) {
+              killForTimeout(`${Math.round(stallTimeoutMs / 1000)}s no-progress stall`);
             }
           }
         })
@@ -600,18 +667,7 @@ async function checkLeanSnippets(): Promise<void> {
         await fs.unlink(outFile).catch(() => {});
 
         const rawLines = rawOut ? rawOut.split(/\r?\n/).filter((line) => line.length > 0) : [];
-        let readyOk = false;
-        if (rawLines.length > 0) {
-          try {
-            const firstObj = JSON.parse(rawLines[0]!) as unknown;
-            readyOk =
-              typeof firstObj === "object" &&
-              firstObj !== null &&
-              (firstObj as { ready?: unknown }).ready === true;
-          } catch {
-            readyOk = false;
-          }
-        }
+        const readyOk = rawLines.length > 0 && isReadyLine(rawLines[0]!);
 
         if (!readyOk) {
           const reason = run.timedOut
@@ -721,22 +777,103 @@ async function checkLeanSnippets(): Promise<void> {
       runChunkWithRecovery(chunk, chunkIndex)
     );
 
-    // Run standalone `lean` for validated Init-only explicit-header snippets (`module`/`prelude`/`import Init.*`).
+    // Run validated Init-only explicit-header snippets (`module`/`prelude`/`import Init.*`)
+    // through dedicated single-item `--solo` driver processes with the NDJSON completion sentinel,
+    // so early `#eval (IO.Process.exit 0 : IO Unit)` or crashes can never bypass verification.
     if (standaloneQueue.length > 0) {
       await runPool(standaloneQueue, workerCount, async (item) => {
-        const soloFile = path.join(tmpDir, `solo_${item.idx}.lean`);
-        await fs.writeFile(soloFile, item.code, "utf8");
+        const workerTag = `solo_${item.idx}`;
+        const inFile = path.join(tmpDir, `in_${workerTag}.json`);
+        const outFile = path.join(tmpDir, `out_${workerTag}.jsonl`);
+        await fs.writeFile(inFile, JSON.stringify([item]), "utf8");
+
+        const command = driverBin ?? "lean";
+        const args = driverBin
+          ? ["--solo", inFile, outFile, workerTag]
+          : ["--run", driverPath, "--solo", inFile, outFile, workerTag];
+
         try {
-          await execFileAsync("lean", [soloFile], {
-            maxBuffer: 10 * 1024 * 1024,
-            timeout: SOLO_TIMEOUT_MS
-          });
-        } catch (err) {
-          const diag = extractLeanDiagnostics(err, soloFile, item.id);
-          failures.push(`${item.id}:\n    ${diag}`);
+          const run = await spawnWorkerProcess(command, args, outFile, 1, SOLO_TIMEOUT_MS);
+          const rawOut = await fs.readFile(outFile, "utf8").catch(() => null);
+
+          const rawLines = rawOut ? rawOut.split(/\r?\n/).filter((line) => line.length > 0) : [];
+          const readyOk = rawLines.length > 0 && isReadyLine(rawLines[0]!);
+
+          if (!readyOk) {
+            const reason = run.timedOut
+              ? run.timeoutReason
+              : run.spawnError
+                ? `spawn error: ${run.spawnError}`
+                : `code=${run.exitCode}, signal=${run.signal}`;
+            failures.push(
+              `${item.id}:\n    [worker ${workerTag}] failed at startup before signaling readiness (${reason})${formatStderrExcerpt(run.stderr)}`
+            );
+            return;
+          }
+
+          if (rawLines.length > 2) {
+            failures.push(
+              `${item.id}:\n    [worker ${workerTag}] protocol error: expected at most 1 solo result line, got ${rawLines.length - 1}`
+            );
+            return;
+          }
+
+          let res: ResultItem | null = null;
+          if (rawLines.length === 2) {
+            let parsed: unknown;
+            let parseFailed = false;
+            try {
+              parsed = JSON.parse(rawLines[1]!);
+            } catch {
+              // Gracefully treat truncated final line from crash/SIGKILL as premature termination.
+              parseFailed = true;
+            }
+
+            if (!parseFailed) {
+              if (!isValidResultItem(parsed) || parsed.idx !== item.idx || parsed.id !== item.id) {
+                failures.push(
+                  `${item.id}:\n    [worker ${workerTag}] protocol error: invalid or mismatched solo result payload`
+                );
+                return;
+              }
+              res = parsed;
+            }
+          }
+
+          if (!res) {
+            const cause = run.timedOut
+              ? `timed out (${run.timeoutReason})`
+              : `terminated Lean worker prematurely (code=${run.exitCode}, signal=${run.signal})`;
+            failures.push(
+              `${item.id}:\n    ${cause} without completing verification${formatStderrExcerpt(run.stderr)}`
+            );
+            return;
+          }
+
+          if (res.status === "error" || res.status === "external_import") {
+            const msgs =
+              res.errors.length > 0
+                ? res.errors.slice(0, 6).map((m) => m.replace(/\r?\n/g, "\n    "))
+                : [`${res.id}:1:0: error: Lean verification failed (${res.status})`];
+            failures.push(`${res.id}:\n    ${msgs.join("\n    ")}`);
+          } else if (res.status !== "ok") {
+            failures.push(
+              `${item.id}:\n    [worker ${workerTag}] protocol error: unexpected solo status '${res.status}'`
+            );
+          }
+
+          if (run.exitCode !== 0 || run.signal !== null || run.timedOut) {
+            const detail = run.timedOut
+              ? run.timeoutReason
+              : `code=${run.exitCode}, signal=${run.signal}`;
+            failures.push(
+              `${item.id}:\n    [worker ${workerTag}] unexpected post-completion termination (${detail})${formatStderrExcerpt(run.stderr)}`
+            );
+          }
         } finally {
           accountedIndices.add(item.idx);
-          await fs.unlink(soloFile).catch(() => {});
+          await fs.unlink(inFile).catch(() => {});
+          await fs.unlink(outFile).catch(() => {});
         }
       });
     }
