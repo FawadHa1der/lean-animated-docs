@@ -91,18 +91,48 @@ function isUpstreamQed64Noise(message: string): boolean {
 }
 
 export class BrowserManager {
+  private static readonly MAX_CONTEXTS_PER_BROWSER = 15;
   private browserPromise: Promise<Browser> | null = null;
+  private contextsSinceLaunch = 0;
+  private activeContexts = 0;
 
   private async getBrowser(): Promise<Browser> {
-    if (!this.browserPromise) {
-      const executablePath = findChromiumExecutable();
-      this.browserPromise = chromium.launch({
+    if (
+      this.browserPromise &&
+      this.activeContexts === 0 &&
+      this.contextsSinceLaunch >= BrowserManager.MAX_CONTEXTS_PER_BROWSER
+    ) {
+      await this.close();
+    }
+
+    if (this.browserPromise) {
+      try {
+        const existing = await this.browserPromise;
+        if (existing.isConnected()) {
+          return existing;
+        }
+      } catch {
+        // Previous launch rejected; clear cache and retry below.
+      }
+      this.browserPromise = null;
+    }
+
+    const executablePath = findChromiumExecutable();
+    this.contextsSinceLaunch = 0;
+    const launchPromise = chromium
+      .launch({
         executablePath,
         headless: true,
         args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+      })
+      .catch((err) => {
+        if (this.browserPromise === launchPromise) {
+          this.browserPromise = null;
+        }
+        throw err;
       });
-    }
-    return await this.browserPromise;
+    this.browserPromise = launchPromise;
+    return await launchPromise;
   }
 
   async withPage<T>(
@@ -121,21 +151,32 @@ export class BrowserManager {
       colorScheme: options.colorScheme,
       reducedMotion: options.reducedMotion,
     });
+    this.activeContexts += 1;
+    this.contextsSinceLaunch += 1;
+    let pageCrashed = false;
 
-    if (options.initialLocalStorage) {
-      const initialEntries = Object.entries(options.initialLocalStorage);
-      await context.addInitScript((entries: [string, string][]) => {
-        if (window.sessionStorage.getItem("__lad_e2e_ls_seeded__") === "1") {
-          return;
-        }
-        for (const [k, v] of entries) {
-          window.localStorage.setItem(k, v);
-        }
-        window.sessionStorage.setItem("__lad_e2e_ls_seeded__", "1");
-      }, initialEntries);
-    }
+    try {
+      if (options.initialLocalStorage) {
+        const initialEntries = Object.entries(options.initialLocalStorage);
+        await context.addInitScript((entries: [string, string][]) => {
+          try {
+            if (window.sessionStorage.getItem("__lad_e2e_ls_seeded__") === "1") {
+              return;
+            }
+            for (const [k, v] of entries) {
+              window.localStorage.setItem(k, v);
+            }
+            window.sessionStorage.setItem("__lad_e2e_ls_seeded__", "1");
+          } catch {
+            // Ignore opaque/sandboxed frames that disallow Web Storage access.
+          }
+        }, initialEntries);
+      }
 
-    const page = await context.newPage();
+      const page = await context.newPage();
+      page.on("crash", () => {
+        pageCrashed = true;
+      });
     const baseOrigin = new URL(baseUrl).origin;
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
@@ -234,18 +275,29 @@ export class BrowserManager {
       },
     };
 
-    try {
       return await fn(session);
     } finally {
-      await context.close();
+      await context.close().catch(() => undefined);
+      this.activeContexts = Math.max(0, this.activeContexts - 1);
+      if (pageCrashed && this.activeContexts === 0) {
+        await this.close();
+      }
     }
   }
 
   async close(): Promise<void> {
-    if (!this.browserPromise) return;
-    const browser = await this.browserPromise;
+    const pending = this.browserPromise;
+    this.contextsSinceLaunch = 0;
+    if (!pending) return;
     this.browserPromise = null;
-    await browser.close();
+    try {
+      const browser = await pending;
+      if (browser.isConnected()) {
+        await browser.close();
+      }
+    } catch {
+      // Ignore launch rejection or already-closed browser during teardown.
+    }
   }
 }
 
@@ -362,7 +414,9 @@ export function extractVerbatimProseFromHtml(
   }
   for (const katexEl of root.querySelectorAll(".katex")) {
     const ann = katexEl.querySelector('annotation[encoding="application/x-tex"]');
-    katexEl.replaceWith(doc.createTextNode(ann?.textContent ?? ""));
+    katexEl.replaceWith(
+      doc.createTextNode(ann?.textContent ?? katexEl.textContent ?? ""),
+    );
   }
 
   return {
@@ -392,7 +446,9 @@ export async function extractRenderedVersoProse(
       const ann = katexEl.querySelector(
         'annotation[encoding="application/x-tex"]',
       );
-      katexEl.replaceWith(document.createTextNode(ann?.textContent ?? ""));
+      katexEl.replaceWith(
+        document.createTextNode(ann?.textContent ?? katexEl.textContent ?? ""),
+      );
     }
     return {
       fullText: (clone.textContent ?? "").replace(/\s+/g, " ").trim(),

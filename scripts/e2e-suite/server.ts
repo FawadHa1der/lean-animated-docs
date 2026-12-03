@@ -99,35 +99,101 @@ export async function serveStaticSite(distDir: string): Promise<ServerHandle> {
   if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
     throw new Error(`Static dist directory does not exist: ${rootDir}`);
   }
+  const realRoot = await fs.promises.realpath(rootDir);
 
   const baseHeaders = parseHeadersFile(path.join(rootDir, "_headers"));
   const sockets = new Set<net.Socket>();
+
+  const sendPlain = (
+    res: http.ServerResponse,
+    status: number,
+    method: string,
+    message: string,
+    extraHeaders?: Record<string, string>,
+  ): void => {
+    res.writeHead(status, {
+      ...baseHeaders,
+      ...(extraHeaders ?? {}),
+      "Content-Type": "text/plain; charset=utf-8",
+    });
+    res.end(method === "HEAD" ? undefined : message);
+  };
 
   const server = http.createServer((req, res) => {
     void (async () => {
       const method = (req.method ?? "GET").toUpperCase();
       if (method !== "GET" && method !== "HEAD") {
-        res.writeHead(405, {
-          ...baseHeaders,
+        sendPlain(res, 405, method, "Method Not Allowed", {
           Allow: "GET, HEAD",
-          "Content-Type": "text/plain; charset=utf-8",
         });
-        res.end("Method Not Allowed");
         return;
       }
 
-      let pathname: string;
-      try {
-        const parsed = new URL(req.url ?? "/", "http://127.0.0.1");
-        pathname = decodeURIComponent(parsed.pathname);
-      } catch {
-        res.writeHead(400, {
-          ...baseHeaders,
-          "Content-Type": "text/plain; charset=utf-8",
-        });
-        res.end("Bad Request");
+      // Inspect raw request-target path BEFORE any URL normalization so WHATWG new URL()
+      // cannot collapse `..` / `%2e%2e`, rewrite leading `//` into an authority, or hide
+      // trailing-slash `_headers/` and backslash/NUL bypass attempts.
+      const rawUrl = req.url ?? "/";
+      const rawPath = rawUrl.split(/[?#]/, 1)[0] ?? "/";
+
+      if (!rawPath.startsWith("/") || rawPath.startsWith("//")) {
+        sendPlain(res, 400, method, "Bad Request");
         return;
       }
+
+      if (/\\|%5c|\0|%00/i.test(rawPath)) {
+        sendPlain(res, 400, method, "Bad Request");
+        return;
+      }
+
+      const rawEncodedSegments = rawPath.split(/\/|%2f/i);
+      for (const rawSeg of rawEncodedSegments) {
+        let decodedSeg: string;
+        try {
+          decodedSeg = decodeURIComponent(rawSeg);
+        } catch {
+          sendPlain(res, 400, method, "Bad Request");
+          return;
+        }
+        if (decodedSeg.includes("\\") || decodedSeg.includes("\0")) {
+          sendPlain(res, 400, method, "Bad Request");
+          return;
+        }
+        if (decodedSeg === ".." || decodedSeg === "_headers") {
+          sendPlain(res, 404, method, "Not Found");
+          return;
+        }
+      }
+
+      let decodedPath: string;
+      try {
+        decodedPath = decodeURIComponent(rawPath);
+      } catch {
+        sendPlain(res, 400, method, "Bad Request");
+        return;
+      }
+
+      if (decodedPath.includes("\\") || decodedPath.includes("\0")) {
+        sendPlain(res, 400, method, "Bad Request");
+        return;
+      }
+
+      const decodedSegments = decodedPath.split("/");
+      if (
+        decodedSegments.some((seg) => seg === ".." || seg === "_headers")
+      ) {
+        sendPlain(res, 404, method, "Not Found");
+        return;
+      }
+
+      const hasTrailingSlash =
+        decodedPath.length > 1 && decodedPath.endsWith("/");
+      const cleanSegments = decodedSegments.filter(
+        (seg) => seg !== "" && seg !== ".",
+      );
+      const pathname =
+        cleanSegments.length === 0
+          ? "/"
+          : `/${cleanSegments.join("/")}${hasTrailingSlash ? "/" : ""}`;
 
       // Clean COEP-compliant stub strictly for /qed64 iframe to avoid infinite SPA self-nesting.
       // NEVER fake /snapshots/init-only/index.json or /qed64-embed here.
@@ -142,31 +208,14 @@ export async function serveStaticSite(distDir: string): Promise<ServerHandle> {
         return;
       }
 
-      const rawSegments = pathname.split("/");
-      if (
-        rawSegments.some((seg) => seg === "..") ||
-        pathname === "/_headers" ||
-        pathname.endsWith("/_headers")
-      ) {
-        res.writeHead(404, {
-          ...baseHeaders,
-          "Content-Type": "text/plain; charset=utf-8",
-        });
-        res.end("Not Found");
-        return;
-      }
-
       const relativePath = pathname.replace(/^\/+/, "");
       const candidatePath = path.resolve(rootDir, relativePath);
       if (
-        candidatePath !== rootDir &&
-        !candidatePath.startsWith(rootDir + path.sep)
+        (candidatePath !== rootDir &&
+          !candidatePath.startsWith(rootDir + path.sep)) ||
+        path.basename(candidatePath) === "_headers"
       ) {
-        res.writeHead(404, {
-          ...baseHeaders,
-          "Content-Type": "text/plain; charset=utf-8",
-        });
-        res.end("Not Found");
+        sendPlain(res, 404, method, "Not Found");
         return;
       }
 
@@ -176,6 +225,14 @@ export async function serveStaticSite(distDir: string): Promise<ServerHandle> {
         if (stat.isFile()) {
           resolvedFile = candidatePath;
         } else if (stat.isDirectory()) {
+          const realCandidateDir = await fs.promises.realpath(candidatePath);
+          if (
+            realCandidateDir !== realRoot &&
+            !realCandidateDir.startsWith(realRoot + path.sep)
+          ) {
+            sendPlain(res, 404, method, "Not Found");
+            return;
+          }
           const indexInDir = path.join(candidatePath, "index.html");
           try {
             const idxStat = await fs.promises.stat(indexInDir);
@@ -191,6 +248,22 @@ export async function serveStaticSite(distDir: string): Promise<ServerHandle> {
       }
 
       if (resolvedFile) {
+        let realFile: string | null = null;
+        try {
+          realFile = await fs.promises.realpath(resolvedFile);
+        } catch {
+          realFile = null;
+        }
+        if (
+          !realFile ||
+          (realFile !== realRoot && !realFile.startsWith(realRoot + path.sep)) ||
+          path.basename(resolvedFile) === "_headers" ||
+          path.basename(realFile) === "_headers"
+        ) {
+          sendPlain(res, 404, method, "Not Found");
+          return;
+        }
+
         const buf = await readFileWithRetry(resolvedFile, false);
         if (buf !== null) {
           const ext = path.extname(resolvedFile).toLowerCase();
@@ -214,11 +287,7 @@ export async function serveStaticSite(distDir: string): Promise<ServerHandle> {
         pathname.startsWith("/qed64-embed/");
 
       if (isStrictAssetPath) {
-        res.writeHead(404, {
-          ...baseHeaders,
-          "Content-Type": "text/plain; charset=utf-8",
-        });
-        res.end("Not Found");
+        sendPlain(res, 404, method, "Not Found");
         return;
       }
 
@@ -226,11 +295,7 @@ export async function serveStaticSite(distDir: string): Promise<ServerHandle> {
       const indexFile = path.join(rootDir, "index.html");
       const indexBuf = await readFileWithRetry(indexFile, true);
       if (indexBuf === null) {
-        res.writeHead(503, {
-          ...baseHeaders,
-          "Content-Type": "text/plain; charset=utf-8",
-        });
-        res.end("index.html temporarily unavailable");
+        sendPlain(res, 503, method, "index.html temporarily unavailable");
         return;
       }
 
@@ -353,10 +418,15 @@ async function terminateProcessGroup(child: ChildProcess): Promise<void> {
   if (sigkillTimer) {
     clearTimeout(sigkillTimer);
   }
-  await Promise.race([
-    exitPromise,
-    new Promise<void>((r) => setTimeout(r, 500)),
-  ]);
+  let settleTimer: NodeJS.Timeout | undefined;
+  const settlePromise = new Promise<void>((resolve) => {
+    settleTimer = setTimeout(resolve, 500);
+    settleTimer.unref();
+  });
+  await Promise.race([exitPromise, settlePromise]);
+  if (settleTimer) {
+    clearTimeout(settleTimer);
+  }
 }
 
 export async function startPreviewServer(
@@ -402,6 +472,11 @@ export async function startPreviewServer(
     }
   });
 
+  const spawnState: { error: Error | null } = { error: null };
+  child.once("error", (err) => {
+    spawnState.error = err;
+  });
+
   let exitedEarly = false;
   let exitReason = "";
   child.once("exit", (code, signal) => {
@@ -412,6 +487,11 @@ export async function startPreviewServer(
   const deadline = Date.now() + 20_000;
   let ready = false;
   while (Date.now() < deadline) {
+    if (spawnState.error) {
+      throw new Error(
+        `Failed to spawn vite preview (${cmd}): ${spawnState.error.message}`,
+      );
+    }
     if (exitedEarly) {
       throw new Error(
         `vite preview exited before becoming ready (${exitReason}): ${stderrLines.join(" | ")}`,
@@ -427,6 +507,12 @@ export async function startPreviewServer(
       // Server still starting.
     }
     await new Promise((r) => setTimeout(r, 150));
+  }
+
+  if (spawnState.error) {
+    throw new Error(
+      `Failed to spawn vite preview (${cmd}): ${spawnState.error.message}`,
+    );
   }
 
   if (!ready) {

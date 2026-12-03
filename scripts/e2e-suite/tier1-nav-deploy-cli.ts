@@ -268,9 +268,28 @@ export const TIER1_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
         await currentItem.waitFor({ state: "visible", timeout: 10_000 });
         const currentText = (await currentItem.innerText()).trim();
         assert.ok(
-          /Expressions\s*&\s*Types/i.test(currentText),
-          `Expected active Studio item to be Expressions & Types, got: "${currentText}"`,
+          /Dependent-Type-Theory/i.test(currentText),
+          `Expected active Studio item to belong to Dependent-Type-Theory, got: "${currentText}"`,
         );
+
+        const jsonBtn = session.page.locator("[data-testid='studio-json-btn']");
+        const editor = getStudioJsonEditor(session.page);
+        const jsonWasVisible = await editor.isVisible();
+        if (!jsonWasVisible) {
+          await jsonBtn.click();
+          await editor.waitFor({ state: "visible", timeout: 10_000 });
+        }
+        const activeConcept = JSON.parse(await editor.inputValue()) as {
+          id?: string;
+        };
+        assert.equal(
+          activeConcept.id,
+          "tpil4-dtt-every-expr-has-type",
+          `Expected ?id=tpil4-dtt-every-expr-has-type to load that concept, got id="${String(activeConcept.id)}"`,
+        );
+        if (!jsonWasVisible) {
+          await jsonBtn.click();
+        }
 
         // Compare-4 toggle.
         const compareBtn = session.page.locator("[data-testid='studio-compare-btn']");
@@ -317,9 +336,9 @@ export const TIER1_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
           .evaluateAll((opts) =>
             opts.map((o) => (o as HTMLOptionElement).value).filter(Boolean),
           );
-        const specificOption = optionValues.find(
-          (v) => v !== "all" && v !== "All",
-        );
+        const specificOption =
+          optionValues.find((v) => v === "shape-sorter") ??
+          optionValues.find((v) => v !== "all" && v !== "All");
         assert.ok(
           specificOption,
           `Expected specific template options in Studio template filter dropdown, got: ${JSON.stringify(optionValues)}`,

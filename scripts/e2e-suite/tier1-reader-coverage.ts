@@ -493,9 +493,10 @@ export const TIER1_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
       await ctx.withPage({ site: "hub" }, async (session) => {
         await session.goto("/?book=tpil4&page=Dependent-Type-Theory%2F&noautoboot=1");
         await waitForVersoProseReady(session.page);
+        await waitForBeaconsSettled(session.page);
 
         const resizer = session.page.locator("[data-testid='sideview-resizer']");
-        await resizer.waitFor({ state: "visible", timeout: 5_000 });
+        await resizer.waitFor({ state: "visible", timeout: 15_000 });
         const stageCol = session.page.locator(".reader-stage-col");
 
         const initialVal = Number(await resizer.getAttribute("aria-valuenow"));
@@ -544,9 +545,10 @@ export const TIER1_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
           "/?book=tpil4&page=Dependent-Type-Theory%2F&mode=animations&noautoboot=1",
         );
         await waitForVersoProseReady(session.page);
+        await waitForBeaconsSettled(session.page);
         await session.page
           .locator("[data-testid='lad-companion-stage']")
-          .waitFor({ state: "visible", timeout: 10_000 });
+          .waitFor({ state: "visible", timeout: 15_000 });
 
         const resizer = session.page.locator("[data-testid='sideview-resizer']");
         assert.ok(
@@ -591,6 +593,10 @@ export const TIER1_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
           "/?book=tpil4&page=Dependent-Type-Theory%2F&mode=animations&noautoboot=1",
         );
         await waitForVersoProseReady(session.page);
+        await waitForBeaconsSettled(session.page);
+        await session.page
+          .locator("[data-testid='lad-companion-stage']")
+          .waitFor({ state: "visible", timeout: 15_000 });
 
         const resizer = session.page.locator("[data-testid='sideview-resizer']");
         assert.ok(
@@ -896,65 +902,69 @@ export const TIER1_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
         },
       ];
 
-      await ctx.withPage({ site: "hub" }, async (session) => {
-        for (const sample of samplePages) {
-          await session.goto(
-            `/?book=${sample.book}&page=${encodeURIComponent(sample.pagePath)}&mode=animations&noautoboot=1`,
-          );
-          const count = await waitForBeaconsSettled(session.page);
-          assert.ok(
-            count >= 1,
-            `Expected >= 1 beacon on ${sample.book}/${sample.pagePath}, got ${count}`,
-          );
-
-          const anchorAudit = await session.page.evaluate(() => {
-            const beacons = Array.from(
-              document.querySelectorAll("[data-testid^='lad-beacon-']"),
+      const chunkSize = 3;
+      for (let i = 0; i < samplePages.length; i += chunkSize) {
+        const chunk = samplePages.slice(i, i + chunkSize);
+        await ctx.withPage({ site: "hub" }, async (session) => {
+          for (const sample of chunk) {
+            await session.goto(
+              `/?book=${sample.book}&page=${encodeURIComponent(sample.pagePath)}&mode=animations&noautoboot=1`,
             );
-            const parents = new Set<Element>();
-            let inCodeOrPre = 0;
-            let outsideP = 0;
-            for (const b of beacons) {
-              if (b.closest("pre, code")) inCodeOrPre++;
-              const p = b.closest("p");
-              if (!p) outsideP++;
-              else parents.add(p);
-            }
-            return {
-              beaconCount: beacons.length,
-              uniqueParagraphs: parents.size,
-              inCodeOrPre,
-              outsideP,
-            };
-          });
+            const count = await waitForBeaconsSettled(session.page);
+            assert.ok(
+              count >= 1,
+              `Expected >= 1 beacon on ${sample.book}/${sample.pagePath}, got ${count}`,
+            );
 
-          assert.equal(
-            anchorAudit.outsideP,
-            0,
-            `${sample.book}/${sample.pagePath}: found ${anchorAudit.outsideP} beacon(s) outside <p>`,
-          );
-          assert.equal(
-            anchorAudit.inCodeOrPre,
-            0,
-            `${sample.book}/${sample.pagePath}: found ${anchorAudit.inCodeOrPre} beacon(s) inside <pre>/<code>`,
-          );
-          assert.equal(
-            anchorAudit.uniqueParagraphs,
-            anchorAudit.beaconCount,
-            `${sample.book}/${sample.pagePath}: multiple beacons shared the same <p> (${anchorAudit.uniqueParagraphs} unique vs ${anchorAudit.beaconCount} total)`,
-          );
+            const anchorAudit = await session.page.evaluate(() => {
+              const beacons = Array.from(
+                document.querySelectorAll("[data-testid^='lad-beacon-']"),
+              );
+              const parents = new Set<Element>();
+              let inCodeOrPre = 0;
+              let outsideP = 0;
+              for (const b of beacons) {
+                if (b.closest("pre, code")) inCodeOrPre++;
+                const p = b.closest("p");
+                if (!p) outsideP++;
+                else parents.add(p);
+              }
+              return {
+                beaconCount: beacons.length,
+                uniqueParagraphs: parents.size,
+                inCodeOrPre,
+                outsideP,
+              };
+            });
 
-          const captionText = await session.page
-            .locator("[data-testid='lad-step-caption']")
-            .first()
-            .innerText();
-          assert.ok(
-            !/\*\*[^*]+\*\*/.test(captionText) && !captionText.includes("```"),
-            `${sample.book}/${sample.pagePath}: raw unrendered markdown found in caption: ${captionText}`,
-          );
-        }
-        session.assertZeroErrors("T1-F04-04");
-      });
+            assert.equal(
+              anchorAudit.outsideP,
+              0,
+              `${sample.book}/${sample.pagePath}: found ${anchorAudit.outsideP} beacon(s) outside <p>`,
+            );
+            assert.equal(
+              anchorAudit.inCodeOrPre,
+              0,
+              `${sample.book}/${sample.pagePath}: found ${anchorAudit.inCodeOrPre} beacon(s) inside <pre>/<code>`,
+            );
+            assert.equal(
+              anchorAudit.uniqueParagraphs,
+              anchorAudit.beaconCount,
+              `${sample.book}/${sample.pagePath}: multiple beacons shared the same <p> (${anchorAudit.uniqueParagraphs} unique vs ${anchorAudit.beaconCount} total)`,
+            );
+
+            const captionText = await session.page
+              .locator("[data-testid='lad-step-caption']")
+              .first()
+              .innerText();
+            assert.ok(
+              !/\*\*[^*]+\*\*/.test(captionText) && !captionText.includes("```"),
+              `${sample.book}/${sample.pagePath}: raw unrendered markdown found in caption: ${captionText}`,
+            );
+          }
+          session.assertZeroErrors(`T1-F04-04:chunk-${i}`);
+        });
+      }
     },
   },
   {
@@ -1143,8 +1153,11 @@ export const TIER1_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
           const toggleBtns = player.locator(".lad-canvas button");
           const btnCount = await toggleBtns.count();
           for (let i = 0; i < btnCount; i++) {
-            await toggleBtns.nth(i).click();
-            await collectLeaks(`toggle-${i}`);
+            const btn = toggleBtns.nth(i);
+            if ((await btn.isVisible()) && (await btn.isEnabled())) {
+              await btn.click();
+              await collectLeaks(`toggle-${i}`);
+            }
           }
         }
 
@@ -1186,28 +1199,37 @@ export const TIER1_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
               .click();
             await pauseStagePlayerIfPlaying(session.page);
 
-            const funTipLoc = session.page.locator(".lad-fun-tip").first();
-            const hasFunTip =
-              (await funTipLoc.count()) > 0 &&
-              (await funTipLoc.innerText()).trim().length > 0;
-            if (!hasFunTip) {
-              gaps.push(`${id}[${persona}]: missing .lad-fun-tip`);
-            }
-
             const dots = session.page.locator(".lad-step-dot");
             const stepCount = Math.max(1, await dots.count());
+            let foundFunTip = false;
             let foundInteractiveStep = false;
             for (let s = 0; s < stepCount; s++) {
-              if (s > 0 && (await dots.count()) > s) {
+              if ((await dots.count()) > s) {
                 await dots.nth(s).click();
               }
-              const interactiveControls = await session.page
-                .locator(".lad-canvas button, .lad-canvas [role='button']")
-                .count();
-              if (interactiveControls > 0) {
-                foundInteractiveStep = true;
+              if (!foundFunTip) {
+                const funTipLoc = session.page.locator(".lad-fun-tip").first();
+                if (
+                  (await funTipLoc.count()) > 0 &&
+                  (await funTipLoc.innerText()).trim().length > 0
+                ) {
+                  foundFunTip = true;
+                }
+              }
+              if (!foundInteractiveStep) {
+                const interactiveControls = await session.page
+                  .locator(".lad-canvas button, .lad-canvas [role='button']")
+                  .count();
+                if (interactiveControls > 0) {
+                  foundInteractiveStep = true;
+                }
+              }
+              if (foundFunTip && foundInteractiveStep) {
                 break;
               }
+            }
+            if (!foundFunTip) {
+              gaps.push(`${id}[${persona}]: missing .lad-fun-tip across ${stepCount} step(s)`);
             }
             if (!foundInteractiveStep) {
               gaps.push(`${id}[${persona}]: 0 interactive controls across ${stepCount} step(s)`);

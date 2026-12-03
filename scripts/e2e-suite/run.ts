@@ -239,7 +239,17 @@ async function loadTierRegistry(
     { tier: 4, filename: "tier4.ts", exportName: "TIER4_TESTS" },
   ];
 
+  const effectiveTier: TierNumber | "all" | null =
+    requestedTier ?? (isListMode ? null : "all");
+
   for (const spec of optionalSpecs) {
+    if (
+      effectiveTier !== null &&
+      effectiveTier !== "all" &&
+      effectiveTier !== spec.tier
+    ) {
+      continue;
+    }
     const loaded = await loadOptionalTier(spec.filename, spec.exportName);
     if (loaded === null) {
       missingTiers.push(spec.tier);
@@ -247,9 +257,6 @@ async function loadTierRegistry(
       byTier.set(spec.tier, loaded);
     }
   }
-
-  const effectiveTier: TierNumber | "all" | null =
-    requestedTier ?? (isListMode ? null : "all");
 
   if (effectiveTier === "all") {
     if (missingTiers.length > 0) {
@@ -342,7 +349,10 @@ function createRunnerContext(repoRoot: string): {
     let handlePromise = staticServers.get(site);
     if (!handlePromise) {
       const distDir = path.join(repoRoot, SITE_DIST_DIRS[site]);
-      handlePromise = serveStaticSite(distDir);
+      handlePromise = serveStaticSite(distDir).catch((err) => {
+        staticServers.delete(site);
+        throw err;
+      });
       staticServers.set(site, handlePromise);
     }
     const handle = await handlePromise;
@@ -352,7 +362,10 @@ function createRunnerContext(repoRoot: string): {
   const getPreviewUrl = async (site: TargetSite): Promise<string> => {
     let handlePromise = previewServers.get(site);
     if (!handlePromise) {
-      handlePromise = startPreviewServer(repoRoot, site);
+      handlePromise = startPreviewServer(repoRoot, site).catch((err) => {
+        previewServers.delete(site);
+        throw err;
+      });
       previewServers.set(site, handlePromise);
     }
     const handle = await handlePromise;
@@ -377,6 +390,9 @@ function createRunnerContext(repoRoot: string): {
     if (!catalogPromise) {
       catalogPromise = withPage({ site }, async (session) => {
         return await discoverStudioCatalog(session.page, session.baseUrl);
+      }).catch((err) => {
+        studioCatalogs.delete(site);
+        throw err;
       });
       studioCatalogs.set(site, catalogPromise);
     }
@@ -642,7 +658,7 @@ async function main(): Promise<void> {
         await test.run(ctx);
       } catch (err) {
         const e = err instanceof Error ? err : new Error(String(err));
-        status = e instanceof AssertionError ? "FAIL" : "FAIL";
+        status = "FAIL";
         if (
           !(e instanceof AssertionError) &&
           /ENOENT|ECONNREFUSED|EADDRINUSE|Could not locate Chromium|Page crashed|Target closed|Timeout/i.test(

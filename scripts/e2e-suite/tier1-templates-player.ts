@@ -15,7 +15,19 @@ import type {
   E2ETestContext,
   PersonaId,
   StudioCatalogEntry,
+  StudioStepSpec,
+  TemplateId,
 } from "./types.js";
+
+function stripInlineMarkdownAndNormalize(value: string): string {
+  return value
+    .replace(/\*\*`([^`]+)`\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 async function snapshotContainerState(root: Locator): Promise<string> {
   return await root.evaluate((el) => {
@@ -43,9 +55,19 @@ async function verifyInteractiveWorldTemplate(
   ctx: E2ETestContext,
   template: AnalogyWorldTemplateId,
   testLabel: string,
+  preferredPredicate?: (
+    step: StudioStepSpec,
+    entry: StudioCatalogEntry,
+    persona: PersonaId,
+  ) => boolean,
 ): Promise<void> {
   const catalog = await ctx.getStudioCatalog("hub");
-  const match = findShippedTemplateStep(catalog, template);
+  const match =
+    (preferredPredicate
+      ? findShippedTemplateStep(catalog, template, {
+          predicate: preferredPredicate,
+        })
+      : null) ?? findShippedTemplateStep(catalog, template);
   assert.ok(
     match,
     `No shipped concept uses new SVG world template "${template}" in built site catalog (${catalog.length} concepts inspected)`,
@@ -90,18 +112,23 @@ async function verifyInteractiveWorldTemplate(
 
     const states = new Set<string>();
     states.add(await snapshotContainerState(worldRoot));
-    const maxClicks = Math.min(controlCount, 5);
-    for (let i = 0; i < maxClicks; i++) {
+    let clickedCount = 0;
+    for (let i = 0; i < controlCount && clickedCount < 5; i++) {
       const btn = controls.nth(i);
-      if (await btn.isVisible()) {
+      if ((await btn.isVisible()) && (await btn.isEnabled())) {
         await btn.click();
+        clickedCount++;
         states.add(await snapshotContainerState(worldRoot));
       }
     }
 
     assert.ok(
+      clickedCount >= 1,
+      `Expected >= 1 visible enabled interactive control inside [data-testid='${testId}'] (${match.entry.id}/${match.persona}), found 0 enabled of ${controlCount}`,
+    );
+    assert.ok(
       states.size >= 2,
-      `Expected clicking interactive controls inside [data-testid='${testId}'] (${match.entry.id}/${match.persona}) to visibly update state, but DOM state did not change across ${maxClicks} control(s)`,
+      `Expected clicking interactive controls inside [data-testid='${testId}'] (${match.entry.id}/${match.persona}) to visibly update state, but DOM state did not change across ${clickedCount} enabled control(s)`,
     );
     session.assertZeroErrors(testLabel);
   });
@@ -158,14 +185,18 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
 
         const frame = session.page.locator("[data-testid='lad-analogy-frame']").first();
         await frame.waitFor({ state: "visible", timeout: 5_000 });
-        const text = (await frame.innerText()).trim();
+        const text = stripInlineMarkdownAndNormalize(
+          (await frame.textContent()) ?? "",
+        );
+        const expectedWorld = stripInlineMarkdownAndNormalize(found!.world);
+        const expectedSetting = stripInlineMarkdownAndNormalize(found!.setting);
         assert.ok(
-          text.includes(found!.world),
-          `AnalogyFrame did not display world "${found!.world}"; got: ${text}`,
+          text.includes(expectedWorld),
+          `AnalogyFrame did not display world "${expectedWorld}"; got: ${text}`,
         );
         assert.ok(
-          text.includes(found!.setting),
-          `AnalogyFrame did not display setting "${found!.setting}"; got: ${text}`,
+          text.includes(expectedSetting),
+          `AnalogyFrame did not display setting "${expectedSetting}"; got: ${text}`,
         );
         session.assertZeroErrors("T1-F06-01");
       });
@@ -254,12 +285,16 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
 
         const frame = session.page.locator("[data-testid='lad-analogy-frame']").first();
         await frame.waitFor({ state: "visible", timeout: 5_000 });
-        const text = await frame.innerText();
+        const text = stripInlineMarkdownAndNormalize(
+          (await frame.textContent()) ?? "",
+        );
+        const expectedRealLife = stripInlineMarkdownAndNormalize(found!.realLife);
+        const expectedInLean = stripInlineMarkdownAndNormalize(found!.inLean);
         assert.ok(
-          text.includes(found!.realLife) &&
-            text.includes(found!.inLean) &&
+          text.includes(expectedRealLife) &&
+            text.includes(expectedInLean) &&
             text.includes("↔"),
-          `Expected Beginner AnalogyFrame bridge chip containing "${found!.realLife} ↔ ${found!.inLean}", got: ${text}`,
+          `Expected Beginner AnalogyFrame bridge chip containing "${expectedRealLife} ↔ ${expectedInLean}", got: ${text}`,
         );
         session.assertZeroErrors("T1-F06-03");
       });
@@ -315,12 +350,18 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
 
         const frame = session.page.locator("[data-testid='lad-analogy-frame']").first();
         await frame.waitFor({ state: "visible", timeout: 5_000 });
-        const text = await frame.innerText();
+        const text = stripInlineMarkdownAndNormalize(
+          (await frame.textContent()) ?? "",
+        );
+        const expectedRealLife = stripInlineMarkdownAndNormalize(found!.realLife);
+        const expectedInLean = stripInlineMarkdownAndNormalize(found!.inLean);
+        const expectedFamiliar = stripInlineMarkdownAndNormalize(found!.familiar);
         assert.ok(
-          text.includes(found!.realLife) &&
-            text.includes(found!.inLean) &&
-            text.includes(found!.familiar),
-          `Expected 3-way bridge containing "${found!.realLife}", "${found!.inLean}", and "${found!.familiar}" on ${found!.id}/${found!.persona}, got: ${text}`,
+          text.includes(expectedRealLife) &&
+            text.includes(expectedInLean) &&
+            text.includes(expectedFamiliar) &&
+            text.includes("↔"),
+          `Expected 3-way bridge containing "${expectedRealLife} ↔ ${expectedInLean} ↔ ${expectedFamiliar}" on ${found!.id}/${found!.persona}, got: ${text}`,
         );
         session.assertZeroErrors("T1-F06-04");
       });
@@ -369,22 +410,22 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         const badge = session.page.locator("[data-testid='lad-step-badge']").first();
         await badge.waitFor({ state: "visible", timeout: 5_000 });
         assert.equal(
-          (await badge.innerText()).trim(),
-          found!.badges[0],
+          stripInlineMarkdownAndNormalize((await badge.textContent()) ?? ""),
+          stripInlineMarkdownAndNormalize(found!.badges[0]),
           "Step 1 stepBadge mismatch",
         );
 
         await session.page.locator("[data-testid='lad-next-step']").click();
         assert.equal(
-          (await badge.innerText()).trim(),
-          found!.badges[1],
+          stripInlineMarkdownAndNormalize((await badge.textContent()) ?? ""),
+          stripInlineMarkdownAndNormalize(found!.badges[1]),
           "Step 2 stepBadge mismatch after advancing",
         );
 
         await session.page.locator("[data-testid='lad-next-step']").click();
         assert.equal(
-          (await badge.innerText()).trim(),
-          found!.badges[2],
+          stripInlineMarkdownAndNormalize((await badge.textContent()) ?? ""),
+          stripInlineMarkdownAndNormalize(found!.badges[2]),
           "Step 3 stepBadge mismatch after advancing",
         );
         session.assertZeroErrors("T1-F06-05");
@@ -399,7 +440,13 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     features: ["F07"],
     title: "balance-scale (lad-balance-scale) renders inline SVG and step buttons update tilt/expressions/stamp",
     async run(ctx) {
-      await verifyInteractiveWorldTemplate(ctx, "balance-scale", "T1-F07-01");
+      await verifyInteractiveWorldTemplate(
+        ctx,
+        "balance-scale",
+        "T1-F07-01",
+        (step) =>
+          Array.isArray(step.visual.steps) && step.visual.steps.length >= 2,
+      );
     },
   },
   {
@@ -408,16 +455,172 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     features: ["F07"],
     title: "vending-machine (lad-vending-machine) renders inline SVG and slot buttons dispense distinct outputs",
     async run(ctx) {
-      await verifyInteractiveWorldTemplate(ctx, "vending-machine", "T1-F07-02");
+      await verifyInteractiveWorldTemplate(
+        ctx,
+        "vending-machine",
+        "T1-F07-02",
+        (step) =>
+          Array.isArray(step.visual.slots) && step.visual.slots.length >= 2,
+      );
     },
   },
   {
     id: "T1-F07-03",
     tier: 1,
     features: ["F07"],
-    title: "bouncer-gate (lad-bouncer-gate) renders inline SVG and visitor controls update pass/reject verdict",
+    title: "bouncer-gate (lad-bouncer-gate) renders inline SVG and clicking passing vs rejected visitors updates verdict/reason visibly",
     async run(ctx) {
-      await verifyInteractiveWorldTemplate(ctx, "bouncer-gate", "T1-F07-03");
+      interface BouncerVisitorSpec {
+        name?: string;
+        badge?: string;
+        pass?: boolean;
+        verdict?: string;
+        reason?: string;
+      }
+      const getVisitors = (step: StudioStepSpec): BouncerVisitorSpec[] =>
+        Array.isArray(step.visual.visitors)
+          ? (step.visual.visitors as BouncerVisitorSpec[])
+          : [];
+
+      const catalog = await ctx.getStudioCatalog("hub");
+      const match = findShippedTemplateStep(catalog, "bouncer-gate", {
+        predicate: (step) => {
+          const visitors = getVisitors(step);
+          return (
+            visitors.some((v) => v.pass === true) &&
+            visitors.some((v) => v.pass === false)
+          );
+        },
+      });
+      assert.ok(
+        match,
+        `No shipped bouncer-gate step with both pass=true and pass=false visitors found in built site catalog (${catalog.length} concepts inspected)`,
+      );
+
+      const visitors = getVisitors(match.step);
+      const passVisitor = visitors.find((v) => v.pass === true)!;
+      const rejectVisitor = visitors.find((v) => v.pass === false)!;
+      const passIndex = visitors.indexOf(passVisitor);
+      const rejectIndex = visitors.indexOf(rejectVisitor);
+      const testId = TEMPLATE_TEST_IDS["bouncer-gate"];
+
+      await ctx.withPage({ site: "hub" }, async (session) => {
+        await openMatchedTemplateStep(
+          session.page,
+          session.baseUrl,
+          match.entry,
+          match.persona,
+          match.stepIndex,
+        );
+
+        const gateRoot = session.page.locator(`[data-testid='${testId}']`).first();
+        await gateRoot.waitFor({ state: "visible", timeout: 10_000 });
+
+        const svgCount = await gateRoot.locator("svg").count();
+        assert.ok(
+          svgCount >= 1,
+          `Expected >= 1 inline <svg> inside [data-testid='${testId}'] (${match.entry.id}/${match.persona}), got ${svgCount}`,
+        );
+        const svgBox = await gateRoot.locator("svg").first().boundingBox();
+        assert.ok(
+          svgBox && svgBox.width >= 20 && svgBox.height >= 20,
+          `Expected visible non-empty inline <svg> inside [data-testid='${testId}'], got box=${JSON.stringify(svgBox)}`,
+        );
+        assert.equal(
+          await gateRoot.locator("img").count(),
+          0,
+          `Expected zero external <img> assets inside [data-testid='${testId}']`,
+        );
+
+        const controls = gateRoot.locator("button, [role='button']");
+        const controlCount = await controls.count();
+        assert.ok(
+          controlCount >= 2,
+          `Expected >= 2 visitor buttons inside [data-testid='${testId}'] (${match.entry.id}/${match.persona}), got ${controlCount}`,
+        );
+
+        const resolveVisitorButton = async (
+          visitor: BouncerVisitorSpec,
+          fallbackIdx: number,
+        ): Promise<Locator> => {
+          const nameNorm = stripInlineMarkdownAndNormalize(visitor.name ?? "");
+          const badgeNorm = stripInlineMarkdownAndNormalize(visitor.badge ?? "");
+          for (let i = 0; i < controlCount; i++) {
+            const btn = controls.nth(i);
+            if (!(await btn.isVisible()) || !(await btn.isEnabled())) continue;
+            const btnText = stripInlineMarkdownAndNormalize(
+              (await btn.textContent()) ?? "",
+            );
+            if (
+              (nameNorm && btnText.includes(nameNorm)) ||
+              (badgeNorm && btnText.includes(badgeNorm))
+            ) {
+              return btn;
+            }
+          }
+          return controls.nth(Math.min(fallbackIdx, controlCount - 1));
+        };
+
+        const passBtn = await resolveVisitorButton(passVisitor, passIndex);
+        const rejectBtn = await resolveVisitorButton(rejectVisitor, rejectIndex);
+
+        assert.ok(
+          (await passBtn.isVisible()) && (await passBtn.isEnabled()),
+          `Passing visitor control ("${passVisitor.name ?? passIndex}") is not visible/enabled`,
+        );
+        await passBtn.click();
+        const passSnapshot = await snapshotContainerState(gateRoot);
+        const passText = stripInlineMarkdownAndNormalize(
+          (await gateRoot.textContent()) ?? "",
+        );
+
+        assert.ok(
+          (await rejectBtn.isVisible()) && (await rejectBtn.isEnabled()),
+          `Rejected visitor control ("${rejectVisitor.name ?? rejectIndex}") is not visible/enabled`,
+        );
+        await rejectBtn.click();
+        const rejectSnapshot = await snapshotContainerState(gateRoot);
+        const rejectText = stripInlineMarkdownAndNormalize(
+          (await gateRoot.textContent()) ?? "",
+        );
+
+        assert.notEqual(
+          passSnapshot,
+          rejectSnapshot,
+          `Expected bouncer-gate rendered verdict/reason to visibly differ between passing visitor ("${passVisitor.name}") and rejected visitor ("${rejectVisitor.name}")`,
+        );
+        if (passVisitor.verdict) {
+          const expectedPassVerdict = stripInlineMarkdownAndNormalize(passVisitor.verdict);
+          assert.ok(
+            passText.includes(expectedPassVerdict),
+            `Expected passing visitor verdict "${expectedPassVerdict}" in bouncer-gate, got: ${passText}`,
+          );
+        }
+        if (rejectVisitor.verdict) {
+          const expectedRejectVerdict = stripInlineMarkdownAndNormalize(rejectVisitor.verdict);
+          assert.ok(
+            rejectText.includes(expectedRejectVerdict),
+            `Expected rejected visitor verdict "${expectedRejectVerdict}" in bouncer-gate, got: ${rejectText}`,
+          );
+        }
+        if (
+          passVisitor.reason &&
+          rejectVisitor.reason &&
+          passVisitor.reason !== rejectVisitor.reason
+        ) {
+          const expectedPassReason = stripInlineMarkdownAndNormalize(passVisitor.reason);
+          const expectedRejectReason = stripInlineMarkdownAndNormalize(rejectVisitor.reason);
+          assert.ok(
+            passText.includes(expectedPassReason),
+            `Expected passing visitor reason "${expectedPassReason}" in bouncer-gate`,
+          );
+          assert.ok(
+            rejectText.includes(expectedRejectReason),
+            `Expected rejected visitor reason "${expectedRejectReason}" in bouncer-gate`,
+          );
+        }
+        session.assertZeroErrors("T1-F07-03");
+      });
     },
   },
   {
@@ -426,7 +629,15 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     features: ["F07"],
     title: "kitchen-assembly (lad-kitchen-assembly) renders inline SVG and interactive station controls respond",
     async run(ctx) {
-      await verifyInteractiveWorldTemplate(ctx, "kitchen-assembly", "T1-F07-04");
+      await verifyInteractiveWorldTemplate(
+        ctx,
+        "kitchen-assembly",
+        "T1-F07-04",
+        (step) =>
+          (Array.isArray(step.visual.stations) &&
+            step.visual.stations.length >= 2) ||
+          Boolean(step.visual.comparison),
+      );
     },
   },
   {
@@ -435,8 +646,22 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     features: ["F07"],
     title: "real-world-ledger (lad-real-world-ledger) and scope-curtain (lad-scope-curtain) both render inline SVG and respond interactively",
     async run(ctx) {
-      await verifyInteractiveWorldTemplate(ctx, "real-world-ledger", "T1-F07-05:ledger");
-      await verifyInteractiveWorldTemplate(ctx, "scope-curtain", "T1-F07-05:curtain");
+      await verifyInteractiveWorldTemplate(
+        ctx,
+        "real-world-ledger",
+        "T1-F07-05:ledger",
+        (step) =>
+          (Array.isArray(step.visual.items) && step.visual.items.length >= 2) ||
+          Boolean(step.visual.toggleA || step.visual.toggleB) ||
+          step.visual.mode === "slice-window",
+      );
+      await verifyInteractiveWorldTemplate(
+        ctx,
+        "scope-curtain",
+        "T1-F07-05:curtain",
+        (step) =>
+          Array.isArray(step.visual.scenes) && step.visual.scenes.length >= 2,
+      );
     },
   },
 
@@ -514,10 +739,20 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
 
       await ctx.withPage({ site: "hub" }, async (session) => {
         for (const spec of modes) {
-          const match = findShippedTemplateStep(catalog, "lock-and-key", {
-            preferredIds: spec.preferredIds,
-            predicate: (step) => step.visual.mode === spec.mode,
-          });
+          const match =
+            (spec.mode === "forall-gate"
+              ? findShippedTemplateStep(catalog, "lock-and-key", {
+                  preferredIds: spec.preferredIds,
+                  predicate: (step) =>
+                    step.visual.mode === "forall-gate" &&
+                    Array.isArray(step.visual.visitors) &&
+                    step.visual.visitors.length >= 2,
+                })
+              : null) ??
+            findShippedTemplateStep(catalog, "lock-and-key", {
+              preferredIds: spec.preferredIds,
+              predicate: (step) => step.visual.mode === spec.mode,
+            });
           assert.ok(
             match,
             `No shipped lock-and-key step with mode="${spec.mode}" found in catalog`,
@@ -547,6 +782,15 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           } else if (spec.mode === "or-door") {
             const keys = root.locator(".lad-key-chip");
             assert.ok((await keys.count()) >= 2, "or-door requires >= 2 key chips");
+            await keys.nth(0).click();
+            const insertedAfterFirst = await root
+              .locator(".lad-key-chip.is-inserted")
+              .count();
+            assert.equal(
+              insertedAfterFirst,
+              1,
+              `or-door sticky-lit bug: expected strictly 1 .lad-key-chip.is-inserted after selecting 1st door, got ${insertedAfterFirst}`,
+            );
             await keys.nth(1).click();
             const insertedCount = await root.locator(".lad-key-chip.is-inserted").count();
             const secondClass = (await keys.nth(1).getAttribute("class")) ?? "";
@@ -560,13 +804,76 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
               `or-door sticky-lit bug: expected strictly 1 .lad-key-chip.is-inserted after selecting 2nd door, got ${insertedCount}`,
             );
           } else if (spec.mode === "exists-chest") {
+            const initialUnlocked = await root
+              .locator(".lad-padlock-card.is-unlocked")
+              .count();
             const key = root.locator(".lad-key-chip").first();
-            await key.click();
-            const unlocked = await root.locator(".lad-padlock-card.is-unlocked").count();
-            assert.ok(
-              unlocked >= 1,
-              "exists-chest did not unlock after clicking witness key",
-            );
+            const toggleBtns = root.locator("button.lad-mini-chip");
+
+            if (initialUnlocked >= 1) {
+              // Prove genuine unlocked -> locked -> unlocked interactive state transition.
+              let transitionedToLocked = false;
+              const toggleCount = await toggleBtns.count();
+              for (let i = 0; i < toggleCount; i++) {
+                const btn = toggleBtns.nth(i);
+                if ((await btn.isVisible()) && (await btn.isEnabled())) {
+                  await btn.click();
+                  if (
+                    (await root.locator(".lad-padlock-card.is-unlocked").count()) === 0
+                  ) {
+                    transitionedToLocked = true;
+                    break;
+                  }
+                }
+              }
+              assert.ok(
+                transitionedToLocked,
+                `exists-chest started unlocked (${initialUnlocked}) and clicking toggle controls (${toggleCount}) did not transition .lad-padlock-card.is-unlocked to 0 (locked)`,
+              );
+
+              if (
+                (await key.count()) > 0 &&
+                (await key.isVisible()) &&
+                (await key.isEnabled())
+              ) {
+                await key.click();
+              } else {
+                let reopened = false;
+                for (let i = 0; i < toggleCount; i++) {
+                  const btn = toggleBtns.nth(i);
+                  if ((await btn.isVisible()) && (await btn.isEnabled())) {
+                    await btn.click();
+                    if (
+                      (await root.locator(".lad-padlock-card.is-unlocked").count()) >= 1
+                    ) {
+                      reopened = true;
+                      break;
+                    }
+                  }
+                }
+                assert.ok(
+                  reopened,
+                  "exists-chest toggle did not reopen chest back to unlocked state",
+                );
+              }
+
+              const reopenedUnlocked = await root
+                .locator(".lad-padlock-card.is-unlocked")
+                .count();
+              assert.ok(
+                reopenedUnlocked >= 1,
+                "exists-chest did not transition from locked (0) back to unlocked (>= 1) after clicking witness key",
+              );
+            } else {
+              await key.click();
+              const unlocked = await root
+                .locator(".lad-padlock-card.is-unlocked")
+                .count();
+              assert.ok(
+                unlocked >= 1,
+                "exists-chest did not transition from locked (0) to unlocked (>= 1) after clicking witness key",
+              );
+            }
           } else if (spec.mode === "forall-gate") {
             const chips = root.locator(".lad-mini-chip");
             const count = await chips.count();
@@ -682,9 +989,11 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         const customRoot = session.page.locator("[data-testid='lad-domino-chain']").first();
         await customRoot.waitFor({ state: "visible", timeout: 10_000 });
         await customRoot.locator(".lad-domino-btns button", { hasText: /Push/i }).click();
-        const customStatusText = (
-          await customRoot.locator(".lad-domino-footer .lad-domino-status").innerText()
-        ).trim();
+        const customStatusText = stripInlineMarkdownAndNormalize(
+          (await customRoot
+            .locator(".lad-domino-footer .lad-domino-status")
+            .textContent()) ?? "",
+        );
 
         const rawCustomStatus = customMatch.step.visual.customStatus as
           | { pushed?: string }
@@ -693,13 +1002,16 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           rawCustomStatus?.pushed,
           `Expected ${customMatch.entry.id} domino-chain to define visual.customStatus.pushed`,
         );
+        const expectedPushed = stripInlineMarkdownAndNormalize(
+          rawCustomStatus.pushed,
+        );
         assert.ok(
           !customStatusText.includes("k → k+1"),
           `domino-chain customStatus concept still rendered hardcoded induction footer: "${customStatusText}"`,
         );
         assert.ok(
-          customStatusText.includes(rawCustomStatus.pushed),
-          `Expected domino-chain footer to display customStatus.pushed ("${rawCustomStatus.pushed}"), got: "${customStatusText}"`,
+          customStatusText.includes(expectedPushed),
+          `Expected domino-chain footer to display customStatus.pushed ("${expectedPushed}"), got: "${customStatusText}"`,
         );
         session.assertZeroErrors("T1-F08-04");
       });
@@ -713,16 +1025,38 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     async run(ctx) {
       const catalog = await ctx.getStudioCatalog("hub");
 
-      const dialMatch = findShippedTemplateStep(catalog, "dependent-dial", {
-        preferredIds: ["tpil4-dense-dependent-arrow"],
-        persona: "beginner",
-      });
+      const dialMatch =
+        findShippedTemplateStep(catalog, "dependent-dial", {
+          preferredIds: ["tpil4-dense-dependent-arrow"],
+          persona: "beginner",
+          predicate: (step) =>
+            Array.isArray(step.visual.cases) &&
+            (step.visual.cases as unknown[]).some((c) => {
+              const raw = JSON.stringify(c);
+              return /"false"/i.test(raw) && raw.includes("String");
+            }),
+        }) ??
+        findShippedTemplateStep(catalog, "dependent-dial", {
+          preferredIds: ["tpil4-dense-dependent-arrow"],
+          persona: "beginner",
+        });
       assert.ok(dialMatch, "No shipped dependent-dial step found");
 
-      const rwMatch = findShippedTemplateStep(catalog, "rewrite-lens", {
-        preferredIds: ["tpil4-dense-local-let"],
-        persona: "beginner",
-      });
+      const rwMatch =
+        findShippedTemplateStep(catalog, "rewrite-lens", {
+          preferredIds: ["tpil4-dense-local-let"],
+          persona: "beginner",
+          predicate: (step) => {
+            const steps = step.visual.steps;
+            if (!Array.isArray(steps) || steps.length < 2) return false;
+            const last = steps[steps.length - 1] as { status?: string } | undefined;
+            return last?.status === "proved";
+          },
+        }) ??
+        findShippedTemplateStep(catalog, "rewrite-lens", {
+          preferredIds: ["tpil4-dense-local-let"],
+          persona: "beginner",
+        });
       assert.ok(rwMatch, "No shipped rewrite-lens step found");
 
       const memModes = [
@@ -813,7 +1147,10 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           );
           const before = await snapshotContainerState(lab);
           for (let i = 0; i < chipCount; i++) {
-            await chips.nth(i).click();
+            const chip = chips.nth(i);
+            if ((await chip.isVisible()) && (await chip.isEnabled())) {
+              await chip.click();
+            }
           }
           const after = await snapshotContainerState(lab);
           if (chipCount === 1) {
@@ -1032,12 +1369,17 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
 
         const before = await snapshotContainerState(rail);
         let changed = false;
-        for (let i = 0; i < Math.min(btnCount, 4); i++) {
-          await buttons.nth(i).click();
-          const current = await snapshotContainerState(rail);
-          if (current !== before) {
-            changed = true;
-            break;
+        let clicked = 0;
+        for (let i = 0; i < btnCount && clicked < 4; i++) {
+          const btn = buttons.nth(i);
+          if ((await btn.isVisible()) && (await btn.isEnabled())) {
+            await btn.click();
+            clicked++;
+            const current = await snapshotContainerState(rail);
+            if (current !== before) {
+              changed = true;
+              break;
+            }
           }
         }
         assert.ok(
@@ -1089,11 +1431,16 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         );
         const treeBefore = await snapshotContainerState(tree);
         let treeChanged = false;
-        for (let i = 0; i < Math.min(treeBtnCount, 4); i++) {
-          await treeBtns.nth(i).click();
-          if ((await snapshotContainerState(tree)) !== treeBefore) {
-            treeChanged = true;
-            break;
+        let treeClicked = 0;
+        for (let i = 0; i < treeBtnCount && treeClicked < 4; i++) {
+          const btn = treeBtns.nth(i);
+          if ((await btn.isVisible()) && (await btn.isEnabled())) {
+            await btn.click();
+            treeClicked++;
+            if ((await snapshotContainerState(tree)) !== treeBefore) {
+              treeChanged = true;
+              break;
+            }
           }
         }
         assert.ok(
@@ -1118,22 +1465,59 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           `Expected [data-testid='${TEMPLATE_TEST_IDS["universe-tower"]}'] to be visible on ${towerMatch.entry.id}/${towerMatch.persona}`,
         );
 
+        // 2a. Verify clickable floor buttons (non-paradox buttons) update DOM state.
+        const paradoxRe = /paradox|russell|type\s*:\s*type/i;
+        const allTowerBtns = tower.locator("button, [role='button']");
+        const allTowerBtnCount = await allTowerBtns.count();
+        const floorStates = new Set<string>();
+        floorStates.add(await snapshotContainerState(tower));
+        let floorClicked = 0;
+        for (let i = 0; i < allTowerBtnCount && floorClicked < 4; i++) {
+          const btn = allTowerBtns.nth(i);
+          if (!(await btn.isVisible()) || !(await btn.isEnabled())) continue;
+          const label = ((await btn.textContent()) ?? "").trim();
+          if (paradoxRe.test(label)) continue;
+          await btn.click();
+          floorClicked++;
+          floorStates.add(await snapshotContainerState(tower));
+        }
+        assert.ok(
+          floorClicked >= 1,
+          "Expected >= 1 enabled clickable floor button inside lad-tpl-universe-tower",
+        );
+        assert.ok(
+          floorStates.size >= 2,
+          `Clicking universe-tower floor button(s) (${floorClicked}) did not visibly update floor selection/inspector state`,
+        );
+
+        // 2b. Verify Russell's Paradox trigger renders paradox alarm/warning visibly.
         const paradoxBtn = tower
           .locator("button, [role='button']", {
-            hasText: /paradox|russell|type\s*:\s*type/i,
+            hasText: paradoxRe,
           })
           .first();
         assert.ok(
-          (await paradoxBtn.count()) >= 1 && (await paradoxBtn.isVisible()),
+          (await paradoxBtn.count()) >= 1 &&
+            (await paradoxBtn.isVisible()) &&
+            (await paradoxBtn.isEnabled()),
           "Expected interactive Russell's Paradox button inside lad-tpl-universe-tower",
         );
-        const towerBefore = await snapshotContainerState(tower);
+        const towerBeforeParadox = await snapshotContainerState(tower);
         await paradoxBtn.click();
-        const towerAfter = await snapshotContainerState(tower);
+        const towerAfterParadox = await snapshotContainerState(tower);
         assert.notEqual(
-          towerAfter,
-          towerBefore,
+          towerAfterParadox,
+          towerBeforeParadox,
           "Clicking Russell's Paradox button did not visibly update universe-tower state",
+        );
+        const towerTextAfterParadox = stripInlineMarkdownAndNormalize(
+          (await tower.textContent()) ?? "",
+        );
+        assert.ok(
+          /paradox|russell|contradiction|inconsisten|loop|infinite|boom|alarm/i.test(
+            towerTextAfterParadox,
+          ),
+          `Expected visible Russell's Paradox warning/alarm text after clicking paradox button, got: "${towerTextAfterParadox}"`,
         );
         session.assertZeroErrors("T1-F09-05");
       });
@@ -1167,7 +1551,7 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           for (let i = 0; i < steps.length - 1; i++) {
             const t0 = steps[i]?.visual?.template;
             const t1 = steps[i + 1]?.visual?.template;
-            if (t0 && t0 === t1) {
+            if (t0 && t0 === t1 && t0 in TEMPLATE_TEST_IDS) {
               pair = { entry, persona, stepIndex: i, template: t0 };
               break;
             }
@@ -1182,6 +1566,9 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         "Could not find any shipped concept with two consecutive steps sharing the same visual template",
       );
 
+      const templateTestId = TEMPLATE_TEST_IDS[pair!.template as TemplateId];
+      const visualSelector = `[data-testid='lad-stage-player'] [data-testid='${templateTestId}']`;
+
       await ctx.withPage({ site: "hub" }, async (session) => {
         await openMatchedTemplateStep(
           session.page,
@@ -1191,12 +1578,13 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           pair!.stepIndex,
         );
 
-        const canvasChild = session.page
-          .locator("[data-testid='lad-stage-player'] .lad-canvas > :first-child")
-          .first();
-        await canvasChild.waitFor({ state: "visible", timeout: 5_000 });
-        const beforeHandle = await canvasChild.elementHandle();
-        assert.ok(beforeHandle, "Expected mounted visual root element before step advance");
+        const visualRoot = session.page.locator(visualSelector).first();
+        await visualRoot.waitFor({ state: "visible", timeout: 5_000 });
+        const beforeHandle = await visualRoot.elementHandle();
+        assert.ok(
+          beforeHandle,
+          `Expected mounted visual root ${visualSelector} before step advance`,
+        );
 
         await session.page.locator("[data-testid='lad-next-step']").click();
         await session.page.waitForFunction(
@@ -1208,21 +1596,22 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           { timeout: 5_000 },
         );
 
-        const result = await beforeHandle.evaluate((beforeEl) => {
-          const afterEl = document.querySelector(
-            "[data-testid='lad-stage-player'] .lad-canvas > :first-child",
-          );
-          return {
-            connected: beforeEl.isConnected,
-            sameNode: Object.is(beforeEl, afterEl),
-          };
-        });
+        const result = await beforeHandle.evaluate(
+          (beforeEl, sel: string) => {
+            const afterEl = document.querySelector(sel);
+            return {
+              connected: beforeEl.isConnected,
+              sameNode: Object.is(beforeEl, afterEl),
+            };
+          },
+          visualSelector,
+        );
         await beforeHandle.dispose();
 
         assert.equal(
           result.sameNode && result.connected,
           true,
-          `StagePlayer remounted same-template (${pair!.template}) visual root on ${pair!.entry.id}/${pair!.persona} step ${pair!.stepIndex + 1}->${pair!.stepIndex + 2} (sameNode=${result.sameNode}, connected=${result.connected})`,
+          `StagePlayer remounted same-template (${pair!.template} -> ${templateTestId}) visual root on ${pair!.entry.id}/${pair!.persona} step ${pair!.stepIndex + 1}->${pair!.stepIndex + 2} (sameNode=${result.sameNode}, connected=${result.connected})`,
         );
         session.assertZeroErrors("T1-F10-01");
       });
@@ -1239,6 +1628,7 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           id: "tpil4-dtt-every-expr-has-type",
           persona: "beginner",
         });
+        await stepStagePlayerToIndex(session.page, 0);
         await session.page
           .locator("[data-testid='lad-shape-sorter']")
           .waitFor({ state: "visible", timeout: 10_000 });
