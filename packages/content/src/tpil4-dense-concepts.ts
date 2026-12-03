@@ -4641,22 +4641,22 @@ export const TPIL4_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "co-2",
-                  label: "Step 1 (=)",
-                  item: "_ = b (h1)",
+                  label: "Step 1 =",
+                  item: "_ = b",
                   status: "ok",
                   note: "Links a = b via h1."
                 },
                 {
                   id: "co-3",
-                  label: "Step 2 (≤)",
-                  item: "_ ≤ c (h2)",
+                  label: "Step 2 ≤",
+                  item: "_ ≤ c",
                   status: "ok",
                   note: "Combines = with ≤ to hold a ≤ c."
                 },
                 {
                   id: "co-4",
-                  label: "Step 3 (<)",
-                  item: "_ < d → a<d",
+                  label: "Step 3 <",
+                  item: "a < d ✓",
                   status: "ok",
                   note: "Combines ≤ with < to finish a < d cleanly!"
                 }
