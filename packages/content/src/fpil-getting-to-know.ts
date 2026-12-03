@@ -870,7 +870,7 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Just like Haskell and OCaml, `a → b → c` parses as `a → (b → c)` — feeding one argument cleanly dispenses a residual function.",
             durationMs: 2900,
             highlightCode:
-              "def maxF (n k : Nat) : Nat := if n < k then k else n\n#check (maxF 5 : Nat → Nat)",
+              "def myMax (n k : Nat) : Nat := if n < k then k else n\n#check (myMax 5 : Nat → Nat)",
             leanCheck:
               "def maxF (n k : Nat) : Nat := if n < k then k else n\n#check (maxF 5 : Nat → Nat)",
             visual: {
@@ -883,7 +883,7 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   id: "f5",
                   coinLabel: "5",
                   coinType: "Nat",
-                  outputLabel: "maxF 5",
+                  outputLabel: "myMax 5",
                   outputType: "Nat → Nat",
                   chuteShape: "mini-machine",
                   note: "Partial application builds a closure only when under-saturated."
@@ -892,7 +892,7 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   id: "f9",
                   coinLabel: "9",
                   coinType: "Nat",
-                  outputLabel: "maxF 9",
+                  outputLabel: "myMax 9",
                   outputType: "Nat → Nat",
                   chuteShape: "mini-machine",
                   note: "Composable directly with `List.map`, `Option.map`, or `∘`!"

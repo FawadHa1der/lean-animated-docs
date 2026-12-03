@@ -738,7 +738,7 @@ export const FPIL_MONAD_EXPLANATIONS: readonly ParagraphExplanation[] = [
               ],
               token: { label: "err <= 0", track: "bypass", atStation: 2 },
               interactiveDetourAt: 1,
-              detourLabel: "non-positive"
+              detourLabel: "err <= 0"
             }
           },
           {

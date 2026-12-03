@@ -908,17 +908,17 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             id: "f3",
             stepBadge: "3. Anonymous Constructors",
             caption:
-              "Whenever the target structure type is known from context, angle brackets `⟨3, 4⟩` construct it concisely without repeating `PtF.mk`.",
+              "Whenever the target structure type is known from context, angle brackets `⟨3, 4⟩` construct it concisely without repeating `Pt.mk`.",
             durationMs: 2500,
             highlightCode:
-              "structure PtF where\n  x : Nat\n  y : Nat\nexample : (⟨3, 4⟩ : PtF).x = 3 := rfl",
+              "structure Pt where\n  x : Nat\n  y : Nat\nexample : (⟨3, 4⟩ : Pt).x = 3 := rfl",
             leanCheck:
               "structure PtF3 where\n  x : Nat\n  y : Nat\nexample : (⟨3, 4⟩ : PtF3).x = 3 := rfl",
             visual: {
               template: "typed-boxes",
               boxes: [
-                { id: "pt", label: "⟨3, 4⟩ : PtF", typeBadge: "Anonymous ctor", role: "type", highlight: true },
-                { id: "pr", label: "PtF.x = 3", typeBadge: "Primitive projection", role: "value" }
+                { id: "pt", label: "⟨3, 4⟩ : Pt", typeBadge: "Anonymous ctor", role: "type", highlight: true },
+                { id: "pr", label: "Pt.x = 3", typeBadge: "Primitive projection", role: "value" }
               ],
               arrows: [{ from: "pt", to: "pr", label: ".x" }]
             }
@@ -936,7 +936,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             "Structures give you strict generative abstraction (distinct types never conflate) paired with effortless kernel η-reduction whenever you rebuild a value from its fields.",
           icon: "scale",
           bridge: [
-            { realLife: "Rebuild from fields", inLean: "PtP.mk p.x p.y = p", familiar: "Coq Primitive Projections η" },
+            { realLife: "Rebuild from fields", inLean: "Pt.mk p.x p.y = p", familiar: "Coq Primitive Projections η" },
             { realLife: "Distinct nominal types", inLean: "PtA ≠ PtB", familiar: "Generative Record" },
             { realLife: "Named constructor", inLean: "structure Pt where point ::", familiar: "Custom Record ctor" }
           ]
@@ -946,10 +946,10 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             id: "p1",
             stepBadge: "1. Definitional η Scale",
             caption:
-              "Re-wrapping any structure's projections (`PtP.mk p.x p.y`) equals `p` **definitionally** (`rfl`) — zero `cases p` boilerplate needed!",
+              "Re-wrapping any structure's projections (`Pt.mk p.x p.y`) equals `p` **definitionally** (`rfl`) — zero `cases p` boilerplate needed!",
             durationMs: 2900,
             highlightCode:
-              "structure PtP where\n  x : Nat\n  y : Nat\nexample (p : PtP) : PtP.mk p.x p.y = p := rfl",
+              "structure Pt where\n  x : Nat\n  y : Nat\nexample (p : Pt) : Pt.mk p.x p.y = p := rfl",
             leanCheck:
               "structure PtP where\n  x : Nat\n  y : Nat\nexample (p : PtP) : PtP.mk p.x p.y = p := rfl",
             funTip:
@@ -957,8 +957,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "Structure Definitional η",
-              leftPan: { label: "Reconstructed", expr: "PtP.mk p.x p.y", badge: "Projections" },
-              rightPan: { label: "Original", expr: "p", badge: "PtP" },
+              leftPan: { label: "Reconstructed", expr: "Pt.mk p.x p.y", badge: "Projections" },
+              rightPan: { label: "Original", expr: "p", badge: "Pt" },
               initialTilt: "balanced",
               stamp: "≡ rfl (η)",
               steps: [
@@ -1400,15 +1400,15 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Pattern-matching definitions automatically emit equation lemmas and reduce definitionally (`rfl`) on constructors — click both cases on the scale!",
             durationMs: 2800,
             highlightCode:
-              "def isZeroP : Nat → Bool | 0 => true | _ + 1 => false\nexample (n : Nat) : isZeroP (n + 1) = false := rfl",
+              "def isZero : Nat → Bool | 0 => true | _ + 1 => false\nexample (n : Nat) : isZero (n + 1) = false := rfl",
             leanCheck:
               "def isZeroP : Nat → Bool | 0 => true | _ + 1 => false\nexample (n : Nat) : isZeroP (n + 1) = false := rfl",
             funTip:
-              "Click both buttons below — notice `isZeroP (n + 1) = false` closes by `rfl` even for symbolic `n`!",
+              "Click both buttons below — notice `isZero (n + 1) = false` closes by `rfl` even for symbolic `n`!",
             visual: {
               template: "balance-scale",
               title: "Definitional ι-Reduction",
-              leftPan: { label: "Applied Fn", expr: "isZeroP (n + 1)", badge: "Constructor" },
+              leftPan: { label: "Applied Fn", expr: "isZero (n + 1)", badge: "Constructor" },
               rightPan: { label: "Branch RHS", expr: "false", badge: "Reduced" },
               initialTilt: "balanced",
               stamp: "≡ rfl",
@@ -1416,7 +1416,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "ir1",
                   buttonLabel: "n = 0",
-                  leftExpr: "isZeroP 0",
+                  leftExpr: "isZero 0",
                   rightExpr: "true",
                   tilt: "balanced",
                   rule: "Eq Lemma 1",
@@ -1425,7 +1425,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "ir2",
                   buttonLabel: "n + 1",
-                  leftExpr: "isZeroP (n + 1)",
+                  leftExpr: "isZero (n + 1)",
                   rightExpr: "false",
                   tilt: "balanced",
                   rule: "Eq Lemma 2",
@@ -1912,14 +1912,14 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Polymorphic functions like `id {α : Type} (x : α) : α` use the exact same arrow notation as monomorphic functions — zero separate `forall` keyword needed!",
             durationMs: 2600,
             highlightCode:
-              "def idF {α : Type} (x : α) : α := x\nexample : idF 42 = 42 ∧ idF \"fp\" = \"fp\" := ⟨rfl, rfl⟩",
+              "def id {α : Type} (x : α) : α := x\nexample : id 42 = 42 ∧ id \"fp\" = \"fp\" := ⟨rfl, rfl⟩",
             leanCheck:
               "def idF {α : Type} (x : α) : α := x\nexample : idF 42 = 42 ∧ idF \"fp\" = \"fp\" := ⟨rfl, rfl⟩",
             visual: {
               template: "typed-boxes",
               boxes: [
                 { id: "f", label: "List : Type → Type", typeBadge: "Type constructor", role: "type", highlight: true },
-                { id: "i", label: "idF : {α : Type} → α → α", typeBadge: "Polymorphic fn", role: "value" }
+                { id: "i", label: "id : {α : Type} → α → α", typeBadge: "Polymorphic fn", role: "value" }
               ],
               callout: "No separate kind language — one uniform dependent λ-calculus!"
             }
@@ -2211,7 +2211,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Step through the 3 kitchen stages of `let x ← act` below: Lean evaluates the RHS expression to get an `IO` descriptor, runs it, then binds `x` for the remaining lines!",
             durationMs: 2900,
             highlightCode:
-              "def greetOop : IO Unit := do\n  let msg := \"Hello\"\n  IO.println msg",
+              "def greet : IO Unit := do\n  let msg := \"Hello\"\n  IO.println msg",
             leanCheck:
               "def greetOop : IO Unit := do\n  let msg := \"Hello\"\n  IO.println msg",
             funTip:
@@ -2881,7 +2881,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "When `get_elem_tactic` needs a custom theorem, supply your proof term directly with `xs[2]'h` — click the witness key below!",
             durationMs: 2900,
             highlightCode:
-              "def thirdP (xs : List α) (h : 2 < xs.length) : α := xs[2]'h",
+              "def third (xs : List α) (h : 2 < xs.length) : α := xs[2]'h",
             leanCheck:
               "def thirdP (xs : List α) (h : 2 < xs.length) : α := xs[2]'h\nexample : thirdP [1, 2, 3] (by decide) = 3 := rfl",
             funTip:
@@ -3969,7 +3969,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "Left Identity Through do",
-              leftPan: { label: "do Block", expr: "do y←some x;..", badge: "Surface" },
+              leftPan: { label: "do Block", expr: "do y←some x;...", badge: "Surface" },
               rightPan: { label: "Reduced", expr: "some (x + 1)", badge: "Normal Form" },
               initialTilt: "balanced",
               stamp: "≡ rfl",
