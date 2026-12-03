@@ -42,9 +42,10 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
             caption:
               "A plain `List Nat` label lets messy lists sneak out of a buggy `sort`. Upgrade the label to a guarantee (`{ ys // ... }`) and Lean's bouncer gate stops bad outputs before your code runs!",
             durationMs: 3100,
-            highlightCode: "def preserveLen (xs : List Nat) :\n  { ys : List Nat // ys.length = xs.length } := ⟨xs, rfl⟩",
+            highlightCode:
+              "def isSorted : List Nat → Bool\n  | [] => true | [_] => true\n  | a :: b :: xs => if a ≤ b then isSorted (b :: xs) else false\ndef sortedList : { ys : List Nat // isSorted ys = true } := ⟨[1, 2, 3], rfl⟩",
             leanCheck:
-              "def preserveLenB (xs : List Nat) : { ys : List Nat // ys.length = xs.length } := ⟨xs, rfl⟩\nexample : (preserveLenB [3, 1, 2]).val = [3, 1, 2] := rfl",
+              "def isSortedB : List Nat → Bool\n  | [] => true | [_] => true\n  | a :: b :: xs => if a ≤ b then isSortedB (b :: xs) else false\ndef sortedListB : { ys : List Nat // isSortedB ys = true } := ⟨[1, 2, 3], rfl⟩\nexample : sortedListB.val = [1, 2, 3] ∧ isSortedB [3, 1, 2] = false := ⟨rfl, rfl⟩",
             funTip:
               "Tap the 4 lists below! Notice how `[3, 1, 2]` and `[1, 2]` bonk right off the quality-control gate.",
             visual: {
@@ -111,8 +112,8 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   coinType: "Bool",
                   outputLabel: "42",
                   outputType: "Nat",
-                  chuteShape: "box",
-                  note: "Dropping `true` morphs the exit chute into a **`Nat`** box!"
+                  chuteShape: "gem",
+                  note: "Dropping `true` morphs the exit chute into a **`Nat`** gem!"
                 },
                 {
                   id: "f",
@@ -122,19 +123,10 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   outputType: "String",
                   chuteShape: "ticket",
                   note: "Dropping `false` morphs the SAME function's exit chute into a **`String`** ticket!"
-                },
-                {
-                  id: "p",
-                  coinLabel: "proof",
-                  coinType: "Prop",
-                  outputLabel: "Verified!",
-                  outputType: "Theorem",
-                  chuteShape: "gem",
-                  note: "The same type language even checks full mathematical proofs!"
                 }
               ],
               activeSlot: 0,
-              hint: "Click `true`, `false`, and `proof` to watch the chute shape morph!"
+              hint: "Click `true` and `false` to watch the chute shape morph between `Nat` and `String`!"
             }
           },
           {
@@ -630,7 +622,7 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
             highlightCode:
               "#check maximum 3          -- Nat → Nat\n#check spaceBetween \"Hello \"  -- String → String",
             leanCheck:
-              "def myMaxB1 (n k : Nat) : Nat := if n < k then k else n\n#check (myMaxB1 3 : Nat → Nat)",
+              "def myMaxB1 (n k : Nat) : Nat := if n < k then k else n\ndef spaceBetweenB (a b : String) : String := a ++ b\n#check (myMaxB1 3 : Nat → Nat)\n#check (spaceBetweenB \"Hello \" : String → String)\nexample : (spaceBetweenB \"Hello \") \"Lean\" = \"Hello Lean\" := rfl",
             visual: {
               template: "vending-machine",
               mode: "curry",
@@ -704,9 +696,9 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "That's why arrows group to the **right**: `Nat → Nat → Nat` means `Nat → (Nat → Nat)` — take one `Nat`, hand back a mini-machine!",
             durationMs: 2800,
             highlightCode:
-              "Nat → Nat → Nat   =   Nat → (Nat → Nat)",
+              "Nat → Nat → Nat   =   Nat → (Nat → Nat)\nmaximum 5 8       =   (maximum 5) 8",
             leanCheck:
-              "def spaceBetweenB (a b : String) : String := String.append a b\nexample : (spaceBetweenB \"Hello \") \"Lean\" = \"Hello Lean\" := rfl",
+              "example : (Nat → Nat → Nat) = (Nat → (Nat → Nat)) := rfl\ndef myMaxB3 (a b : Nat) : Nat := if a < b then b else a\nexample : myMaxB3 5 8 = (myMaxB3 5) 8 := rfl",
             visual: {
               template: "balance-scale",
               title: "Right-Grouping Arrow Scale",
@@ -1039,7 +1031,7 @@ export const FPIL_CH1_EXPLANATIONS: readonly ParagraphExplanation[] = [
             leanCheck:
               "example (p q r : Prop) (h : p → q → r) (hp : p) : q → r := h hp",
             funTip:
-              "Click `hp` then `hq` in the Lemma Dispenser — partial proof application works just like `max 5`!",
+              "Click `hp` then `hp hq` in the Lemma Dispenser — partial proof application works just like `max 5`!",
             visual: {
               template: "vending-machine",
               mode: "curry",

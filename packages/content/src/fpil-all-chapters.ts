@@ -198,7 +198,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "i3",
-                  label: "zero side effects",
+                  label: "0 side effects",
                   detail: "No hidden I/O or global mutation sneaks into math expressions!",
                   badge: "safe"
                 }
@@ -1032,9 +1032,9 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             visual: {
               template: "proof-board",
               scopeLabel: "Custom ctor + Structure η",
-              hypotheses: [{ name: "p", type: "PtCP", used: true }],
+              hypotheses: [{ name: "p", type: "PtC", used: true }],
               tactic: { name: "rfl", note: "Works identically with custom `point ::`!", active: true },
-              goals: [{ expr: "PtCP.point p.x p.y = p ✓", status: "solved" }]
+              goals: [{ expr: "PtC.point p.x p.y = p ✓", status: "solved" }]
             }
           }
         ]
@@ -1154,7 +1154,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   name: "only true",
                   badge: "Missing false!",
                   pass: false,
-                  verdict: "Missing Case",
+                  verdict: "Incomplete Match",
                   reason: "Compile error: `missing cases: false` — caught before running!"
                 }
               ],
@@ -1357,7 +1357,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "tot",
                   name: "[] + x :: xs",
-                  badge: "Total + Shrinks",
+                  badge: "Total & Shrink",
                   pass: true,
                   verdict: "Total Fn!",
                   reason: "Covers both constructors and recurses strictly on smaller tail `xs`!"
@@ -1697,8 +1697,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   inputValue: "Nat",
                   inputBadge: "<Nat>",
                   resultingType: "PPoint Nat",
-                  sampleOutput: "{ x := 9, y := 2 }",
-                  note: "`replaceX (PP.mk 1 2) 9` infers `α = Nat` automatically!",
+                  sampleOutput: "⟨9, 2⟩",
+                  note: "`replaceX (PPoint.mk 1 2) 9` infers `α = Nat` automatically!",
                   role: "value",
                   selected: true
                 },
@@ -1707,7 +1707,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   inputValue: "String",
                   inputBadge: "<String>",
                   resultingType: "PPoint String",
-                  sampleOutput: "{ x := \"hi\", y := \"!\" }",
+                  sampleOutput: "⟨\"hi\", \"!\"⟩",
                   note: "Works identically on strings with zero code duplication!",
                   role: "type"
                 },
@@ -1716,7 +1716,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   inputValue: "Bool",
                   inputBadge: "<Bool>",
                   resultingType: "PPoint Bool",
-                  sampleOutput: "{ x := true, y := false }",
+                  sampleOutput: "⟨true, false⟩",
                   note: "Even primitive types work without Java boxing wrappers (`Integer`)!",
                   role: "proof"
                 }
@@ -1889,16 +1889,16 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   inputValue: "Annotate",
                   inputBadge: "([] : ...)",
                   resultingType: "List Nat",
-                  sampleOutput: "([] : List Nat)",
+                  sampleOutput: "[] : List Nat",
                   note: "Expected-type annotation pins down `α` on an empty list!",
                   role: "type"
                 },
                 {
                   id: "s3",
-                  inputValue: "@Explicit",
+                  inputValue: "@Arg",
                   inputBadge: "@List.nil",
                   resultingType: "List String",
-                  sampleOutput: "@List.nil String",
+                  sampleOutput: "@List.nil Str",
                   note: "`@` turns implicit `{α}` explicit, like Haskell's `TypeApplications`!",
                   role: "proof"
                 }
@@ -1949,8 +1949,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             caption:
               "Lean's `List.{u}`, `Option.{u}`, and `Prod.{u, v}` live polymorphically across EVERY universe `Type u` — click any floor of the tower below!",
             durationMs: 2800,
-            highlightCode: "#check @Option.map",
-            leanCheck: "#check @Option.map",
+            highlightCode: "#check @Option.map\nexample : Option.map List (some Nat) = some (List Nat) := rfl",
+            leanCheck: "#check @Option.map\nexample : Option.map List (some Nat) = some (List Nat) := rfl",
             visual: {
               template: "universe-tower",
               levels: [
@@ -1982,8 +1982,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "pl1",
                   buttonLabel: "For List Nat",
-                  leftExpr: "([1]++[2,3]).len",
-                  rightExpr: "1 + 2",
+                  leftExpr: "([1]++[2]).len",
+                  rightExpr: "1 + 1",
                   tilt: "balanced",
                   rule: "α := Nat",
                   note: "Instantiates `List.length_append` at `α = Nat` automatically!"
@@ -2028,10 +2028,10 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "pm2",
-                  inputValue: "Type→Type",
+                  inputValue: "Type u",
                   inputBadge: "u=1, v=1",
                   resultingType: "Option Type",
-                  sampleOutput: "some (List Nat)",
+                  sampleOutput: "some (List α)",
                   note: "Same `Option.map` lifts seamlessly to `Type 1`!",
                   role: "proof"
                 }
@@ -2140,14 +2140,14 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               items: [
                 {
                   id: "io1",
-                  label: "let s ← getStdin",
+                  label: "s ← getStdin",
                   detail: "`←` runs a real-world `IO` recipe and unwraps its result!",
                   badge: "IO",
                   active: true
                 },
                 {
                   id: "io2",
-                  label: "let n := s.upper",
+                  label: "n := s.toUpper",
                   detail: "`:=` runs pure string math — never touches files or screens!",
                   badge: "Pure"
                 },
@@ -2310,7 +2310,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Step the lens below — zero temporary variable names needed for quick nested `IO` calls!",
             visual: {
               template: "rewrite-lens",
-              title: "Nested `←` Elaboration",
+              title: "Nested ← Elaboration",
               goalBadge: "Auto-Hoist",
               steps: [
                 {
@@ -2341,8 +2341,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             caption:
               "Just like GHC's `RealWorld` token, evaluating the RHS yields an `IO` description, and executing `←` threads the linear world state through C code!",
             durationMs: 2800,
-            highlightCode: "#check (IO : Type → Type)",
-            leanCheck: "#check (IO : Type → Type)",
+            highlightCode: "#check (IO : Type → Type)\nexample : (IO : Type → Type) = (EIO IO.Error : Type → Type) := rfl",
+            leanCheck: "#check (IO : Type → Type)\nexample : (IO : Type → Type) = (EIO IO.Error : Type → Type) := rfl",
             visual: {
               template: "kitchen-assembly",
               mode: "recipe",
@@ -2401,8 +2401,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             caption:
               "Because `IO.RealWorld` has no public constructor, pure proofs can NEVER forge an OS token or smuggle side effects into `Prop` — test the gate below!",
             durationMs: 2900,
-            highlightCode: "#check @IO.println",
-            leanCheck: "#check @IO.println",
+            highlightCode: "#check @IO.println\nexample : (do let _ ← IO.println \"hi\"; pure 42 : IO Nat) = (IO.println \"hi\" >>= fun _ => pure 42) := rfl",
+            leanCheck: "#check @IO.println\nexample : (do let _ ← IO.println \"hi\"; pure 42 : IO Nat) = (IO.println \"hi\" >>= fun _ => pure 42) := rfl",
             funTip:
               "Click the 3 visitors below — `IO` stays strictly typed so Lean remains both a fast systems language AND a sound theorem prover!",
             visual: {
@@ -2759,7 +2759,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Step through the lens — no partial `head` or `!!` runtime bottoms anywhere!",
             visual: {
               template: "rewrite-lens",
-              title: "How `xs[2]` Desugars to `GetElem`",
+              title: "How xs[2] Desugars to GetElem",
               goalBadge: "Total Indexing",
               steps: [
                 {
@@ -3032,7 +3032,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             leanCheck:
               "inductive PosB1 where | one | succ : PosB1 → PosB1\ndef PosB1.plus : PosB1 → PosB1 → PosB1 | .one, k => .succ k | .succ n, k => .succ (n.plus k)\nexample : PosB1.one.plus .one = .succ .one := rfl",
             funTip:
-              "Tap `Pos (missing)` vs `Pos (wired!)` below — `failed to synthesize` just means a plug isn't on the shelf yet!",
+              "Tap `Pos (no +)` vs `Pos (wired!)` below — `failed to synthesize` just means a plug isn't on the shelf yet!",
             visual: {
               template: "adapter-socket",
               socketName: "+  ([Add α])",
@@ -3049,7 +3049,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "posBefore",
-                  typeName: "Pos (missing)",
+                  typeName: "Pos (no +)",
                   behavior: "No adapter on the shelf yet!",
                   sampleResult: "failed to synthesize HAdd Pos Pos Pos",
                   available: false,
@@ -3420,8 +3420,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             caption:
               "`Add α` automatically feeds into `HAdd α α α` via `instHAdd`, while custom mixed-type instances like `HAdd Pos Nat Pos` plug into the exact same `+` notation!",
             durationMs: 2800,
-            highlightCode: "#check @Add.add\n#check @HAdd.hAdd",
-            leanCheck: "#check @Add.add\n#check @HAdd.hAdd",
+            highlightCode: "#check @Add.add\n#check @HAdd.hAdd\nexample : HAdd.hAdd (2 : Nat) 3 = 5 := rfl",
+            leanCheck: "#check @Add.add\n#check @HAdd.hAdd\nexample : HAdd.hAdd (2 : Nat) 3 = 5 := rfl",
             funTip:
               "Click all 3 adapters below — notice how `failed to synthesize` pinpoints the exact missing class!",
             visual: {
@@ -3478,7 +3478,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   name: "Add Pos",
                   badge: "Semigroup ✓",
                   pass: true,
-                  verdict: "Synthesized",
+                  verdict: "Instance Found",
                   reason: "`Pos.plus` satisfies `Add Pos` cleanly!"
                 },
                 {
@@ -3494,7 +3494,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   name: "OfNat Pos 0",
                   badge: "No 0 in Pos",
                   pass: false,
-                  verdict: "Unsynthesized",
+                  verdict: "Synthesis Failed",
                   reason: "No fake zero element pollutes the positive numbers!"
                 }
               ],
@@ -3614,7 +3614,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Click steps 1, 2, 3 on the lens below — every `let x ← E` simply becomes `E >>= fun x =>`!",
             visual: {
               template: "rewrite-lens",
-              title: "Mechanical `do` → `>>=` Translation",
+              title: "Mechanical do → >>= Translation",
               goalBadge: "Exact Sugar",
               steps: [
                 {
@@ -3706,7 +3706,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Click steps 1–3 below — `do` eliminates callback pyramids just like `async`/`await`, except for ALL monads!",
             visual: {
               template: "rewrite-lens",
-              title: "Callback-Pyramid Eliminator (`do`)",
+              title: "Callback-Pyramid Eliminator (do)",
               goalBadge: "Zero Nesting",
               steps: [
                 {
@@ -3889,7 +3889,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "example : (do let _ ← some (); pure 7) = some 7 := rfl",
             visual: {
               template: "rewrite-lens",
-              title: "Sequencing Without Binding (`e1; e2`)",
+              title: "Sequencing Without Binding (e1; e2)",
               goalBadge: "Same Bind Rule",
               steps: [
                 {
@@ -3969,7 +3969,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "Left Identity Through do",
-              leftPan: { label: "do Block", expr: "do y←some x; ...", badge: "Surface" },
+              leftPan: { label: "do Block", expr: "do y←some x;..", badge: "Surface" },
               rightPan: { label: "Reduced", expr: "some (x + 1)", badge: "Normal Form" },
               initialTilt: "balanced",
               stamp: "≡ rfl",
@@ -4007,7 +4007,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "example (mx : Option Nat) (f : Nat → Option Nat) : (do let y ← mx; f y) = (mx >>= f) := rfl",
             visual: {
               template: "rewrite-lens",
-              title: "Kernel Term Behind `do`",
+              title: "Kernel Term Behind do",
               goalBadge: "Definitional rfl",
               steps: [
                 {
@@ -4363,7 +4363,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "example : Seq.seq (some (· + 1)) (fun () => some 41) = some 42 := rfl",
             visual: {
               template: "rewrite-lens",
-              title: "CBV-Friendly `<*>` Thunk Expansion",
+              title: "CBV-Friendly <*> Thunk Expansion",
               goalBadge: "Strict Short-Circuit",
               steps: [
                 {
@@ -4400,7 +4400,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "example : ((· + ·) <$> Except.ok 10 <*> Except.ok 5 : Except String Nat) = Except.ok 15 := rfl",
             visual: {
               template: "adapter-socket",
-              socketName: "[Applicative f]",
+              socketName: "Applicative f",
               socketSignature: "pure & Seq.seq",
               callExample: "g <$> a <*> b",
               adapters: [
@@ -4466,7 +4466,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "Applicative Homomorphism Law",
-              leftPan: { label: "Wrapped Apply", expr: "pure f <*> pure x", badge: "Option Nat" },
+              leftPan: { label: "Wrapped Apply", expr: "pure f<*>pure x", badge: "Option Nat" },
               rightPan: { label: "Apply Then Wrap", expr: "pure (f x)", badge: "Option Nat" },
               initialTilt: "balanced",
               stamp: "≡ rfl",
@@ -4474,7 +4474,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "ah1",
                   buttonLabel: "Unfold pure",
-                  leftExpr: "some f <*> some x",
+                  leftExpr: "some f<*>some x",
                   rightExpr: "some (f x)",
                   tilt: "balanced",
                   rule: "Option.seq",
@@ -4513,7 +4513,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "ai1",
                   buttonLabel: "v = none",
-                  leftExpr: "some id <*> none",
+                  leftExpr: "some id<*>none",
                   rightExpr: "none",
                   tilt: "balanced",
                   rule: "case none",
@@ -4615,19 +4615,19 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   id: "base",
                   label: "Id / IO Base",
                   badge: "Core",
-                  detail: "Widest foundation layer — either pure `Id` or real-world `IO` actions!"
+                  detail: "Widest foundation layer — either pure Id or real-world IO actions!"
                 },
                 {
                   id: "state",
                   label: "StateT Nat",
                   badge: "Score",
-                  detail: "Middle tier adds a running counter you can inspect (`get`) and bump (`modify`)!"
+                  detail: "Middle tier adds a running counter you can inspect (get) and bump (modify)!"
                 },
                 {
                   id: "reader",
                   label: "ReaderT String",
                   badge: "Settings",
-                  detail: "Top tier adds shared read-only settings (`read`) visible everywhere inside!",
+                  detail: "Top tier adds shared read-only settings (read) visible everywhere inside!",
                   active: true
                 }
               ],
@@ -4652,7 +4652,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               adapters: [
                 {
                   id: "el1",
-                  typeName: "StateM → OptT",
+                  typeName: "State→OptT",
                   instanceName: "MonadLift (StateM Nat)",
                   behavior: "Lifts `modify` / `get` right up into `OptionT`!",
                   sampleResult: "(step.run.run 5).1 = some 6",
@@ -4687,7 +4687,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             highlightCode:
               "(runApp.run \"v1\" |>.run 0).1  -- \"v1:1\"",
             leanCheck:
-              "example : ((ReaderT.run (do pure s!\"{← read}!\" : ReaderT String Id String) \"ok\") : String) = \"ok!\" := rfl",
+              "abbrev AppB3 := ReaderT String (StateT Nat Id)\ndef runAppB3 : AppB3 String := do\n  let tag ← read\n  modify (· + 1)\n  let n ← get\n  pure s!\"{tag}:{n}\"\nexample : (runAppB3.run \"v1\" |>.run 0).1 = \"v1:1\" := rfl",
             visual: {
               template: "kitchen-assembly",
               mode: "recipe",
@@ -4738,9 +4738,9 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               subtitle: "Click any middleware tier from bottom runtime to outer DI config:",
               items: [
                 { id: "m0", label: "Id / IO", badge: "Runtime", detail: "Bottom base monad executing pure values or OS I/O." },
-                { id: "m1", label: "ExceptT Err", badge: "Errors", detail: "Structured typed exceptions (`throw` / `tryCatch`)!" },
-                { id: "m2", label: "StateT Nat", badge: "State", detail: "Explicit scoped state (`get` / `modify`) — zero globals!" },
-                { id: "m3", label: "ReaderT Cfg", badge: "Config", detail: "Read-only injected configuration (`read`)!", active: true }
+                { id: "m1", label: "ExceptT Err", badge: "Errors", detail: "Structured typed exceptions (throw / tryCatch)!" },
+                { id: "m2", label: "StateT Nat", badge: "State", detail: "Explicit scoped state (get / modify) — zero globals!" },
+                { id: "m3", label: "ReaderT Cfg", badge: "Config", detail: "Read-only injected configuration (read)!", active: true }
               ]
             }
           },
@@ -4825,10 +4825,10 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               title: "Composing ReaderT + StateT + OptionT Over Id",
               subtitle: "Click any transformer layer to see its underlying representation:",
               items: [
-                { id: "fl0", label: "Id", badge: "Base", detail: "`Id α = α` — pure identity foundation with zero effects." },
-                { id: "fl1", label: "OptionT Id", badge: "Maybe", detail: "`OptionT m α := m (Option α)` — short-circuiting failure!" },
-                { id: "fl2", label: "StateT Nat", badge: "State", detail: "`StateT σ m α := σ → m (α × σ)` — strict threaded state!" },
-                { id: "fl3", label: "ReaderT Str", badge: "Env", detail: "`ReaderT ρ m α := ρ → m α` — immutable environment!", active: true }
+                { id: "fl0", label: "Id", badge: "Base", detail: "Id α = α — pure identity foundation with zero effects." },
+                { id: "fl1", label: "OptionT Id", badge: "Maybe", detail: "OptionT m α := m (Option α) — short-circuiting failure!" },
+                { id: "fl2", label: "StateT Nat", badge: "State", detail: "StateT σ m α := σ → m (α × σ) — strict threaded state!" },
+                { id: "fl3", label: "ReaderT Str", badge: "Env", detail: "ReaderT ρ m α := ρ → m α — immutable environment!", active: true }
               ]
             }
           },
@@ -4839,9 +4839,9 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "`MonadLift` defines ONE hop (`m → T m`), and `MonadLiftT` chains hops transitively at compile time — click the adapters below!",
             durationMs: 2900,
             highlightCode:
-              "#check @MonadLift.monadLift\n#check @MonadLiftT.monadLift",
+              "#check @MonadLift.monadLift\n#check @MonadLiftT.monadLift\nexample : (MonadLiftT.monadLift (pure 7 : Id Nat) : OptionT Id Nat).run = some 7 := rfl",
             leanCheck:
-              "#check @MonadLift.monadLift\n#check @MonadLiftT.monadLift",
+              "#check @MonadLift.monadLift\n#check @MonadLiftT.monadLift\nexample : (MonadLiftT.monadLift (pure 7 : Id Nat) : OptionT Id Nat).run = some 7 := rfl",
             visual: {
               template: "adapter-socket",
               socketName: "MonadLiftT",
@@ -4867,7 +4867,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "ml3",
-                  typeName: "3-hop IO→Meta",
+                  typeName: "IO → MetaM",
                   instanceName: "Compiler stack lift",
                   behavior: "Lifts `IO` cleanly into deep `MetaM`/`TacticM` stacks!",
                   sampleResult: "zero `lift . lift . lift` noise!",
@@ -4932,9 +4932,9 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               title: "Algebraic Transformer Layers Over Id",
               subtitle: "Click each layer to inspect its definitional collapse over `Id`:",
               items: [
-                { id: "pl0", label: "Id α = α", badge: "Unit", detail: "Trivial base monad — setting `m := Id` recovers standalone monads!" },
-                { id: "pl1", label: "StateT σ Id", badge: "= StateM", detail: "Definitionally identical to `StateM σ` — zero duplicated definitions!", active: true },
-                { id: "pl2", label: "OptionT m", badge: "m (Opt α)", detail: "Adds partiality cleanly with lawful `OptionT.lift` morphism!" }
+                { id: "pl0", label: "Id α = α", badge: "Unit", detail: "Trivial base monad — setting m := Id recovers standalone monads!" },
+                { id: "pl1", label: "StateT σ Id", badge: "= StateM", detail: "Definitionally identical to StateM σ — zero duplicated definitions!", active: true },
+                { id: "pl2", label: "OptionT m", badge: "m (Opt α)", detail: "Adds partiality cleanly with lawful OptionT.lift morphism!" }
               ]
             }
           },
@@ -5103,7 +5103,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "inductive VectB2 (α : Type) : Nat → Type where | nil : VectB2 α 0 | cons : α → VectB2 α n → VectB2 α (n + 1)\n#check (VectB2.nil : VectB2 String 0)\n#check (VectB2.cons \"egg\" .nil : VectB2 String 1)",
             visual: {
               template: "dependent-dial",
-              title: "Dial Any Egg-Carton Size `n`",
+              title: "Dial Any Egg-Carton Size n",
               signature: "Vect String (n : Nat) : Type",
               inputParam: "length n",
               cases: [
@@ -5192,7 +5192,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Turn the dial — notice you don't even write `(.nil, .cons ..)` cases because Lean knows both lengths equal `n`!",
             visual: {
               template: "dependent-dial",
-              title: "Shared Length Index `n` in `Vect.zip`",
+              title: "Shared Length Index n in Vect.zip",
               signature: "Vect.zip : Vect α n → Vect β n → Vect (α × β) n",
               inputParam: "shared n",
               cases: [
@@ -5220,7 +5220,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   inputValue: "n = 3",
                   inputBadge: "3 pairs",
                   resultingType: "Vect (α×β) 3",
-                  sampleOutput: "3 matched pairs",
+                  sampleOutput: "3 exact pairs",
                   note: "Zero silent truncation and zero runtime length checks!",
                   role: "proof"
                 }
@@ -5316,7 +5316,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Spin `n` below — no `TypeFamilies` or `Singletons` library required to put `Nat` in a type!",
             visual: {
               template: "dependent-dial",
-              title: "Native Term-Level Index `n : Nat`",
+              title: "Native Term-Level Index n : Nat",
               signature: "Vect (α : Type) : Nat → Type",
               inputParam: "n : Nat",
               cases: [
@@ -5334,7 +5334,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   inputValue: "2",
                   inputBadge: "Nat",
                   resultingType: "Vect String 2",
-                  sampleOutput: ".cons \"a\" (.cons \"b\" .nil)",
+                  sampleOutput: ".cons \"a\" ...",
                   note: "Every `.cons` increments the index `n → n + 1`!",
                   role: "type"
                 },
@@ -5477,7 +5477,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "inductive VectP2 (α : Type) : Nat → Type where | nil : VectP2 α 0 | cons : α → VectP2 α n → VectP2 α (n + 1)\ndef VectP2.tail : VectP2 α (n + 1) → VectP2 α n | .cons _ xs => xs\nexample : (VectP2.cons 1 (.cons 2 .nil)).tail = .cons 2 .nil := rfl",
             visual: {
               template: "dependent-dial",
-              title: "Parameter `α` Fixed · Index `n` Varies",
+              title: "Parameter α Fixed · Index n Varies",
               signature: "Vect.tail : Vect α (n + 1) → Vect α n",
               inputParam: "input n+1",
               cases: [
@@ -5573,9 +5573,9 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Try clicking “▶ Push Base”, “Break Base”, and “Break Step” below! Step 1 proves `k = 0` (`0 + 0 = 0`). Step 2 assumes `0 + n = n` (`ih`) and shows `0 + (n + 1) = n + 1`!",
             durationMs: 3200,
             highlightCode:
-              "theorem plus_zero_left (k : Nat) : 0 + k = k := by\n  induction k with\n  | zero => rfl\n  | succ n ih => exact congrArg (· + 1) ih",
+              "theorem plus_zero_left (k : Nat) : 0 + k = k := by\n  induction k with\n  | zero => rfl\n  | succ n ih => rw [Nat.add_succ, ih]",
             leanCheck:
-              "theorem plus_zero_leftB (k : Nat) : 0 + k = k := by\n  induction k with\n  | zero => rfl\n  | succ n ih => exact congrArg (· + 1) ih",
+              "theorem plus_zero_leftB (k : Nat) : 0 + k = k := by\n  induction k with\n  | zero => rfl\n  | succ n ih => rw [Nat.add_succ, ih]",
             funTip:
               "Try breaking Base vs breaking Step below — you need BOTH to knock down every number forever!",
             visual: {
@@ -5720,7 +5720,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "example (α : Type) (x : α) (xs : List α) (ih : xs ++ [] = xs) : (x :: xs) ++ [] = x :: xs := by rw [List.cons_append, ih]",
             visual: {
               template: "rewrite-lens",
-              title: "Rewriting the Tail Using `ih`",
+              title: "Rewriting the Tail Using ih",
               goalBadge: "Goal: x :: xs",
               steps: [
                 {
@@ -5861,16 +5861,16 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             visual: {
               template: "balance-scale",
               title: "Cons Step Length Balance",
-              leftPan: { label: "LHS", expr: "((x::xs)++ys).len", badge: "Cons" },
-              rightPan: { label: "RHS", expr: "(xs.len+1)+ys.len", badge: "Sum" },
+              leftPan: { label: "LHS", expr: "len(x::xs++ys)", badge: "Cons" },
+              rightPan: { label: "RHS", expr: "(|xs|+1)+|ys|", badge: "Sum" },
               initialTilt: "balanced",
               stamp: "simp [ih]",
               steps: [
                 {
                   id: "fl1",
                   buttonLabel: "Unfold len",
-                  leftExpr: "(xs++ys).len + 1",
-                  rightExpr: "(xs.len+ys.len)+1",
+                  leftExpr: "len(xs++ys)+1",
+                  rightExpr: "(|xs|+|ys|)+1",
                   tilt: "balanced",
                   rule: "Nat.succ_add",
                   note: "Both sides pull `+ 1` to the outside!"
@@ -5878,8 +5878,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "fl2",
                   buttonLabel: "Rewrite ih",
-                  leftExpr: "(xs.len+ys.len)+1",
-                  rightExpr: "(xs.len+ys.len)+1",
+                  leftExpr: "(|xs|+|ys|)+1",
+                  rightExpr: "(|xs|+|ys|)+1",
                   tilt: "balanced",
                   rule: "ih ✓",
                   note: "Substitutes `(xs ++ ys).length` via `ih` — QED!"
@@ -5928,20 +5928,20 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   triggerLabel: "1. Stuck IH",
                   contextItems: [
                     { name: "a", value: "fixed Nat", visible: true },
-                    { name: "ih", value: "sumAcc xs a = a + xs.sum", visible: true, highlight: true }
+                    { name: "ih", value: "sumAcc xs a = a+s", visible: true, highlight: true }
                   ],
                   goalOrResult: "sumAcc xs (a+x) = a + (x+xs.sum)",
-                  note: "STUCK! `ih` only talks about `a`, NOT the updated accumulator `a + x`!"
+                  note: "STUCK! `ih : sumAcc xs a = a + xs.sum` only talks about `a`, NOT the updated accumulator `a + x`!"
                 },
                 {
                   id: "gq2",
                   triggerLabel: "2. generalizing a",
                   contextItems: [
                     { name: "a", value: "Nat", visible: true },
-                    { name: "ih", value: "∀ a, sumAcc xs a = a + xs.sum", visible: true, highlight: true }
+                    { name: "ih", value: "∀a, sumAcc = a+s", visible: true, highlight: true }
                   ],
                   goalOrResult: "ih (a + x) matches!",
-                  note: "`generalizing a` puts `∀ a` inside `ih` so we can instantiate it at `a + x`!"
+                  note: "`generalizing a` puts `∀ a, sumAcc xs a = a + xs.sum` inside `ih` so we can instantiate it at `a + x`!"
                 },
                 {
                   id: "gq3",
@@ -6076,7 +6076,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             highlightCode:
               "naiveSum [1, 2, 3, 4] → 1 + (2 + (3 + (4 + 0)))\nsumTail 0 [1, 2, 3, 4] → reuses 1 single bowl!",
             leanCheck:
-              "def naiveSumB : List Nat → Nat | [] => 0 | x :: xs => x + naiveSumB xs\nexample : naiveSumB [1, 2, 3, 4] = 10 := rfl",
+              "def naiveSumB : List Nat → Nat | [] => 0 | x :: xs => x + naiveSumB xs\ndef sumTailB1 (acc : Nat) : List Nat → Nat | [] => acc | x :: xs => sumTailB1 (x + acc) xs\nexample : sumTailB1 0 [1, 2, 3, 4] = naiveSumB [1, 2, 3, 4] ∧ naiveSumB [1, 2, 3, 4] = 10 := ⟨rfl, rfl⟩",
             funTip:
               "Tap “Step →” below to watch the red plate tower wobble while the green mixing bowl stays calm at depth 1!",
             visual: {
@@ -6114,7 +6114,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "def revAccB (acc : List Nat) : List Nat → List Nat | [] => acc | x :: xs => revAccB (x :: acc) xs\nexample : revAccB [] [1, 2, 3] = [3, 2, 1] := rfl",
             visual: {
               template: "bouncer-gate",
-              title: "Can You Spot a True Tail Call?",
+              title: "Spot the Tail-Recursive Calls!",
               gateRule: "Nothing may wait AFTER the recursive call finishes!",
               scannerLabel: "Tail-Call Spotter",
               visitors: [
@@ -6123,15 +6123,15 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   name: "sumTail a' xs",
                   badge: "Very Last Op ✓",
                   pass: true,
-                  verdict: "True Tail Call",
+                  verdict: "Loops in 1 Bowl!",
                   reason: "Addition happens BEFORE the call — Lean turns this straight into a fast loop!"
                 },
                 {
                   id: "tc2",
-                  name: "x + naiveSum xs",
+                  name: "x + naiveSum",
                   badge: "x + Waits!",
                   pass: false,
-                  verdict: "Not Tail Call",
+                  verdict: "Grows Plate Stack",
                   reason: "`x +` has to wait on the stack until `naiveSum xs` returns!"
                 },
                 {
@@ -6139,8 +6139,8 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   name: "revAcc a' xs",
                   badge: "Very Last Op ✓",
                   pass: true,
-                  verdict: "Reuses 1 Bowl",
-                  reason: "Builds `x :: acc` first, then jumps straight to `revAcc` with zero stack growth!"
+                  verdict: "1-Frame Reversal",
+                  reason: "Builds `x :: acc` first, then jumps straight to `revAcc` with constant stack!"
                 }
               ],
               activeVisitor: 0
@@ -6244,7 +6244,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               visitors: [
                 {
                   id: "to1",
-                  name: "countTail (a+1)",
+                  name: "countTail a'",
                   badge: "Tail Position",
                   pass: true,
                   verdict: "Compiled Loop",
@@ -6362,7 +6362,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "fp2",
-                  name: "f x :: map f xs",
+                  name: "f x :: map xs",
                   badge: "Outer :: !",
                   pass: false,
                   verdict: "Grows Stack",
@@ -6414,7 +6414,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
             id: "p1",
             stepBadge: "1. Strengthened Invariant Scale",
             caption:
-              "Generalizing `a` exposes the exact loop invariant `fastP1 a xs = a + specP1 xs` — click through the inductive step on the balance scale below!",
+              "Generalizing `a` exposes the exact loop invariant `fast a xs = a + spec xs` — click through the inductive step on the balance scale below!",
             durationMs: 3000,
             highlightCode:
               "theorem fast_inv (xs : List Nat) (a : Nat) : fast a xs = a + spec xs := by\n  induction xs generalizing a <;> simp [fast, spec, Nat.add_assoc, *]",
@@ -6426,7 +6426,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               template: "balance-scale",
               title: "Strengthened Loop Invariant Balance",
               leftPan: { label: "Tail Fast", expr: "fast a (x::xs)", badge: "O(1) Stack" },
-              rightPan: { label: "Spec Sum", expr: "a + spec (x::xs)", badge: "Easy Spec" },
+              rightPan: { label: "Spec Sum", expr: "a+spec (x::xs)", badge: "Easy Spec" },
               initialTilt: "balanced",
               stamp: "∀ a, Inv ✓",
               steps: [
@@ -6467,7 +6467,7 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               title: "Proof-Friendly Spec vs @[csimp] Fast Loop",
               stations: [
                 { id: "ps1", label: "Step 1", item: "inv holds", status: "ok", note: "Spec unfolds structurally; fast loop updates accumulator `a`!" },
-                { id: "ps2", label: "Step 2", item: "inv holds", status: "ok", note: "`fastP_inv` guarantees identical semantics at every step!" },
+                { id: "ps2", label: "Step 2", item: "inv holds", status: "ok", note: "`fast_inv` guarantees identical semantics at every step!" },
                 { id: "ps3", label: "Step 3", item: "inv holds", status: "ok", note: "Proofs stay simple on `spec`; runtime stays O(1) stack on `fast`!" },
                 { id: "ps4", label: "Step 4", item: "QED + O(1)", status: "ok", note: "Zero tension between clean specs and C-speed execution!" }
               ],
@@ -6489,34 +6489,34 @@ export const FPIL_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = [
               "Setting `a := 0` yields `fast 0 xs = spec xs` — the exact theorem shape `@[csimp]` needs to transparently upgrade compiled calls!",
             durationMs: 2700,
             highlightCode:
-              "example (xs : List Nat) : fastP 0 xs = specP xs := by simp [fastP_inv]",
+              "example (xs : List Nat) : fast 0 xs = spec xs := by simp [fast_inv]",
             leanCheck:
               "def specP3 : List Nat → Nat | [] => 0 | x :: xs => x + specP3 xs\ndef fastP3 (a : Nat) : List Nat → Nat | [] => a | x :: xs => fastP3 (a + x) xs\ntheorem fastP3_inv (xs : List Nat) (a : Nat) : fastP3 a xs = a + specP3 xs := by\n  induction xs generalizing a <;> simp [fastP3, specP3, Nat.add_assoc, *]\nexample (xs : List Nat) : fastP3 0 xs = specP3 xs := by simp [fastP3_inv]",
             visual: {
               template: "balance-scale",
               title: "Top-Level Spec = Fast Equivalence",
-              leftPan: { label: "Fast Impl", expr: "fastP 0 xs", badge: "O(1) Loop" },
-              rightPan: { label: "Simple Spec", expr: "specP xs", badge: "Proof Target" },
+              leftPan: { label: "Fast Impl", expr: "fast 0 xs", badge: "O(1) Loop" },
+              rightPan: { label: "Simple Spec", expr: "spec xs", badge: "Proof Target" },
               initialTilt: "balanced",
               stamp: "csimp Ready",
               steps: [
                 {
                   id: "cs1",
-                  buttonLabel: "Use fastP_inv",
-                  leftExpr: "0 + specP xs",
-                  rightExpr: "specP xs",
+                  buttonLabel: "Use fast_inv",
+                  leftExpr: "0 + spec xs",
+                  rightExpr: "spec xs",
                   tilt: "balanced",
-                  rule: "fastP_inv xs 0",
+                  rule: "fast_inv xs 0",
                   note: "Specializes the strengthened invariant at `a := 0`!"
                 },
                 {
                   id: "cs2",
                   buttonLabel: "Eliminate 0 +",
-                  leftExpr: "specP xs",
-                  rightExpr: "specP xs",
+                  leftExpr: "spec xs",
+                  rightExpr: "spec xs",
                   tilt: "balanced",
                   rule: "Nat.zero_add",
-                  note: "Proves `fastP 0 = specP` — safe for `@[csimp]` replacement!"
+                  note: "Proves `fast 0 = spec` — safe for `@[csimp]` replacement!"
                 }
               ]
             }

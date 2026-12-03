@@ -466,8 +466,8 @@ export const FPIL_MONAD_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 {
                   id: "m3",
                   buttonLabel: "bind_assoc",
-                  leftExpr: "(mx >>= f) >>= g",
-                  rightExpr: "mx >>= (f >=> g)",
+                  leftExpr: "(m >>= f) >>= g",
+                  rightExpr: "m >>= (f >=> g)",
                   tilt: "balanced",
                   rule: "Associativity",
                   note: "Justifies flattening arbitrarily nested `do` blocks safely!"
