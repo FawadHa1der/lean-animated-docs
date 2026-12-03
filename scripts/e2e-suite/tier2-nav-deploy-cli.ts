@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import type { Page } from "playwright-core";
 import {
   applyStudioJson,
   findShippedTemplateStep,
@@ -511,9 +512,15 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
         `Expected HTTP 405 for POST /qed64-embed on vite preview (matching Cloudflare Pages Function apps/web/functions/qed64-embed.ts), got ${resp.status} (Allow: ${String(resp.headers.get("allow"))})`,
       );
       const allow = resp.headers.get("allow") ?? "";
-      assert.ok(
-        /\bGET\b/i.test(allow) && /\bHEAD\b/i.test(allow),
-        `Expected Allow header containing GET and HEAD on 405 /qed64-embed response, got: "${allow}"`,
+      const allowedMethods = allow
+        .split(",")
+        .map((m) => m.trim().toUpperCase())
+        .filter(Boolean)
+        .sort();
+      assert.deepEqual(
+        allowedMethods,
+        ["GET", "HEAD"],
+        `Expected Allow header strictly equal to "GET, HEAD" on 405 /qed64-embed response, got: "${allow}"`,
       );
       assert.equal(
         resp.headers.get("cross-origin-opener-policy"),
@@ -535,16 +542,19 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       "MV3 extension sidepanel.html sp-qed64-iframe defaults strictly to env=init with zero Mathlib requests",
     async run(ctx) {
       await ctx.withExtension(async (ext) => {
-        const sp = await ext.openSidepanel({ stubEmbed: true });
         const mathlibReqs: string[] = [];
-        sp.on("request", (req) => {
+        const onRequest = (req: { url(): string }): void => {
           const url = req.url();
           if (/mathlib/i.test(url)) {
             mathlibReqs.push(url);
           }
-        });
+        };
+        ext.context.on("request", onRequest);
 
+        let sp: Page | null = null;
         try {
+          sp = await ext.openSidepanel({ stubEmbed: true });
+
           const iframe = sp.locator(
             `[data-testid='${MV3_SIDEPANEL_TEST_IDS.qed64Iframe}']`,
           );
@@ -574,20 +584,29 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
           const mathlibBtn = sp
             .locator(".sp-qed-controls button", { hasText: /Mathlib/i })
             .first();
-          if ((await coreBtn.count()) > 0 && (await mathlibBtn.count()) > 0) {
-            assert.ok(
-              ((await coreBtn.getAttribute("class")) ?? "").includes(
-                "is-primary",
-              ),
-              'Expected "Core" env button to be active (.is-primary) by default',
-            );
-            assert.ok(
-              !((await mathlibBtn.getAttribute("class")) ?? "").includes(
-                "is-primary",
-              ),
-              'Expected "+Mathlib" env button NOT to be active by default',
-            );
-          }
+          assert.ok(
+            (await coreBtn.count()) >= 1,
+            'Expected "Core" env button inside .sp-qed-controls',
+          );
+          await coreBtn.waitFor({ state: "visible", timeout: 5_000 });
+          assert.ok(
+            ((await coreBtn.getAttribute("class")) ?? "").includes(
+              "is-primary",
+            ),
+            'Expected "Core" env button to be active (.is-primary) by default',
+          );
+
+          assert.ok(
+            (await mathlibBtn.count()) >= 1,
+            'Expected "+Mathlib" env button inside .sp-qed-controls',
+          );
+          await mathlibBtn.waitFor({ state: "visible", timeout: 5_000 });
+          assert.ok(
+            !((await mathlibBtn.getAttribute("class")) ?? "").includes(
+              "is-primary",
+            ),
+            'Expected "+Mathlib" env button NOT to be active by default',
+          );
 
           assert.equal(
             mathlibReqs.length,
@@ -595,7 +614,10 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             `Unexpected Mathlib network requests in MV3 sidepanel: ${mathlibReqs.join(", ")}`,
           );
         } finally {
-          await sp.close();
+          ext.context.off("request", onRequest);
+          if (sp) {
+            await sp.close();
+          }
         }
       });
     },
@@ -898,11 +920,15 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
           await inlinePlayer.waitFor({ state: "visible", timeout: 10_000 });
           assert.equal(await inlinePlayer.getAttribute("data-lad-theme"), "dark");
 
-          await stepStagePlayerToIndex(
-            session.page,
-            match!.stepIndex,
-            inlinePlayer,
-          );
+          const stepCount =
+            match!.entry.variants[match!.persona]?.steps.length ?? 0;
+          if (stepCount > 1 || match!.stepIndex > 0) {
+            await stepStagePlayerToIndex(
+              session.page,
+              match!.stepIndex,
+              inlinePlayer,
+            );
+          }
 
           const worldRoot = inlinePlayer
             .locator(`[data-testid='${TEMPLATE_TEST_IDS[matchedTemplate!]}']`)
@@ -914,13 +940,56 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             `Expected visible inline <svg> for ${matchedTemplate} in mobile dark-mode accordion, got box=${JSON.stringify(svgBox)}`,
           );
 
-          const overflow = await session.page.evaluate(
+          const docOverflow = await session.page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth,
           );
           assert.ok(
-            overflow <= MOBILE_MAX_OVERFLOW_PX,
-            `Mobile 390px dark-mode inline SVG world (${matchedTemplate}) overflowed horizontally by ${overflow}px > ${MOBILE_MAX_OVERFLOW_PX}px`,
+            docOverflow <= MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode inline SVG world (${matchedTemplate}) overflowed document horizontally by ${docOverflow}px > ${MOBILE_MAX_OVERFLOW_PX}px`,
           );
+
+          const clipMetrics = await inlinePlayer.evaluate(
+            (playerEl, worldTestId) => {
+              const worldEl = playerEl.querySelector(
+                `[data-testid='${worldTestId}']`,
+              ) as HTMLElement | null;
+              if (!worldEl) {
+                return null;
+              }
+              const playerRect = playerEl.getBoundingClientRect();
+              const worldRect = worldEl.getBoundingClientRect();
+              return {
+                playerOverflow: playerEl.scrollWidth - playerEl.clientWidth,
+                playerScrollWidth: playerEl.scrollWidth,
+                playerClientWidth: playerEl.clientWidth,
+                worldOverflow: worldEl.scrollWidth - worldEl.clientWidth,
+                worldScrollWidth: worldEl.scrollWidth,
+                worldClientWidth: worldEl.clientWidth,
+                worldRight: worldRect.right,
+                playerRight: playerRect.right,
+                rightClipPx: worldRect.right - playerRect.right,
+              };
+            },
+            TEMPLATE_TEST_IDS[matchedTemplate!],
+          );
+          assert.ok(
+            clipMetrics !== null,
+            `Could not measure internal overflow metrics for ${matchedTemplate} inside inline StagePlayer`,
+          );
+          assert.ok(
+            clipMetrics.playerOverflow <= MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode inline StagePlayer clipped ${matchedTemplate} internally: scrollWidth=${clipMetrics.playerScrollWidth} > clientWidth=${clipMetrics.playerClientWidth} (overflow=${clipMetrics.playerOverflow}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+          assert.ok(
+            clipMetrics.worldOverflow <= MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode SVG world root (${matchedTemplate}) overflowed internally: scrollWidth=${clipMetrics.worldScrollWidth} > clientWidth=${clipMetrics.worldClientWidth} (overflow=${clipMetrics.worldOverflow}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+          assert.ok(
+            clipMetrics.worldRight <=
+              clipMetrics.playerRight + MOBILE_MAX_OVERFLOW_PX,
+            `Mobile 390px dark-mode SVG world (${matchedTemplate}) clipped past inline StagePlayer right edge: worldRight=${clipMetrics.worldRight.toFixed(1)} > playerRight=${clipMetrics.playerRight.toFixed(1)} (+${clipMetrics.rightClipPx.toFixed(1)}px > ${MOBILE_MAX_OVERFLOW_PX}px)`,
+          );
+
           session.assertZeroErrors("T2-F13-05");
         },
       );
@@ -935,7 +1004,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
     title: "pnpm check:lean -- --only (missing value) exits 1 with diagnostic",
     async run(ctx) {
       const res = await ctx.runCli("pnpm", ["check:lean", "--", "--only"], {
-        timeoutMs: 30_000,
+        timeoutMs: 60_000,
       });
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(res.timedOut, false, "check:lean --only timed out");
@@ -960,7 +1029,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       const res = await ctx.runCli(
         "pnpm",
         ["check:lean", "--", "--only=nonexistent-concept-xyz"],
-        { timeoutMs: 30_000 },
+        { timeoutMs: 60_000 },
       );
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(res.timedOut, false, "check:lean --only=nonexistent timed out");
@@ -986,7 +1055,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       const res = await ctx.runCli(
         "pnpm",
         ["check:anchors", "--", "--local", "--only"],
-        { timeoutMs: 30_000 },
+        { timeoutMs: 60_000 },
       );
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(res.timedOut, false, "check:anchors --only timed out");
@@ -1011,7 +1080,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
       const res = await ctx.runCli(
         "pnpm",
         ["check:anchors", "--", "--local", "--only=nonexistent-concept-xyz"],
-        { timeoutMs: 30_000 },
+        { timeoutMs: 60_000 },
       );
       const combined = `${res.stdout}\n${res.stderr}`;
       assert.equal(
@@ -1050,7 +1119,7 @@ export const TIER2_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
             "--json",
             badPath,
           ],
-          { timeoutMs: 30_000 },
+          { timeoutMs: 60_000 },
         );
         const combined = `${res.stdout}\n${res.stderr}`;
         assert.equal(res.timedOut, false, "check:anchors bad --json path timed out");

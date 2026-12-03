@@ -42,6 +42,7 @@ function rawHttpRequest(
       },
       (res) => {
         const chunks: Buffer[] = [];
+        res.on("error", reject);
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
         res.on("end", () => {
           resolve({
@@ -629,9 +630,15 @@ export const TIER2_READER_COVERAGE_TESTS: readonly E2ETestCase[] = [
         `Expected HTTP 405 for POST /snapshots/init-only/index.json on vite preview (matching Cloudflare Pages Function functions/snapshots/[[path]].ts), got ${resp.status} (Allow: ${String(resp.headers.get("allow"))})`,
       );
       const allow = resp.headers.get("allow") ?? "";
-      assert.ok(
-        /\bGET\b/i.test(allow) && /\bHEAD\b/i.test(allow),
-        `Expected Allow header containing GET and HEAD on 405 response, got: "${allow}"`,
+      const allowedMethods = allow
+        .split(",")
+        .map((m) => m.trim().toUpperCase())
+        .filter(Boolean)
+        .sort();
+      assert.deepEqual(
+        allowedMethods,
+        ["GET", "HEAD"],
+        `Expected Allow header strictly equal to "GET, HEAD" on 405 response, got: "${allow}"`,
       );
       for (const [headerName, expectedValue] of Object.entries(
         ISOLATION_HEADERS,

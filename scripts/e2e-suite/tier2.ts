@@ -5,11 +5,11 @@ import { TIER2_READER_COVERAGE_TESTS } from "./tier2-reader-coverage.js";
 import { TIER2_TEMPLATES_PLAYER_TESTS } from "./tier2-templates-player.js";
 import type { E2ETestCase, FeatureId } from "./types.js";
 
-export const TIER2_TESTS: readonly E2ETestCase[] = [
+export const TIER2_TESTS: readonly E2ETestCase[] = Object.freeze([
   ...TIER2_READER_COVERAGE_TESTS,
   ...TIER2_TEMPLATES_PLAYER_TESTS,
   ...TIER2_NAV_DEPLOY_CLI_TESTS,
-];
+]);
 
 const TIER2_ID_PATTERN = /^T2-F(0[1-9]|1[0-4])-0[1-5]$/;
 
@@ -52,6 +52,10 @@ function assertTier2RegistryInvariants(tests: readonly E2ETestCase[]): void {
     assert.ok(
       featureCounts.has(primaryFeature),
       `Tier 2 test "${test.id}" references unknown FeatureId "${String(primaryFeature)}"`,
+    );
+    assert.ok(
+      test.id.startsWith(`T2-${primaryFeature}-`),
+      `Tier 2 test "${test.id}" prefix must match primary FeatureId "${primaryFeature}"`,
     );
     featureCounts.set(primaryFeature, (featureCounts.get(primaryFeature) ?? 0) + 1);
   }

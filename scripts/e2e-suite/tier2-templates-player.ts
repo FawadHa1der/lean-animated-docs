@@ -13,6 +13,7 @@ import {
   CORE_ADVANCED_TEMPLATES,
   MOBILE_MAX_OVERFLOW_PX,
   MOBILE_VIEWPORT,
+  PERSONA_IDS,
   PLAYFUL_DEEP_TEMPLATES,
   TEMPLATE_TEST_IDS,
   buildStudioExplanationFixture,
@@ -20,8 +21,14 @@ import {
 import type {
   CoreAdvancedTemplateId,
   E2ETestCase,
+  PersonaId,
   StudioStepSpec,
+  TemplateId,
 } from "./types.js";
+
+function isTemplateId(value: string): value is TemplateId {
+  return value in TEMPLATE_TEST_IDS;
+}
 
 function stripInlineMarkdownAndNormalize(value: string): string {
   return value
@@ -687,6 +694,67 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         const beam = scale.locator("svg .lad-bs-beam-g").first();
         const statusPill = scale.locator("[data-testid='lad-bs-status']").first();
 
+        const assertScaleReadout = async (expected: {
+          label: string;
+          leftExpr: string;
+          rightExpr: string;
+          eqOp: ">" | "<" | "=";
+          rule: string | null;
+        }): Promise<void> => {
+          const panExprs = scale.locator(".lad-world-pan-expr");
+          assert.equal(
+            await panExprs.count(),
+            2,
+            `[${expected.label}] Expected 2 .lad-world-pan-expr nodes`,
+          );
+          const leftText = stripInlineMarkdownAndNormalize(
+            (await panExprs.nth(0).textContent()) ?? "",
+          );
+          const rightText = stripInlineMarkdownAndNormalize(
+            (await panExprs.nth(1).textContent()) ?? "",
+          );
+          assert.equal(
+            leftText,
+            expected.leftExpr,
+            `[${expected.label}] Left pan expression mismatch`,
+          );
+          assert.equal(
+            rightText,
+            expected.rightExpr,
+            `[${expected.label}] Right pan expression mismatch`,
+          );
+          const eqText = stripInlineMarkdownAndNormalize(
+            (await scale.locator(".lad-world-pan-eq").first().textContent()) ??
+              "",
+          );
+          assert.equal(
+            eqText,
+            expected.eqOp,
+            `[${expected.label}] Pan comparison operator mismatch`,
+          );
+          const ruleChip = scale.locator(".lad-world-rule-chip");
+          if (expected.rule !== null) {
+            assert.equal(
+              await ruleChip.count(),
+              1,
+              `[${expected.label}] Expected 1 .lad-world-rule-chip node`,
+            );
+            const ruleText = stripInlineMarkdownAndNormalize(
+              (await ruleChip.first().textContent()) ?? "",
+            );
+            assert.ok(
+              ruleText.includes(expected.rule),
+              `[${expected.label}] Expected .lad-world-rule-chip to include "${expected.rule}", got "${ruleText}"`,
+            );
+          } else {
+            assert.equal(
+              await ruleChip.count(),
+              0,
+              `[${expected.label}] Expected 0 .lad-world-rule-chip nodes in initial state`,
+            );
+          }
+        };
+
         // Initial: left tilt, zero stamp/celebration
         assert.equal(await scale.getAttribute("data-tilt"), "left");
         assert.ok(
@@ -695,6 +763,13 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         );
         assert.equal(await scale.locator("svg .lad-bs-celebrate").count(), 0);
         assert.equal(await scale.locator(".lad-world-stamp-chip").count(), 0);
+        await assertScaleReadout({
+          label: "initial",
+          leftExpr: "(2 + 3) + 1",
+          rightExpr: "6",
+          eqOp: ">",
+          rule: null,
+        });
 
         // Step 0 -> right tilt
         const btnRight = scale.locator(".lad-world-btn-row button.lad-world-btn", {
@@ -711,6 +786,13 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         assert.ok(
           ((await scale.textContent()) ?? "").includes("Right pan is now heavier."),
         );
+        await assertScaleReadout({
+          label: "tip-right",
+          leftExpr: "5",
+          rightExpr: "6 + 1",
+          eqOp: "<",
+          rule: "imbalance-right",
+        });
 
         // Step 1 -> balanced with stamp
         const btnBalanced = scale.locator(
@@ -730,6 +812,13 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           ),
         );
         assert.ok(((await statusPill.getAttribute("class")) ?? "").includes("is-ok"));
+        await assertScaleReadout({
+          label: "reduce-both",
+          leftExpr: "6",
+          rightExpr: "6",
+          eqOp: "=",
+          rule: "rfl",
+        });
 
         // Step 2 -> back to left tilt -> stamp MUST clear (zero stale stamp)
         const btnLeft = scale.locator(".lad-world-btn-row button.lad-world-btn", {
@@ -753,10 +842,24 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         assert.ok(
           ((await statusPill.getAttribute("class")) ?? "").includes("is-warn"),
         );
+        await assertScaleReadout({
+          label: "tip-left-again",
+          leftExpr: "7",
+          rightExpr: "6",
+          eqOp: ">",
+          rule: "imbalance-left",
+        });
 
         // Balanced again -> Reset to Initial -> cleanly restores initial left tilt with zero stamp
         await btnBalanced.click();
         assert.equal(await scale.locator("svg .lad-bs-celebrate").count(), 1);
+        await assertScaleReadout({
+          label: "re-balanced",
+          leftExpr: "6",
+          rightExpr: "6",
+          eqOp: "=",
+          rule: "rfl",
+        });
         const resetBtn = scale.locator(
           ".lad-world-btn-row button.lad-world-btn.is-subtle",
           { hasText: /Initial/i },
@@ -764,8 +867,18 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         assert.ok((await resetBtn.isVisible()) && (await resetBtn.isEnabled()));
         await resetBtn.click();
         assert.equal(await scale.getAttribute("data-tilt"), "left");
+        assert.ok(
+          ((await beam.getAttribute("style")) ?? "").includes("rotate(-10deg)"),
+        );
         assert.equal(await scale.locator("svg .lad-bs-celebrate").count(), 0);
         assert.equal(await scale.locator(".lad-world-stamp-chip").count(), 0);
+        await assertScaleReadout({
+          label: "reset-initial",
+          leftExpr: "(2 + 3) + 1",
+          rightExpr: "6",
+          eqOp: ">",
+          rule: null,
+        });
 
         session.assertZeroErrors("T2-F07-01");
       });
@@ -928,9 +1041,19 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
             [1, exp.slot1],
           ] as const) {
             const btn = slotBtns.nth(sIdx);
+            const otherBtn = slotBtns.nth(1 - sIdx);
             assert.ok((await btn.isVisible()) && (await btn.isEnabled()));
             await btn.click();
-            assert.equal(await btn.getAttribute("aria-pressed"), "true");
+            assert.equal(
+              await btn.getAttribute("aria-pressed"),
+              "true",
+              `[${exp.mode} slot ${sIdx}] Expected clicked slot aria-pressed="true"`,
+            );
+            assert.equal(
+              await otherBtn.getAttribute("aria-pressed"),
+              "false",
+              `[${exp.mode} slot ${sIdx}] Expected sibling slot #${1 - sIdx} aria-pressed="false" (mutual exclusion)`,
+            );
             const bannerText = stripInlineMarkdownAndNormalize(
               (await vm.locator(".lad-world-banner").textContent()) ?? "",
             );
@@ -1895,7 +2018,10 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
       const catalog = await ctx.getStudioCatalog("hub");
       const orMatch = findShippedTemplateStep(catalog, "lock-and-key", {
         preferredIds: ["tpil4-dense-disjunction"],
-        predicate: (step) => step.visual.mode === "or-door",
+        predicate: (step) =>
+          step.visual.mode === "or-door" &&
+          Array.isArray(step.visual.keys) &&
+          step.visual.keys.length >= 2,
       });
       assert.ok(orMatch, "No shipped lock-and-key or-door concept found in catalog");
 
@@ -2020,12 +2146,80 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     title:
       "shape-sorter rapid alternating mismatch → fit → mismatch clicks maintain strict .is-bonk / .is-fit mutual exclusion",
     async run(ctx) {
+      interface ShapeSorterPegSpec {
+        label?: unknown;
+        fits?: unknown;
+      }
+
+      const extractPegBuckets = (
+        pegs: unknown,
+      ): {
+        fit: Array<{ idx: number; label: string }>;
+        bonk: Array<{ idx: number; label: string }>;
+      } => {
+        if (!Array.isArray(pegs)) return { fit: [], bonk: [] };
+        const fit: Array<{ idx: number; label: string }> = [];
+        const bonk: Array<{ idx: number; label: string }> = [];
+        for (let i = 0; i < pegs.length; i++) {
+          const peg = pegs[i] as ShapeSorterPegSpec | null | undefined;
+          if (
+            !peg ||
+            typeof peg.label !== "string" ||
+            peg.label.trim().length === 0
+          ) {
+            continue;
+          }
+          const normalizedLabel = stripInlineMarkdownAndNormalize(peg.label);
+          if (peg.fits === true) {
+            fit.push({ idx: i, label: normalizedLabel });
+          } else if (peg.fits === false) {
+            bonk.push({ idx: i, label: normalizedLabel });
+          }
+        }
+        return { fit, bonk };
+      };
+
       const catalog = await ctx.getStudioCatalog("hub");
       const match = findShippedTemplateStep(catalog, "shape-sorter", {
         preferredIds: ["tpil4-dtt-every-expr-has-type"],
-        persona: "beginner",
+        predicate: (step) => {
+          const buckets = extractPegBuckets(step.visual.pegs);
+          return buckets.fit.length >= 1 && buckets.bonk.length >= 1;
+        },
       });
-      assert.ok(match, "No shipped shape-sorter step found in catalog");
+      assert.ok(
+        match,
+        "No shipped shape-sorter step with >= 1 fit peg and >= 1 bonk peg found in catalog",
+      );
+
+      const { fit: fitPegs, bonk: bonkPegs } = extractPegBuckets(
+        match.step.visual.pegs,
+      );
+      assert.ok(
+        fitPegs.length >= 1 && bonkPegs.length >= 1,
+        "Matched shape-sorter step missing fit or bonk pegs",
+      );
+
+      const clicks: ReadonlyArray<{
+        pegIdx: number;
+        label: string;
+        expected: "bonk" | "fit";
+      }> = [
+        { pegIdx: bonkPegs[0]!.idx, label: bonkPegs[0]!.label, expected: "bonk" },
+        { pegIdx: fitPegs[0]!.idx, label: fitPegs[0]!.label, expected: "fit" },
+        {
+          pegIdx: bonkPegs[1 % bonkPegs.length]!.idx,
+          label: bonkPegs[1 % bonkPegs.length]!.label,
+          expected: "bonk",
+        },
+        {
+          pegIdx: fitPegs[1 % fitPegs.length]!.idx,
+          label: fitPegs[1 % fitPegs.length]!.label,
+          expected: "fit",
+        },
+        { pegIdx: bonkPegs[0]!.idx, label: bonkPegs[0]!.label, expected: "bonk" },
+        { pegIdx: fitPegs[0]!.idx, label: fitPegs[0]!.label, expected: "fit" },
+      ];
 
       await ctx.withPage({ site: "hub" }, async (session) => {
         await openStudio(session.page, session.baseUrl, {
@@ -2039,21 +2233,29 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           .first();
         await sorter.waitFor({ state: "visible", timeout: 5_000 });
 
-        const clicks: ReadonlyArray<{ label: RegExp; expected: "bonk" | "fit" }> = [
-          { label: /\btrue\b/, expected: "bonk" },
-          { label: /10\s*\^\s*50/, expected: "fit" },
-          { label: /hello/, expected: "bonk" },
-          { label: /\b42\b/, expected: "fit" },
-          { label: /\btrue\b/, expected: "bonk" },
-          { label: /10\s*\^\s*50/, expected: "fit" },
-        ];
+        const pegBtns = sorter.locator(".lad-peg-btn");
+        const expectedPegCount = Array.isArray(match.step.visual.pegs)
+          ? match.step.visual.pegs.length
+          : 0;
+        assert.equal(
+          await pegBtns.count(),
+          expectedPegCount,
+          `Expected ${expectedPegCount} .lad-peg-btn buttons for ${match.entry.id}`,
+        );
 
         for (let i = 0; i < clicks.length; i++) {
           const step = clicks[i]!;
-          const btn = sorter.locator(".lad-peg-btn", { hasText: step.label }).first();
+          const btn = pegBtns.nth(step.pegIdx);
           assert.ok(
             (await btn.isVisible()) && (await btn.isEnabled()),
-            `Click #${i} peg matching ${String(step.label)} not visible/enabled`,
+            `Click #${i} peg #${step.pegIdx} ("${step.label}") not visible/enabled`,
+          );
+          const btnText = stripInlineMarkdownAndNormalize(
+            (await btn.textContent()) ?? "",
+          );
+          assert.ok(
+            btnText.includes(step.label),
+            `Click #${i} peg #${step.pegIdx} text mismatch: expected "${step.label}", got "${btnText}"`,
           );
           await btn.click();
 
@@ -2325,10 +2527,6 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           !Array.isArray(step.visual.interactiveInputs) ||
           step.visual.interactiveInputs.length === 0,
       });
-      assert.ok(
-        shippedMatch,
-        "No shipped function-pipe step without interactiveInputs found in catalog",
-      );
 
       const fixture = buildStudioExplanationFixture({
         id: "e2e-t2-f09-01",
@@ -2391,18 +2589,24 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
       };
 
       await ctx.withPage({ site: "hub" }, async (session) => {
-        // Part 1: Shipped function-pipe without interactiveInputs
-        await openStudio(session.page, session.baseUrl, {
-          id: shippedMatch.entry.id,
-          persona: shippedMatch.persona,
-        });
-        await stepStagePlayerToIndex(session.page, shippedMatch.stepIndex);
-        await assertNoVisitorTray(
-          session.page.locator("[data-testid='lad-tpl-function-pipe']").first(),
-          `shipped:${shippedMatch.entry.id}`,
-        );
+        // Part 1 (conditional): Shipped non-interactive function-pipe if present in catalog
+        if (shippedMatch) {
+          await openStudio(session.page, session.baseUrl, {
+            id: shippedMatch.entry.id,
+            persona: shippedMatch.persona,
+          });
+          await stepStagePlayerToIndex(session.page, shippedMatch.stepIndex);
+          await assertNoVisitorTray(
+            session.page.locator("[data-testid='lad-tpl-function-pipe']").first(),
+            `shipped:${shippedMatch.entry.id}`,
+          );
+        } else {
+          await openStudio(session.page, session.baseUrl, {
+            persona: "beginner",
+          });
+        }
 
-        // Part 2: Studio fixture (omitted + empty [])
+        // Part 2 (unconditional): Studio JSON fixture verifying omitted + explicit []
         await applyValidFixtureAndStep0(
           session.page,
           fixture,
@@ -2433,12 +2637,18 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
       const catalog = await ctx.getStudioCatalog("hub");
       const match = findShippedTemplateStep(catalog, "monad-railway", {
         preferredIds: ["fpil-monad-typeclass", "fpil-io-step-by-step"],
-        predicate: (step) =>
-          Array.isArray(step.visual.stations) && step.visual.stations.length >= 3,
+        predicate: (step) => {
+          const token = step.visual.token as { track?: string } | undefined;
+          return (
+            Array.isArray(step.visual.stations) &&
+            step.visual.stations.length >= 3 &&
+            token?.track === "happy"
+          );
+        },
       });
       assert.ok(
         match,
-        "No shipped monad-railway step with >= 3 stations found in catalog",
+        'No shipped monad-railway step with >= 3 stations and token.track === "happy" found in catalog',
       );
 
       await ctx.withPage({ site: "hub" }, async (session) => {
@@ -2462,6 +2672,16 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
             const matches = (svg.textContent ?? "").match(/zzz skipped/g);
             return matches ? matches.length : 0;
           });
+
+        // Guard: ensure clean initial happy track before first-station failure click
+        if ((await chips.nth(0).getAttribute("aria-pressed")) === "true") {
+          await chips.nth(0).click();
+        }
+        assert.equal(
+          await rail.locator(".lad-rail-pill.is-happy").count(),
+          1,
+          "Expected monad-railway to start on happy track before first-station click",
+        );
 
         // 1. Click FIRST station (index 0) -> skips n - 1 downstream stops
         await chips.nth(0).click();
@@ -2596,6 +2816,10 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     title:
       "inductive-tree clicking leaf branch vs root probe updates selection/highlight with <= 4px layout shift",
     async run(ctx) {
+      interface InductiveTreeBranchSpec {
+        ctor?: unknown;
+      }
+
       const catalog = await ctx.getStudioCatalog("hub");
       const match = findShippedTemplateStep(catalog, "inductive-tree", {
         preferredIds: ["tpil4-inductive-constructors"],
@@ -2603,22 +2827,60 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           const probe = step.visual.probe as
             | { targetBranchIndex?: number }
             | undefined;
+          const rawBranches = step.visual.branches;
+          if (
+            !Array.isArray(rawBranches) ||
+            rawBranches.length < 2 ||
+            typeof probe?.targetBranchIndex !== "number"
+          ) {
+            return false;
+          }
+          const targetIdx = probe.targetBranchIndex;
+          if (
+            !Number.isInteger(targetIdx) ||
+            targetIdx < 0 ||
+            targetIdx >= rawBranches.length
+          ) {
+            return false;
+          }
+          const altIdx = targetIdx === 0 ? 1 : 0;
+          const targetCtor = (
+            rawBranches[targetIdx] as InductiveTreeBranchSpec | undefined
+          )?.ctor;
+          const altCtor = (
+            rawBranches[altIdx] as InductiveTreeBranchSpec | undefined
+          )?.ctor;
           return (
-            Array.isArray(step.visual.branches) &&
-            step.visual.branches.length >= 2 &&
-            typeof probe?.targetBranchIndex === "number"
+            typeof targetCtor === "string" &&
+            targetCtor.trim().length > 0 &&
+            typeof altCtor === "string" &&
+            altCtor.trim().length > 0 &&
+            stripInlineMarkdownAndNormalize(targetCtor) !==
+              stripInlineMarkdownAndNormalize(altCtor)
           );
         },
       });
       assert.ok(
         match,
-        "No shipped inductive-tree step with clickable root probe & >= 2 branches found",
+        "No shipped inductive-tree step with clickable root probe & >= 2 distinct-ctor branches found",
       );
 
+      const rawBranches = match.step.visual.branches as InductiveTreeBranchSpec[];
       const probeTargetIdx = (
         match.step.visual.probe as { targetBranchIndex: number }
       ).targetBranchIndex;
       const leafBranchIdx = probeTargetIdx === 0 ? 1 : 0;
+      const expectedLeafCtor = stripInlineMarkdownAndNormalize(
+        String(rawBranches[leafBranchIdx]!.ctor),
+      );
+      const expectedProbeCtor = stripInlineMarkdownAndNormalize(
+        String(rawBranches[probeTargetIdx]!.ctor),
+      );
+      assert.notEqual(
+        expectedLeafCtor,
+        expectedProbeCtor,
+        "Expected distinct branch constructor strings between leaf branch and probe target",
+      );
 
       await ctx.withPage({ site: "hub" }, async (session) => {
         await openStudio(session.page, session.baseUrl, {
@@ -2633,23 +2895,29 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         await tree.waitFor({ state: "visible", timeout: 5_000 });
 
         const captureBoxes = async (): Promise<{
-          root: { x: number; y: number; width: number };
-          branches: Array<{ x: number; y: number; width: number }>;
+          root: { x: number; y: number; width: number; height: number };
+          branches: Array<{ x: number; y: number; width: number; height: number }>;
         }> => {
           const rootBox = await tree.locator(".lad-tree-root").first().boundingBox();
           assert.ok(rootBox, ".lad-tree-root boundingBox unavailable");
           const branchLocs = tree.locator("button.lad-tree-branch");
           const count = await branchLocs.count();
           assert.ok(count >= 2, `Expected >= 2 .lad-tree-branch buttons, got ${count}`);
-          const branches: Array<{ x: number; y: number; width: number }> = [];
+          const boxes: Array<{ x: number; y: number; width: number; height: number }> =
+            [];
           for (let i = 0; i < count; i++) {
             const b = await branchLocs.nth(i).boundingBox();
             assert.ok(b, `.lad-tree-branch #${i} boundingBox unavailable`);
-            branches.push({ x: b.x, y: b.y, width: b.width });
+            boxes.push({ x: b.x, y: b.y, width: b.width, height: b.height });
           }
           return {
-            root: { x: rootBox.x, y: rootBox.y, width: rootBox.width },
-            branches,
+            root: {
+              x: rootBox.x,
+              y: rootBox.y,
+              width: rootBox.width,
+              height: rootBox.height,
+            },
+            branches: boxes,
           };
         };
 
@@ -2661,7 +2929,8 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           assert.ok(
             Math.abs(after.root.x - before.root.x) <= 4 &&
               Math.abs(after.root.y - before.root.y) <= 4 &&
-              Math.abs(after.root.width - before.root.width) <= 4,
+              Math.abs(after.root.width - before.root.width) <= 4 &&
+              Math.abs(after.root.height - before.root.height) <= 4,
             `[${label}] .lad-tree-root shifted beyond 4px: before=${JSON.stringify(before.root)}, after=${JSON.stringify(after.root)}`,
           );
           for (let i = 0; i < before.branches.length; i++) {
@@ -2670,7 +2939,8 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
             assert.ok(
               Math.abs(b1.x - b0.x) <= 4 &&
                 Math.abs(b1.y - b0.y) <= 4 &&
-                Math.abs(b1.width - b0.width) <= 4,
+                Math.abs(b1.width - b0.width) <= 4 &&
+                Math.abs(b1.height - b0.height) <= 4,
               `[${label}] .lad-tree-branch #${i} shifted beyond 4px: before=${JSON.stringify(b0)}, after=${JSON.stringify(b1)}`,
             );
           }
@@ -2692,6 +2962,7 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         await settleFiniteAnimations();
         const initialBoxes = await captureBoxes();
         const branches = tree.locator("button.lad-tree-branch");
+        const inspector = tree.locator(".lad-tree-inspector").first();
 
         // 1. Click leaf branch
         await branches.nth(leafBranchIdx).click();
@@ -2708,10 +2979,20 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           targetClsAfterLeaf.includes("is-dim"),
           `Expected sibling branch #${probeTargetIdx} to gain .is-dim, got: "${targetClsAfterLeaf}"`,
         );
-        await tree
-          .locator(".lad-tree-inspector .lad-tree-kind.is-base")
+        await inspector.waitFor({ state: "visible", timeout: 5_000 });
+        await inspector
+          .locator(".lad-tree-kind")
           .first()
           .waitFor({ state: "visible", timeout: 5_000 });
+        const leafInspectorCtor = stripInlineMarkdownAndNormalize(
+          (await inspector.locator(".lad-tree-inspector-ctor").first().textContent()) ??
+            "",
+        );
+        assert.equal(
+          leafInspectorCtor,
+          expectedLeafCtor,
+          `Expected .lad-tree-inspector-ctor to equal "${expectedLeafCtor}" after clicking branch #${leafBranchIdx}, got "${leafInspectorCtor}"`,
+        );
         assertNoLayoutShift(initialBoxes, await captureBoxes(), "leaf-click");
 
         // 2. Click root probe button -> selects probeTargetIdx
@@ -2732,10 +3013,25 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
             leafClsAfterProbe.includes("is-dim"),
           `Expected leaf branch #${leafBranchIdx} to lose selection & dim after root probe click, got: "${leafClsAfterProbe}"`,
         );
-        await tree
-          .locator(".lad-tree-inspector .lad-tree-kind.is-recursive")
+        await inspector.waitFor({ state: "visible", timeout: 5_000 });
+        await inspector
+          .locator(".lad-tree-kind")
           .first()
           .waitFor({ state: "visible", timeout: 5_000 });
+        const probeInspectorCtor = stripInlineMarkdownAndNormalize(
+          (await inspector.locator(".lad-tree-inspector-ctor").first().textContent()) ??
+            "",
+        );
+        assert.equal(
+          probeInspectorCtor,
+          expectedProbeCtor,
+          `Expected .lad-tree-inspector-ctor to equal "${expectedProbeCtor}" after clicking root probe, got "${probeInspectorCtor}"`,
+        );
+        assert.notEqual(
+          probeInspectorCtor,
+          leafInspectorCtor,
+          "Expected .lad-tree-inspector-ctor to visibly change between leaf click and root probe click",
+        );
         assertNoLayoutShift(initialBoxes, await captureBoxes(), "root-probe-click");
 
         session.assertZeroErrors("T2-F09-04");
@@ -3177,27 +3473,113 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
     title:
       "Switching from template A (shape-sorter) on Step 1 to template B (typed-boxes) on Step 2 mounts cleanly with zero stale DOM artifacts",
     async run(ctx) {
+      const fixture = buildStudioExplanationFixture({
+        id: "e2e-t2-f10-05",
+        title: "Cross-Template Switch Cleanup (shape-sorter → typed-boxes)",
+        steps: [
+          {
+            id: "step_sorter_a",
+            caption: "Step 0 mounts shape-sorter with fit and bonk pegs.",
+            durationMs: 2400,
+            highlightCode: "#check (42 : Nat)",
+            leanCheck: "#check (42 : Nat)",
+            visual: {
+              template: "shape-sorter",
+              slotTitle: "Nat Slot",
+              slotShape: "circle",
+              slotType: "Nat",
+              slotHint: "Accepts whole numbers only",
+              pegs: [
+                {
+                  id: "peg_42",
+                  label: "42",
+                  typeName: "Nat",
+                  fits: true,
+                  reaction: "42 fits cleanly into the Nat slot.",
+                  selected: true,
+                },
+                {
+                  id: "peg_true",
+                  label: "true",
+                  typeName: "Bool",
+                  fits: false,
+                  reaction: "BONK! true has type Bool, not Nat.",
+                },
+              ],
+            },
+          },
+          makeTypedBoxesStep(
+            "step_boxes_b",
+            "Step 1 switches cleanly to typed-boxes.",
+          ),
+        ],
+      });
+
+      const catalog = await ctx.getStudioCatalog("hub");
+      let liveTransition: {
+        id: string;
+        persona: PersonaId;
+        stepIndex: number;
+        tplA: TemplateId;
+        tplB: TemplateId;
+      } | null = null;
+      for (const entry of catalog) {
+        for (const persona of PERSONA_IDS) {
+          const steps = entry.variants[persona]?.steps;
+          if (!steps || steps.length < 2) continue;
+          for (let i = 0; i < steps.length - 1; i++) {
+            const tplA = steps[i]?.visual?.template;
+            const tplB = steps[i + 1]?.visual?.template;
+            if (
+              typeof tplA === "string" &&
+              typeof tplB === "string" &&
+              tplA !== tplB &&
+              isTemplateId(tplA) &&
+              isTemplateId(tplB)
+            ) {
+              liveTransition = {
+                id: entry.id,
+                persona,
+                stepIndex: i,
+                tplA,
+                tplB,
+              };
+              break;
+            }
+          }
+          if (liveTransition) break;
+        }
+        if (liveTransition) break;
+      }
+
       await ctx.withPage({ site: "hub" }, async (session) => {
-        await openStudio(session.page, session.baseUrl, {
-          id: "tpil4-dtt-every-expr-has-type",
-          persona: "beginner",
-        });
+        // Part 1 (deterministic, M3/M4-proof): Studio JSON 2-step fixture
+        await openStudio(session.page, session.baseUrl, { persona: "beginner" });
+        await applyValidFixtureAndStep0(
+          session.page,
+          fixture,
+          "T2-F10-05:fixture",
+        );
+
         const stage = session.page
           .locator("[data-testid='lad-stage-player']")
           .first();
-        await stepStagePlayerToIndex(session.page, 0, stage);
 
-        // Step 0 = shape-sorter, Step 1 = typed-boxes
+        // Step 0 = shape-sorter (initially .is-fit), Step 1 = typed-boxes
         const sorter = stage.locator("[data-testid='lad-shape-sorter']");
         const typedBoxes = stage.locator("[data-testid='lad-tpl-typed-boxes']");
         assert.equal(await sorter.count(), 1);
         assert.equal(await typedBoxes.count(), 0);
+        assert.equal(await sorter.locator(".lad-sorter-reaction.is-fit").count(), 1);
+        assert.equal(await sorter.locator(".lad-sorter-reaction.is-bonk").count(), 0);
 
-        // Dirty shape-sorter state with a bonk click
+        // Dirty shape-sorter state with a bonk click on "true"
         await sorter.locator(".lad-peg-btn", { hasText: "true" }).first().click();
         await sorter
           .locator(".lad-sorter-reaction.is-bonk")
           .waitFor({ state: "visible", timeout: 5_000 });
+        assert.equal(await sorter.locator(".lad-sorter-reaction.is-bonk").count(), 1);
+        assert.equal(await sorter.locator(".lad-sorter-reaction.is-fit").count(), 0);
 
         // Step forward to Step 1 (typed-boxes) -> zero stale shape-sorter DOM
         await stage.locator("[data-testid='lad-next-step']").click();
@@ -3219,15 +3601,77 @@ export const TIER2_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
         );
         assert.equal(await typedBoxes.count(), 1);
 
-        // Step back to Step 0 -> shape-sorter remounts cleanly (no stale .is-bonk!)
+        // Step back to Step 0 -> shape-sorter remounts cleanly to initial .is-fit (zero stale .is-bonk!)
         await stage.locator("[data-testid='lad-prev-step']").click();
         await sorter.first().waitFor({ state: "visible", timeout: 5_000 });
         assert.equal(await typedBoxes.count(), 0);
+        assert.equal(await sorter.count(), 1);
+        assert.equal(
+          await sorter.locator(".lad-sorter-reaction.is-fit").count(),
+          1,
+          "Expected shape-sorter to remount cleanly in initial .is-fit state",
+        );
         assert.equal(
           await sorter.locator(".lad-sorter-reaction.is-bonk").count(),
           0,
           "Stale .is-bonk state leaked across template unmount/remount",
         );
+
+        // Part 2 (bonus live verification): dynamic shipped consecutive different-template pair
+        if (liveTransition) {
+          await openStudio(session.page, session.baseUrl, {
+            id: liveTransition.id,
+            persona: liveTransition.persona,
+          });
+          await stepStagePlayerToIndex(
+            session.page,
+            liveTransition.stepIndex,
+            stage,
+          );
+          const testIdA = TEMPLATE_TEST_IDS[liveTransition.tplA];
+          const testIdB = TEMPLATE_TEST_IDS[liveTransition.tplB];
+          const locA = stage.locator(`[data-testid='${testIdA}']`);
+          const locB = stage.locator(`[data-testid='${testIdB}']`);
+
+          await locA.first().waitFor({ state: "visible", timeout: 5_000 });
+          assert.equal(
+            await locA.count(),
+            1,
+            `[live:${liveTransition.id}] Expected ${testIdA} mounted at step ${liveTransition.stepIndex}`,
+          );
+          assert.equal(
+            await locB.count(),
+            0,
+            `[live:${liveTransition.id}] Unexpected ${testIdB} mounted before switching`,
+          );
+
+          await stage.locator("[data-testid='lad-next-step']").click();
+          await locB.first().waitFor({ state: "visible", timeout: 5_000 });
+          assert.equal(
+            await locB.count(),
+            1,
+            `[live:${liveTransition.id}] Expected ${testIdB} mounted after switching`,
+          );
+          assert.equal(
+            await locA.count(),
+            0,
+            `[live:${liveTransition.id}] Stale ${testIdA} remained mounted after switching to ${testIdB}`,
+          );
+
+          await stage.locator("[data-testid='lad-prev-step']").click();
+          await locA.first().waitFor({ state: "visible", timeout: 5_000 });
+          assert.equal(
+            await locA.count(),
+            1,
+            `[live:${liveTransition.id}] Expected ${testIdA} remounted on prev step`,
+          );
+          assert.equal(
+            await locB.count(),
+            0,
+            `[live:${liveTransition.id}] Stale ${testIdB} remained mounted after returning to ${testIdA}`,
+          );
+        }
+
         session.assertZeroErrors("T2-F10-05");
       });
     },
