@@ -502,14 +502,14 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
               items: [
                 {
                   id: "r1",
-                  label: "Input 1: hp / x",
+                  label: "Input 1: x/hp",
                   detail: "Takes the first item (a number x in def, or a proof hp of p in theorem).",
                   badge: "Kept",
                   active: true
                 },
                 {
                   id: "r2",
-                  label: "Input 2: hq / y",
+                  label: "Input 2: y/hq",
                   detail: "Accepts the second item and safely ignores it with an underscore _.",
                   badge: "Ignored"
                 },
@@ -606,14 +606,14 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
               items: [
                 {
                   id: "o1i",
-                  label: "Same lambda body",
+                  label: "Same fun body",
                   detail: "Both firstOop and t1Oop literally write fun a _ => a.",
                   badge: "Identical",
                   active: true
                 },
                 {
                   id: "o2i",
-                  label: "Opacity boundary",
+                  label: "Opacity wall",
                   detail: "Lean unfolds def during typechecking, but never unfolds a theorem body.",
                   badge: "Encapsulated"
                 },
@@ -663,7 +663,7 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
               leftTitle: "Generic Function (def)",
               rightTitle: "Theorem (theorem)",
               rows: [
-                { leftCode: "def first : α → β → α", leftLabel: "Return 1st arg", rightCode: "theorem t1 : p → q → p", rightLabel: "Implication", active: true },
+                { leftCode: "def fst : α → β → α", leftLabel: "Return 1st arg", rightCode: "thm t1 : p → q → p", rightLabel: "Implication", active: true },
                 { leftCode: "fun x _ => x", leftLabel: "Lambda body", rightCode: "fun hp _ => hp", rightLabel: "Same lambda!", active: true }
               ],
               bridgeLabel: "Identical implementation — theorem adds opacity and erasure",
@@ -817,13 +817,13 @@ export const TPIL4_PROP_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "p2i",
-                  label: "Parallel kernel",
+                  label: "Parallel check",
                   detail: "Other declarations depend only on the type of theorem, enabling async checking.",
                   badge: "Async"
                 },
                 {
                   id: "p3i",
-                  label: "No rfl friction",
+                  label: "Zero rfl snag",
                   detail: "Definitional proof irrelevance equates any two proofs of p → q → p despite opacity!",
                   badge: "Sort 0 PI"
                 }

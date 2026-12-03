@@ -130,7 +130,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
               pegs: [
                 {
                   id: "dbl",
-                  label: "fun n => n * 2",
+                  label: "fun n => n*2",
                   typeName: "Nat → Nat",
                   fits: true,
                   reaction: "Click! Takes a Nat, returns a Nat — perfect match!",
@@ -138,7 +138,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "isZero",
-                  label: "fun n => n == 0",
+                  label: "fun n => n==0",
                   typeName: "Nat → Bool",
                   fits: false,
                   reaction: "Bonk! Outputs a Bool switch, not a Nat!"
@@ -217,7 +217,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
                   name: "fun n => n + 1",
                   badge: "Nat → Nat",
                   pass: true,
-                  verdict: "Verified",
+                  verdict: "Typed OK",
                   reason: "First-class function values carry exact arrow types without wrapper classes."
                 }
               ],
@@ -263,7 +263,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
               pegs: [
                 {
                   id: "inc",
-                  label: "fun n => n + 1",
+                  label: "fun n => n+1",
                   typeName: "Nat → Nat",
                   fits: true,
                   reaction: "Exact signature match — accepted with zero wrapper boilerplate!",
@@ -271,7 +271,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
                 },
                 {
                   id: "pred",
-                  label: "fun n => n == 0",
+                  label: "fun n => n==0",
                   typeName: "Nat → Bool",
                   fits: false,
                   reaction: "Return type mismatch: expected Nat, found Bool."
@@ -393,7 +393,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
               visitors: [
                 {
                   id: "dbl",
-                  name: "dblFp : Nat→Nat",
+                  name: "dblFp: Nat→Nat",
                   badge: "Total Fn",
                   pass: true,
                   verdict: "Admitted",
@@ -520,7 +520,7 @@ export const TPIL4_DTT_EXPLANATIONS: readonly ParagraphExplanation[] = [
               pegs: [
                 {
                   id: "id0",
-                  label: "fun n => n + 0",
+                  label: "fun n => n+0",
                   typeName: "Nat → Nat",
                   fits: true,
                   reaction: "Well-typed arrow term; applying to 7 reduces to 7 by rfl.",

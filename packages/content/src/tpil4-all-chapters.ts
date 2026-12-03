@@ -498,8 +498,8 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
             caption:
               "Try clicking different visitors below! A proof of ∀ x : Nat, x = x is a magic booth that mints a fresh rfl key for EVERY number that walks up!",
             durationMs: 3100,
-            highlightCode: "example : ∀ x : Nat, x = x := fun x => rfl",
-            leanCheck: "example : ∀ x : Nat, x = x := fun x => rfl",
+            highlightCode: "example : ∀ x : Nat, x = x := fun x => Eq.refl x",
+            leanCheck: "example : ∀ x : Nat, x = x := fun x => Eq.refl x",
             funTip: "Tap any visitor (0, 7, 42, 999) to watch the ∀ booth print their custom key!",
             visual: {
               template: "lock-and-key",
@@ -763,7 +763,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
               visitors: [
                 {
                   id: "sym",
-                  name: "fun _ _ h=>symm",
+                  name: "λ _ _ h=>symm",
                   badge: "Parametric",
                   pass: true,
                   verdict: "Accepted",
@@ -1858,7 +1858,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "empty",
-                  label: "(no docstring)",
+                  label: "no docstring",
                   typeName: "Unexpected Msg",
                   fits: false,
                   reaction: "Error! #guard_msgs expected zero messages but received 'info: 12'."
@@ -1992,7 +1992,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "pl2",
-                  label: "Axiom Info Guard",
+                  label: "Axiom Guard",
                   detail: "Confirms #print axioms audit_prover prints '[sorryAx]' in Info channel.",
                   badge: "Info"
                 },
@@ -2104,7 +2104,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                   name: "Light.red",
                   badge: "Listed Mold",
                   pass: true,
-                  verdict: "Allowed",
+                  verdict: "Valid Mold",
                   reason: "Light.red is an official constructor of Light!"
                 },
                 {
@@ -2595,7 +2595,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "t2",
-                  name: "loop n := loop n",
+                  name: "loop n:=loop n",
                   badge: "Infinite!",
                   pass: false,
                   verdict: "Rejected",
@@ -4500,7 +4500,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
               items: [
                 {
                   id: "ax1",
-                  label: "Cookbook: ⟨3,rfl⟩",
+                  label: "Cook: ⟨3, rfl⟩",
                   detail: "Hands over the concrete answer 3 and checks 3 * 3 = 9 — #eval can run it!",
                   badge: "Runnable",
                   active: true
@@ -4513,7 +4513,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "ax3",
-                  label: "3 Standard Rules",
+                  label: "3 Core Rules",
                   detail: "Lean's entire classical math world rests on just propext, Quot.sound, and Classical.choice.",
                   badge: "Safe Base"
                 }
@@ -4573,8 +4573,8 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
             caption:
               "Open and close the Cookbook Treasure Chest below: handing over the concrete answer 3 unlocks ∃ n : Nat, n * n = 9 constructively!",
             durationMs: 2800,
-            highlightCode: "#check @Classical.em\n#check @propext",
-            leanCheck: "#check @Classical.em\n#check @propext",
+            highlightCode: "example : ∃ n : Nat, n + n = 6 := ⟨3, rfl⟩\n#check @Classical.em",
+            leanCheck: "example : ∃ n : Nat, n + n = 6 := ⟨3, rfl⟩\n#check @Classical.em",
             visual: {
               template: "lock-and-key",
               mode: "exists-chest",
@@ -4634,13 +4634,13 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "oo2",
-                  label: "Classical theorem",
+                  label: "Classical thm",
                   detail: "Freely uses Classical.em (p ∨ ¬p); erased completely to 0 bytes at compile time!",
                   badge: "Erased"
                 },
                 {
                   id: "oo3",
-                  label: "noncomputable def",
+                  label: "noncomputable",
                   detail: "Explicit compiler tag required whenever a data def depends on Classical.choice.",
                   badge: "Codegen Fence"
                 }
@@ -4726,7 +4726,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "cg3",
-                  name: "def using choice",
+                  name: "choice in def",
                   badge: "Missing Tag",
                   pass: false,
                   verdict: "Blocked",
@@ -4774,7 +4774,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
               items: [
                 {
                   id: "fa1",
-                  label: "funext (Derived!)",
+                  label: "funext (thm!)",
                   detail: "Proved directly from Quot.sound — equates pointwise-equal functions.",
                   badge: "From Quot",
                   active: true
@@ -4787,7 +4787,7 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
                 },
                 {
                   id: "fa3",
-                  label: "byContradiction",
+                  label: "¬¬p → p (DNE)",
                   detail: "Immediate corollary of Classical.em giving ¬¬p → p cleanly.",
                   badge: "Classical"
                 }
@@ -4916,14 +4916,14 @@ export const TPIL4_ALL_CHAPTERS_EXPLANATIONS: readonly ParagraphExplanation[] = 
               items: [
                 {
                   id: "pr1",
-                  label: "Kernel Quot.lift",
+                  label: "Quot.lift rfl",
                   detail: "Quot.lift f h (Quot.mk r a) ≡ f a holds definitionally without Setoid Proper boilerplate!",
                   badge: "By rfl!",
                   active: true
                 },
                 {
                   id: "pr2",
-                  label: "Per-Theorem Audit",
+                  label: "Axiom Audit",
                   detail: "#print axioms lists the exact subset of {propext, Quot.sound, Classical.choice} used.",
                   badge: "Transparent"
                 },
