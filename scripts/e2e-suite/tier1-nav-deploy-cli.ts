@@ -9,6 +9,7 @@ import {
   getStudioTemplateFilter,
   openStudio,
   pauseStagePlayerIfPlaying,
+  stepStagePlayerToIndex,
   waitForBeaconsSettled,
   waitForVersoProseReady,
 } from "./browser.js";
@@ -364,7 +365,7 @@ export const TIER1_NAV_DEPLOY_CLI_TESTS: readonly E2ETestCase[] = [
           id: "tpil4-dtt-every-expr-has-type",
           persona: "beginner",
         });
-        await pauseStagePlayerIfPlaying(session.page);
+        await stepStagePlayerToIndex(session.page, 0);
 
         await session.page.locator("[data-testid='studio-json-btn']").click();
         const editor = getStudioJsonEditor(session.page);

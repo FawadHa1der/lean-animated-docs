@@ -93,46 +93,115 @@ function isUpstreamQed64Noise(message: string): boolean {
 export class BrowserManager {
   private static readonly MAX_CONTEXTS_PER_BROWSER = 15;
   private browserPromise: Promise<Browser> | null = null;
+  private browserGeneration = 0;
   private contextsSinceLaunch = 0;
   private activeContexts = 0;
+  private needsRecycle = false;
+  private lifecycleLock: Promise<void> = Promise.resolve();
 
-  private async getBrowser(): Promise<Browser> {
-    if (
-      this.browserPromise &&
-      this.activeContexts === 0 &&
-      this.contextsSinceLaunch >= BrowserManager.MAX_CONTEXTS_PER_BROWSER
-    ) {
-      await this.close();
+  private async runSerialized<R>(fn: () => Promise<R>): Promise<R> {
+    const prev = this.lifecycleLock;
+    let release!: () => void;
+    this.lifecycleLock = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
     }
+  }
 
-    if (this.browserPromise) {
-      try {
-        const existing = await this.browserPromise;
-        if (existing.isConnected()) {
-          return existing;
-        }
-      } catch {
-        // Previous launch rejected; clear cache and retry below.
-      }
-      this.browserPromise = null;
-    }
-
-    const executablePath = findChromiumExecutable();
+  private async closeUnlocked(): Promise<void> {
+    const pending = this.browserPromise;
+    this.browserPromise = null;
+    this.browserGeneration += 1;
+    this.activeContexts = 0;
     this.contextsSinceLaunch = 0;
-    const launchPromise = chromium
-      .launch({
+    this.needsRecycle = false;
+    if (!pending) return;
+    try {
+      const browser = await pending;
+      if (browser.isConnected()) {
+        await browser.close().catch(() => undefined);
+      }
+    } catch {
+      // Ignore launch rejection or already-closed browser during teardown.
+    }
+  }
+
+  private async acquireBrowserLease(): Promise<{
+    browser: Browser;
+    generation: number;
+  }> {
+    return await this.runSerialized(async () => {
+      if (
+        this.browserPromise &&
+        this.activeContexts === 0 &&
+        (this.needsRecycle ||
+          this.contextsSinceLaunch >= BrowserManager.MAX_CONTEXTS_PER_BROWSER)
+      ) {
+        await this.closeUnlocked();
+      }
+
+      if (this.browserPromise) {
+        try {
+          const existing = await this.browserPromise;
+          if (existing.isConnected()) {
+            this.activeContexts += 1;
+            this.contextsSinceLaunch += 1;
+            return { browser: existing, generation: this.browserGeneration };
+          }
+        } catch {
+          // Previous launch rejected; clear cache and retry below.
+        }
+        await this.closeUnlocked();
+      }
+
+      const executablePath = findChromiumExecutable();
+      const launchPromise = chromium.launch({
         executablePath,
         headless: true,
         args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
-      })
-      .catch((err) => {
+      });
+      this.browserPromise = launchPromise;
+      try {
+        const browser = await launchPromise;
+        this.browserGeneration += 1;
+        this.activeContexts = 1;
+        this.contextsSinceLaunch = 1;
+        this.needsRecycle = false;
+        return { browser, generation: this.browserGeneration };
+      } catch (err) {
         if (this.browserPromise === launchPromise) {
           this.browserPromise = null;
         }
+        this.activeContexts = 0;
+        this.contextsSinceLaunch = 0;
+        this.needsRecycle = false;
         throw err;
-      });
-    this.browserPromise = launchPromise;
-    return await launchPromise;
+      }
+    });
+  }
+
+  private async releaseBrowserLease(
+    generation: number,
+    browser: Browser,
+    crashed: boolean,
+  ): Promise<void> {
+    await this.runSerialized(async () => {
+      if (generation !== this.browserGeneration) {
+        return;
+      }
+      if (crashed || !browser.isConnected()) {
+        this.needsRecycle = true;
+      }
+      this.activeContexts = Math.max(0, this.activeContexts - 1);
+      if (this.needsRecycle && this.activeContexts === 0) {
+        await this.closeUnlocked();
+      }
+    });
   }
 
   async withPage<T>(
@@ -140,164 +209,151 @@ export class BrowserManager {
     options: PageSessionOptions,
     fn: (session: TrackedPageSession) => Promise<T>,
   ): Promise<T> {
-    const browser = await this.getBrowser();
+    const { browser, generation } = await this.acquireBrowserLease();
     const viewport = options.viewport ?? DESKTOP_VIEWPORT;
     const deviceScaleFactor = options.deviceScaleFactor ?? 1;
     const ignoreUpstreamNoise = options.ignoreUpstreamQed64Noise ?? true;
-
-    const context = await browser.newContext({
-      viewport,
-      deviceScaleFactor,
-      colorScheme: options.colorScheme,
-      reducedMotion: options.reducedMotion,
-    });
-    this.activeContexts += 1;
-    this.contextsSinceLaunch += 1;
     let pageCrashed = false;
 
     try {
-      if (options.initialLocalStorage) {
-        const initialEntries = Object.entries(options.initialLocalStorage);
-        await context.addInitScript((entries: [string, string][]) => {
-          try {
-            if (window.sessionStorage.getItem("__lad_e2e_ls_seeded__") === "1") {
-              return;
-            }
-            for (const [k, v] of entries) {
-              window.localStorage.setItem(k, v);
-            }
-            window.sessionStorage.setItem("__lad_e2e_ls_seeded__", "1");
-          } catch {
-            // Ignore opaque/sandboxed frames that disallow Web Storage access.
-          }
-        }, initialEntries);
-      }
-
-      const page = await context.newPage();
-      page.on("crash", () => {
-        pageCrashed = true;
+      const context = await browser.newContext({
+        viewport,
+        deviceScaleFactor,
+        colorScheme: options.colorScheme,
+        reducedMotion: options.reducedMotion,
       });
-    const baseOrigin = new URL(baseUrl).origin;
-    const consoleErrors: string[] = [];
-    const pageErrors: string[] = [];
-    const sameOriginFailedRequests: FailedRequestRecord[] = [];
-    const mathlibRequests: string[] = [];
 
-    page.on("console", (msg) => {
-      if (msg.type() !== "error") return;
-      const text = msg.text();
-      if (ignoreUpstreamNoise && isUpstreamQed64Noise(text)) return;
-      consoleErrors.push(text);
-    });
-
-    page.on("pageerror", (err) => {
-      const text = err.stack ?? err.message;
-      if (ignoreUpstreamNoise && isUpstreamQed64Noise(text)) return;
-      pageErrors.push(text);
-    });
-
-    page.on("response", (response) => {
-      const url = response.url();
-      const status = response.status();
-      if (status < 400) return;
       try {
-        if (new URL(url).origin === baseOrigin) {
-          sameOriginFailedRequests.push({
-            url,
-            status,
-            method: response.request().method(),
-          });
+        if (options.initialLocalStorage) {
+          const initialEntries = Object.entries(options.initialLocalStorage);
+          await context.addInitScript((entries: [string, string][]) => {
+            try {
+              if (window.sessionStorage.getItem("__lad_e2e_ls_seeded__") === "1") {
+                return;
+              }
+              for (const [k, v] of entries) {
+                window.localStorage.setItem(k, v);
+              }
+              window.sessionStorage.setItem("__lad_e2e_ls_seeded__", "1");
+            } catch {
+              // Ignore opaque/sandboxed frames that disallow Web Storage access.
+            }
+          }, initialEntries);
         }
-      } catch {
-        // Non-HTTP URL.
+
+        const page = await context.newPage();
+        page.on("crash", () => {
+          pageCrashed = true;
+        });
+        const baseOrigin = new URL(baseUrl).origin;
+        const consoleErrors: string[] = [];
+        const pageErrors: string[] = [];
+        const sameOriginFailedRequests: FailedRequestRecord[] = [];
+        const mathlibRequests: string[] = [];
+
+        page.on("console", (msg) => {
+          if (msg.type() !== "error") return;
+          const text = msg.text();
+          if (ignoreUpstreamNoise && isUpstreamQed64Noise(text)) return;
+          consoleErrors.push(text);
+        });
+
+        page.on("pageerror", (err) => {
+          const text = err.stack ?? err.message;
+          if (ignoreUpstreamNoise && isUpstreamQed64Noise(text)) return;
+          pageErrors.push(text);
+        });
+
+        page.on("response", (response) => {
+          const url = response.url();
+          const status = response.status();
+          if (status < 400) return;
+          try {
+            if (new URL(url).origin === baseOrigin) {
+              sameOriginFailedRequests.push({
+                url,
+                status,
+                method: response.request().method(),
+              });
+            }
+          } catch {
+            // Non-HTTP URL.
+          }
+        });
+
+        page.on("request", (request) => {
+          const url = request.url();
+          if (/mathlib/i.test(url) && url.includes(".snapz")) {
+            mathlibRequests.push(url);
+          }
+        });
+
+        const session: TrackedPageSession = {
+          page,
+          context,
+          baseUrl,
+          consoleErrors,
+          pageErrors,
+          sameOriginFailedRequests,
+          mathlibRequests,
+          async goto(
+            relativeUrl: string,
+            waitUntil: "load" | "domcontentloaded" | "networkidle" = "domcontentloaded",
+          ): Promise<void> {
+            const target = relativeUrl.startsWith("http://") || relativeUrl.startsWith("https://")
+              ? relativeUrl
+              : new URL(relativeUrl, baseUrl).toString();
+            await page.goto(target, { waitUntil, timeout: 30_000 });
+          },
+          resetErrors(): void {
+            consoleErrors.length = 0;
+            pageErrors.length = 0;
+            sameOriginFailedRequests.length = 0;
+            mathlibRequests.length = 0;
+          },
+          assertZeroErrors(label?: string): void {
+            const prefix = label ? `[${label}] ` : "";
+            const problems: string[] = [];
+            if (consoleErrors.length > 0) {
+              problems.push(`console.error(${consoleErrors.length}): ${consoleErrors.slice(0, 3).join(" | ")}`);
+            }
+            if (pageErrors.length > 0) {
+              problems.push(`pageerror(${pageErrors.length}): ${pageErrors.slice(0, 3).join(" | ")}`);
+            }
+            if (sameOriginFailedRequests.length > 0) {
+              const summary = sameOriginFailedRequests
+                .slice(0, 5)
+                .map((r) => `${r.method} ${r.status} ${r.url}`)
+                .join(" | ");
+              problems.push(
+                `same-origin HTTP >= 400 (${sameOriginFailedRequests.length}): ${summary}`,
+              );
+            }
+            if (problems.length > 0) {
+              throw new Error(`${prefix}${problems.join("; ")}`);
+            }
+          },
+          assertZeroMathlibRequests(label?: string): void {
+            if (mathlibRequests.length > 0) {
+              const prefix = label ? `[${label}] ` : "";
+              throw new Error(
+                `${prefix}Unexpected Mathlib .snapz request(s): ${mathlibRequests.join(", ")}`,
+              );
+            }
+          },
+        };
+
+        return await fn(session);
+      } finally {
+        await context.close().catch(() => undefined);
       }
-    });
-
-    page.on("request", (request) => {
-      const url = request.url();
-      if (/mathlib/i.test(url) && url.includes(".snapz")) {
-        mathlibRequests.push(url);
-      }
-    });
-
-    const session: TrackedPageSession = {
-      page,
-      context,
-      baseUrl,
-      consoleErrors,
-      pageErrors,
-      sameOriginFailedRequests,
-      mathlibRequests,
-      async goto(
-        relativeUrl: string,
-        waitUntil: "load" | "domcontentloaded" | "networkidle" = "domcontentloaded",
-      ): Promise<void> {
-        const target = relativeUrl.startsWith("http://") || relativeUrl.startsWith("https://")
-          ? relativeUrl
-          : new URL(relativeUrl, baseUrl).toString();
-        await page.goto(target, { waitUntil, timeout: 30_000 });
-      },
-      resetErrors(): void {
-        consoleErrors.length = 0;
-        pageErrors.length = 0;
-        sameOriginFailedRequests.length = 0;
-        mathlibRequests.length = 0;
-      },
-      assertZeroErrors(label?: string): void {
-        const prefix = label ? `[${label}] ` : "";
-        const problems: string[] = [];
-        if (consoleErrors.length > 0) {
-          problems.push(`console.error(${consoleErrors.length}): ${consoleErrors.slice(0, 3).join(" | ")}`);
-        }
-        if (pageErrors.length > 0) {
-          problems.push(`pageerror(${pageErrors.length}): ${pageErrors.slice(0, 3).join(" | ")}`);
-        }
-        if (sameOriginFailedRequests.length > 0) {
-          const summary = sameOriginFailedRequests
-            .slice(0, 5)
-            .map((r) => `${r.method} ${r.status} ${r.url}`)
-            .join(" | ");
-          problems.push(
-            `same-origin HTTP >= 400 (${sameOriginFailedRequests.length}): ${summary}`,
-          );
-        }
-        if (problems.length > 0) {
-          throw new Error(`${prefix}${problems.join("; ")}`);
-        }
-      },
-      assertZeroMathlibRequests(label?: string): void {
-        if (mathlibRequests.length > 0) {
-          const prefix = label ? `[${label}] ` : "";
-          throw new Error(
-            `${prefix}Unexpected Mathlib .snapz request(s): ${mathlibRequests.join(", ")}`,
-          );
-        }
-      },
-    };
-
-      return await fn(session);
     } finally {
-      await context.close().catch(() => undefined);
-      this.activeContexts = Math.max(0, this.activeContexts - 1);
-      if (pageCrashed && this.activeContexts === 0) {
-        await this.close();
-      }
+      await this.releaseBrowserLease(generation, browser, pageCrashed);
     }
   }
 
   async close(): Promise<void> {
-    const pending = this.browserPromise;
-    this.contextsSinceLaunch = 0;
-    if (!pending) return;
-    this.browserPromise = null;
-    try {
-      const browser = await pending;
-      if (browser.isConnected()) {
-        await browser.close();
-      }
-    } catch {
-      // Ignore launch rejection or already-closed browser during teardown.
-    }
+    await this.runSerialized(() => this.closeUnlocked());
   }
 }
 
@@ -415,7 +471,9 @@ export function extractVerbatimProseFromHtml(
   for (const katexEl of root.querySelectorAll(".katex")) {
     const ann = katexEl.querySelector('annotation[encoding="application/x-tex"]');
     katexEl.replaceWith(
-      doc.createTextNode(ann?.textContent ?? katexEl.textContent ?? ""),
+      doc.createTextNode(
+        (ann?.textContent?.trim() ? ann.textContent : katexEl.textContent) ?? "",
+      ),
     );
   }
 
@@ -447,7 +505,9 @@ export async function extractRenderedVersoProse(
         'annotation[encoding="application/x-tex"]',
       );
       katexEl.replaceWith(
-        document.createTextNode(ann?.textContent ?? katexEl.textContent ?? ""),
+        document.createTextNode(
+          (ann?.textContent?.trim() ? ann.textContent : katexEl.textContent) ?? "",
+        ),
       );
     }
     return {

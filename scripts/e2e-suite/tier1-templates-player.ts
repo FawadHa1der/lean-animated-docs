@@ -405,7 +405,7 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           id: found!.id,
           persona: found!.persona,
         });
-        await pauseStagePlayerIfPlaying(session.page);
+        await stepStagePlayerToIndex(session.page, 0);
 
         const badge = session.page.locator("[data-testid='lad-step-badge']").first();
         await badge.waitFor({ state: "visible", timeout: 5_000 });
@@ -482,24 +482,53 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           ? (step.visual.visitors as BouncerVisitorSpec[])
           : [];
 
+      const findDistinctVerdictPair = (
+        visitors: BouncerVisitorSpec[],
+      ): {
+        passVisitor: BouncerVisitorSpec;
+        rejectVisitor: BouncerVisitorSpec;
+      } | null => {
+        const passing = visitors.filter((v) => v.pass === true);
+        const rejecting = visitors.filter((v) => v.pass === false);
+        for (const p of passing) {
+          const pVerdict = stripInlineMarkdownAndNormalize(p.verdict ?? "");
+          if (!pVerdict) continue;
+          for (const r of rejecting) {
+            const rVerdict = stripInlineMarkdownAndNormalize(r.verdict ?? "");
+            if (rVerdict && pVerdict !== rVerdict) {
+              return { passVisitor: p, rejectVisitor: r };
+            }
+          }
+        }
+        return null;
+      };
+
       const catalog = await ctx.getStudioCatalog("hub");
-      const match = findShippedTemplateStep(catalog, "bouncer-gate", {
-        predicate: (step) => {
-          const visitors = getVisitors(step);
-          return (
-            visitors.some((v) => v.pass === true) &&
-            visitors.some((v) => v.pass === false)
-          );
-        },
-      });
+      const match =
+        findShippedTemplateStep(catalog, "bouncer-gate", {
+          predicate: (step) =>
+            findDistinctVerdictPair(getVisitors(step)) !== null,
+        }) ??
+        findShippedTemplateStep(catalog, "bouncer-gate", {
+          predicate: (step) => {
+            const visitors = getVisitors(step);
+            return (
+              visitors.some((v) => v.pass === true) &&
+              visitors.some((v) => v.pass === false)
+            );
+          },
+        });
       assert.ok(
         match,
         `No shipped bouncer-gate step with both pass=true and pass=false visitors found in built site catalog (${catalog.length} concepts inspected)`,
       );
 
       const visitors = getVisitors(match.step);
-      const passVisitor = visitors.find((v) => v.pass === true)!;
-      const rejectVisitor = visitors.find((v) => v.pass === false)!;
+      const distinctPair = findDistinctVerdictPair(visitors);
+      const passVisitor =
+        distinctPair?.passVisitor ?? visitors.find((v) => v.pass === true)!;
+      const rejectVisitor =
+        distinctPair?.rejectVisitor ?? visitors.find((v) => v.pass === false)!;
       const passIndex = visitors.indexOf(passVisitor);
       const rejectIndex = visitors.indexOf(rejectVisitor);
       const testId = TEMPLATE_TEST_IDS["bouncer-gate"];
@@ -539,46 +568,133 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           `Expected >= 2 visitor buttons inside [data-testid='${testId}'] (${match.entry.id}/${match.persona}), got ${controlCount}`,
         );
 
+        const getButtonText = async (idx: number): Promise<string> =>
+          stripInlineMarkdownAndNormalize(
+            (await controls.nth(idx).textContent()) ?? "",
+          );
+
+        const isUsable = async (
+          idx: number,
+          excludeIdx?: number,
+        ): Promise<boolean> => {
+          if (idx < 0 || idx >= controlCount || idx === excludeIdx) return false;
+          const btn = controls.nth(idx);
+          return (await btn.isVisible()) && (await btn.isEnabled());
+        };
+
         const resolveVisitorButton = async (
           visitor: BouncerVisitorSpec,
           fallbackIdx: number,
-        ): Promise<Locator> => {
+          excludeIdx?: number,
+        ): Promise<{ index: number; locator: Locator }> => {
           const nameNorm = stripInlineMarkdownAndNormalize(visitor.name ?? "");
           const badgeNorm = stripInlineMarkdownAndNormalize(visitor.badge ?? "");
-          for (let i = 0; i < controlCount; i++) {
-            const btn = controls.nth(i);
-            if (!(await btn.isVisible()) || !(await btn.isEnabled())) continue;
-            const btnText = stripInlineMarkdownAndNormalize(
-              (await btn.textContent()) ?? "",
-            );
+
+          const isExactMatch = (btnText: string): boolean => {
             if (
-              (nameNorm && btnText.includes(nameNorm)) ||
-              (badgeNorm && btnText.includes(badgeNorm))
+              badgeNorm &&
+              (btnText === `${nameNorm}${badgeNorm}` ||
+                btnText === `${nameNorm} ${badgeNorm}`)
             ) {
-              return btn;
+              return true;
+            }
+            return Boolean(nameNorm && btnText === nameNorm);
+          };
+
+          const isNameAndBadgeMatch = (btnText: string): boolean =>
+            Boolean(
+              nameNorm &&
+                btnText.includes(nameNorm) &&
+                (!badgeNorm || btnText.includes(badgeNorm)),
+            );
+
+          // Priority 1: Direct positional candidate matching exact name/badge
+          if (await isUsable(fallbackIdx, excludeIdx)) {
+            const btnText = await getButtonText(fallbackIdx);
+            if (isExactMatch(btnText)) {
+              return { index: fallbackIdx, locator: controls.nth(fallbackIdx) };
             }
           }
-          return controls.nth(Math.min(fallbackIdx, controlCount - 1));
+
+          // Priority 2: Exact combined match across all controls (skipping excludeIdx)
+          for (let i = 0; i < controlCount; i++) {
+            if (!(await isUsable(i, excludeIdx))) continue;
+            const btnText = await getButtonText(i);
+            if (isExactMatch(btnText)) {
+              return { index: i, locator: controls.nth(i) };
+            }
+          }
+
+          // Priority 3: Direct positional candidate matching both nameNorm and badgeNorm
+          if (await isUsable(fallbackIdx, excludeIdx)) {
+            const btnText = await getButtonText(fallbackIdx);
+            if (isNameAndBadgeMatch(btnText)) {
+              return { index: fallbackIdx, locator: controls.nth(fallbackIdx) };
+            }
+          }
+
+          // Priority 4: Both nameNorm AND badgeNorm substring match across all controls (NEVER badgeNorm alone)
+          for (let i = 0; i < controlCount; i++) {
+            if (!(await isUsable(i, excludeIdx))) continue;
+            const btnText = await getButtonText(i);
+            if (isNameAndBadgeMatch(btnText)) {
+              return { index: i, locator: controls.nth(i) };
+            }
+          }
+
+          // Priority 5: Positional fallbackIdx if usable (never colliding with excludeIdx)
+          if (await isUsable(fallbackIdx, excludeIdx)) {
+            return { index: fallbackIdx, locator: controls.nth(fallbackIdx) };
+          }
+
+          assert.fail(
+            `Could not resolve distinct visible/enabled visitor button for "${visitor.name ?? fallbackIdx}" (badge="${visitor.badge ?? ""}", fallbackIdx=${fallbackIdx}, excludeIdx=${excludeIdx ?? "none"}, controlCount=${controlCount})`,
+          );
         };
 
         const passBtn = await resolveVisitorButton(passVisitor, passIndex);
-        const rejectBtn = await resolveVisitorButton(rejectVisitor, rejectIndex);
+        const rejectBtn = await resolveVisitorButton(
+          rejectVisitor,
+          rejectIndex,
+          passBtn.index,
+        );
+        assert.notEqual(
+          passBtn.index,
+          rejectBtn.index,
+          `Expected passing visitor ("${passVisitor.name ?? passIndex}") and rejected visitor ("${rejectVisitor.name ?? rejectIndex}") to resolve to distinct buttons, both resolved to index ${passBtn.index}`,
+        );
+
+        const expectedPassVerdict = stripInlineMarkdownAndNormalize(
+          passVisitor.verdict ?? "",
+        );
+        const expectedRejectVerdict = stripInlineMarkdownAndNormalize(
+          rejectVisitor.verdict ?? "",
+        );
+        assert.ok(
+          expectedPassVerdict.length > 0 && expectedRejectVerdict.length > 0,
+          `Expected passing ("${passVisitor.name ?? passIndex}") and rejected ("${rejectVisitor.name ?? rejectIndex}") visitors to declare non-empty verdicts`,
+        );
+        assert.notEqual(
+          expectedPassVerdict,
+          expectedRejectVerdict,
+          `Expected passing and rejected visitors to declare distinct verdicts, got "${expectedPassVerdict}" for both`,
+        );
 
         assert.ok(
-          (await passBtn.isVisible()) && (await passBtn.isEnabled()),
+          (await passBtn.locator.isVisible()) && (await passBtn.locator.isEnabled()),
           `Passing visitor control ("${passVisitor.name ?? passIndex}") is not visible/enabled`,
         );
-        await passBtn.click();
+        await passBtn.locator.click();
         const passSnapshot = await snapshotContainerState(gateRoot);
         const passText = stripInlineMarkdownAndNormalize(
           (await gateRoot.textContent()) ?? "",
         );
 
         assert.ok(
-          (await rejectBtn.isVisible()) && (await rejectBtn.isEnabled()),
+          (await rejectBtn.locator.isVisible()) && (await rejectBtn.locator.isEnabled()),
           `Rejected visitor control ("${rejectVisitor.name ?? rejectIndex}") is not visible/enabled`,
         );
-        await rejectBtn.click();
+        await rejectBtn.locator.click();
         const rejectSnapshot = await snapshotContainerState(gateRoot);
         const rejectText = stripInlineMarkdownAndNormalize(
           (await gateRoot.textContent()) ?? "",
@@ -589,24 +705,31 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           rejectSnapshot,
           `Expected bouncer-gate rendered verdict/reason to visibly differ between passing visitor ("${passVisitor.name}") and rejected visitor ("${rejectVisitor.name}")`,
         );
-        if (passVisitor.verdict) {
-          const expectedPassVerdict = stripInlineMarkdownAndNormalize(passVisitor.verdict);
+        assert.ok(
+          passText.includes(expectedPassVerdict),
+          `Expected passing visitor verdict "${expectedPassVerdict}" in bouncer-gate, got: ${passText}`,
+        );
+        assert.ok(
+          rejectText.includes(expectedRejectVerdict),
+          `Expected rejected visitor verdict "${expectedRejectVerdict}" in bouncer-gate, got: ${rejectText}`,
+        );
+        if (!expectedPassVerdict.includes(expectedRejectVerdict)) {
           assert.ok(
-            passText.includes(expectedPassVerdict),
-            `Expected passing visitor verdict "${expectedPassVerdict}" in bouncer-gate, got: ${passText}`,
+            !passText.includes(expectedRejectVerdict),
+            `Expected passing bouncer-gate view NOT to display rejected verdict "${expectedRejectVerdict}", got: ${passText}`,
           );
         }
-        if (rejectVisitor.verdict) {
-          const expectedRejectVerdict = stripInlineMarkdownAndNormalize(rejectVisitor.verdict);
+        if (!expectedRejectVerdict.includes(expectedPassVerdict)) {
           assert.ok(
-            rejectText.includes(expectedRejectVerdict),
-            `Expected rejected visitor verdict "${expectedRejectVerdict}" in bouncer-gate, got: ${rejectText}`,
+            !rejectText.includes(expectedPassVerdict),
+            `Expected rejected bouncer-gate view NOT to display passing verdict "${expectedPassVerdict}", got: ${rejectText}`,
           );
         }
         if (
           passVisitor.reason &&
           rejectVisitor.reason &&
-          passVisitor.reason !== rejectVisitor.reason
+          stripInlineMarkdownAndNormalize(passVisitor.reason) !==
+            stripInlineMarkdownAndNormalize(rejectVisitor.reason)
         ) {
           const expectedPassReason = stripInlineMarkdownAndNormalize(passVisitor.reason);
           const expectedRejectReason = stripInlineMarkdownAndNormalize(rejectVisitor.reason);
@@ -1681,7 +1804,7 @@ export const TIER1_TEMPLATES_PLAYER_TESTS: readonly E2ETestCase[] = [
           id: "tpil4-dtt-every-expr-has-type",
           persona: "beginner",
         });
-        await pauseStagePlayerIfPlaying(session.page);
+        await stepStagePlayerToIndex(session.page, 0);
 
         const player = session.page.locator("[data-testid='lad-stage-player']").first();
         const counter = player.locator(".lad-step-counter");
