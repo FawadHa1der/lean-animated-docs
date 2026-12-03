@@ -1,12 +1,30 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { resolveAnchors, type BookManifest, type SyncedBookPage } from "../packages/core/src/index.js";
+import {
+  resolveAnchors,
+  type BookManifest,
+  type BookPageMeta,
+  type ParagraphExplanation,
+  type SyncedBookPage
+} from "../packages/core/src/index.js";
 import { ALL_EXPLANATIONS, BOOK_PAGES } from "../packages/content/src/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SYNCED_DIR = path.resolve(__dirname, "..", "apps", "web", "public", "synced-books");
+
+// Resolve katex from apps/web without touching root package.json / pnpm-lock.yaml
+const webRequire = createRequire(
+  path.resolve(__dirname, "..", "apps", "web", "package.json")
+);
+const katex = webRequire("katex") as {
+  renderToString: (
+    tex: string,
+    options?: { displayMode?: boolean; throwOnError?: boolean; strict?: boolean }
+  ) => string;
+};
 
 interface AnchorCheckResult {
   id: string;
@@ -19,18 +37,49 @@ interface AnchorCheckResult {
   snippet: string;
 }
 
-function parseArgValue(flag: string): string | null {
-  const idx = process.argv.indexOf(flag);
-  if (idx >= 0 && idx + 1 < process.argv.length) {
-    return process.argv[idx + 1] ?? null;
+const manifestCache = new Map<string, BookManifest | null>();
+
+function parseRequiredFlagValue(flag: string): { present: boolean; value: string | null } {
+  const eqPrefix = `${flag}=`;
+  const eqArg = process.argv.find((a) => a.startsWith(eqPrefix));
+  if (eqArg !== undefined) {
+    const val = eqArg.slice(eqPrefix.length);
+    if (!val || val.startsWith("--")) {
+      console.error(`FAIL: Flag ${flag} requires a non-flag argument.`);
+      process.exit(1);
+    }
+    return { present: true, value: val };
   }
-  return null;
+  const idx = process.argv.indexOf(flag);
+  if (idx < 0) return { present: false, value: null };
+  const next = process.argv[idx + 1];
+  if (!next || next.startsWith("--")) {
+    console.error(`FAIL: Flag ${flag} requires a non-flag argument.`);
+    process.exit(1);
+  }
+  return { present: true, value: next };
 }
 
-function loadLocalPageHtml(book: string, pagePath: string): { html: string; url: string } | null {
+function loadBookManifest(book: string): BookManifest | null {
+  if (manifestCache.has(book)) {
+    return manifestCache.get(book) ?? null;
+  }
   const manifestPath = path.join(SYNCED_DIR, book, "manifest.json");
-  if (!fs.existsSync(manifestPath)) return null;
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as BookManifest;
+  if (!fs.existsSync(manifestPath)) {
+    manifestCache.set(book, null);
+    return null;
+  }
+  const parsed = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as BookManifest;
+  manifestCache.set(book, parsed);
+  return parsed;
+}
+
+function loadLocalPageHtml(
+  book: string,
+  pagePath: string
+): { html: string; url: string } | null {
+  const manifest = loadBookManifest(book);
+  if (!manifest) return null;
   const entry = manifest.readingOrder.find(
     (p) => p.pagePath.toLowerCase() === pagePath.toLowerCase()
   );
@@ -42,6 +91,38 @@ function loadLocalPageHtml(book: string, pagePath: string): { html: string; url:
     html: `<!doctype html><html><body><main>${page.mainHtml}</main></body></html>`,
     url: page.officialUrl
   };
+}
+
+/**
+ * Mirrors apps/web/src/ReaderView.tsx KaTeX math rendering before resolveAnchors(),
+ * using katex.renderToString() for JSDOM parity (identical textContent to browser katex.render()).
+ */
+function renderKatexInDocument(doc: Document): number {
+  let rendered = 0;
+  doc.querySelectorAll("code.math.inline, code.math.display").forEach((mathEl) => {
+    if (
+      mathEl.getAttribute("data-katex-rendered") === "1" ||
+      mathEl.querySelector(".katex")
+    ) {
+      return;
+    }
+    const tex = (mathEl.textContent ?? "").trim();
+    if (!tex) return;
+    const displayMode = mathEl.classList.contains("display");
+    try {
+      mathEl.innerHTML = katex.renderToString(tex, {
+        displayMode,
+        throwOnError: false,
+        strict: false
+      });
+      mathEl.setAttribute("data-katex-rendered", "1");
+      mathEl.classList.add("lad-katex-rendered");
+      rendered += 1;
+    } catch {
+      // Leave plain TeX fallback
+    }
+  });
+  return rendered;
 }
 
 function renderMarkdownReport(results: AnchorCheckResult[], mode: string): string {
@@ -70,7 +151,10 @@ function renderMarkdownReport(results: AnchorCheckResult[], mode: string): strin
     }
     lines.push("");
   } else {
-    lines.push("All paragraph anchors matched verbatim (`exact-section`, score `1.0`) across both books.", "");
+    lines.push(
+      "All paragraph anchors matched verbatim (`exact-section`, score `1.0`) across both books.",
+      ""
+    );
   }
 
   return lines.join("\n");
@@ -79,19 +163,102 @@ function renderMarkdownReport(results: AnchorCheckResult[], mode: string): strin
 async function checkAnchors(): Promise<void> {
   const localOnly = process.argv.includes("--local");
   const strictDrift = process.argv.includes("--strict");
-  const jsonOut = parseArgValue("--json");
-  const mdOut = parseArgValue("--markdown");
+  const jsonArg = parseRequiredFlagValue("--json");
+  const mdArg = parseRequiredFlagValue("--markdown");
+  const onlyArg = parseRequiredFlagValue("--only");
+
+  let targetExplanations: readonly ParagraphExplanation[] = ALL_EXPLANATIONS;
+  let onlyPrefixes: string[] = [];
+  if (onlyArg.present) {
+    onlyPrefixes = (onlyArg.value ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (onlyPrefixes.length === 0) {
+      console.error(`FAIL: --only requires at least one non-empty ID prefix.`);
+      process.exit(1);
+    }
+    targetExplanations = ALL_EXPLANATIONS.filter((e) =>
+      onlyPrefixes.some((prefix) => e.id.startsWith(prefix))
+    );
+    if (targetExplanations.length === 0) {
+      console.error(`FAIL: No explanations matched --only "${onlyArg.value}"`);
+      process.exit(1);
+    }
+    console.log(
+      `Filtering anchors via --only "${onlyPrefixes.join(",")}" (${targetExplanations.length}/${ALL_EXPLANATIONS.length} explanations)`
+    );
+  }
+
+  const targetIdSet = new Set(targetExplanations.map((e) => e.id));
+
+  // Build exact (book, pagePath) registry map from BOOK_PAGES (order preserved)
+  const bookPageExactMap = new Map<string, BookPageMeta>();
+  const bookPageOrder = new Map<string, number>();
+  BOOK_PAGES.forEach((p, idx) => {
+    const key = `${p.book}::${p.pagePath}`;
+    bookPageExactMap.set(key, p);
+    bookPageOrder.set(key, idx);
+  });
+
+  // Group ALL target explanations by exact (book, pagePath) so zero explanations can be silently skipped
+  const groups = new Map<
+    string,
+    { book: string; pagePath: string; targetExps: ParagraphExplanation[] }
+  >();
+  for (const exp of targetExplanations) {
+    const key = `${exp.anchor.book}::${exp.anchor.pagePath}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { book: exp.anchor.book, pagePath: exp.anchor.pagePath, targetExps: [] };
+      groups.set(key, group);
+    }
+    group.targetExps.push(exp);
+  }
+
+  // Deterministic ordering: registered BOOK_PAGES order first, then any unregistered groups
+  const orderedGroups = [...groups.entries()].sort(([keyA], [keyB]) => {
+    const ordA = bookPageOrder.get(keyA) ?? Number.MAX_SAFE_INTEGER;
+    const ordB = bookPageOrder.get(keyB) ?? Number.MAX_SAFE_INTEGER;
+    if (ordA !== ordB) return ordA - ordB;
+    return keyA.localeCompare(keyB);
+  });
 
   const results: AnchorCheckResult[] = [];
   let failures = 0;
+  let siblingCollisions = 0;
+  let totalKatexRendered = 0;
 
-  for (const page of BOOK_PAGES) {
-    const pageExplanations = ALL_EXPLANATIONS.filter(
+  for (const [key, group] of orderedGroups) {
+    const page = bookPageExactMap.get(key);
+    if (!page) {
+      const ids = group.targetExps.map((e) => e.id).join(", ");
+      console.error(
+        `  FAIL: Page "${group.book}/${group.pagePath}" referenced by [${ids}] is NOT registered in BOOK_PAGES (packages/content/src/books.ts)!`
+      );
+      for (const exp of group.targetExps) {
+        results.push({
+          id: exp.id,
+          book: group.book,
+          pagePath: group.pagePath,
+          sectionId: exp.anchor.sectionId,
+          status: "missing",
+          matchQuality: "page-unregistered",
+          score: 0,
+          snippet: ""
+        });
+        failures += 1;
+      }
+      continue;
+    }
+
+    // Pass ALL explanations for this page into resolveAnchors() so 1-to-1 <p> collisions
+    // with sibling explanations are still detected even under --only filtering.
+    const allPageExplanations = ALL_EXPLANATIONS.filter(
       (e) =>
         e.anchor.book === page.book &&
         e.anchor.pagePath.toLowerCase() === page.pagePath.toLowerCase()
     );
-    if (pageExplanations.length === 0) continue;
 
     let html = "";
     let sourceUrl = page.officialUrl;
@@ -99,8 +266,10 @@ async function checkAnchors(): Promise<void> {
     if (localOnly) {
       const local = loadLocalPageHtml(page.book, page.pagePath);
       if (!local) {
-        console.error(`  FAIL: Missing local synced snapshot for ${page.book}/${page.pagePath}`);
-        for (const exp of pageExplanations) {
+        console.error(
+          `  FAIL: Missing local synced snapshot for ${page.book}/${page.pagePath}`
+        );
+        for (const exp of group.targetExps) {
           results.push({
             id: exp.id,
             book: page.book,
@@ -117,13 +286,17 @@ async function checkAnchors(): Promise<void> {
       }
       html = local.html;
       sourceUrl = local.url;
-      console.log(`\nChecking [local] ${page.book}/${page.pagePath} (${pageExplanations.length} anchors)...`);
+      console.log(
+        `\nChecking [local] ${page.book}/${page.pagePath} (${group.targetExps.length} target / ${allPageExplanations.length} total anchors)...`
+      );
     } else {
-      console.log(`\nChecking ${page.officialUrl} (${pageExplanations.length} anchors)...`);
+      console.log(
+        `\nChecking ${page.officialUrl} (${group.targetExps.length} target / ${allPageExplanations.length} total anchors)...`
+      );
       const res = await fetch(page.officialUrl);
       if (!res.ok) {
         console.error(`  FAIL: HTTP ${res.status} fetching ${page.officialUrl}`);
-        for (const exp of pageExplanations) {
+        for (const exp of group.targetExps) {
           results.push({
             id: exp.id,
             book: page.book,
@@ -142,16 +315,21 @@ async function checkAnchors(): Promise<void> {
     }
 
     const dom = new JSDOM(html, { url: sourceUrl });
-    const resolved = resolveAnchors(dom.window.document, pageExplanations, {
+    totalKatexRendered += renderKatexInDocument(dom.window.document);
+
+    const resolved = resolveAnchors(dom.window.document, allPageExplanations, {
       book: page.book,
       pagePath: page.pagePath
     });
 
     const byId = new Map(resolved.map((r) => [r.explanation.id, r]));
-    for (const exp of pageExplanations) {
+
+    for (const exp of group.targetExps) {
       const match = byId.get(exp.id);
       if (!match) {
-        console.error(`  [MISS]  ${exp.id} — could not anchor quote in #${exp.anchor.sectionId}`);
+        console.error(
+          `  [MISS]  ${exp.id} — could not anchor quote in #${exp.anchor.sectionId}`
+        );
         results.push({
           id: exp.id,
           book: page.book,
@@ -186,20 +364,51 @@ async function checkAnchors(): Promise<void> {
         });
       }
     }
+
+    // Collision guard under --only: check if any unfiltered sibling on the same page failed or degraded
+    if (onlyArg.present) {
+      for (const sib of allPageExplanations) {
+        if (targetIdSet.has(sib.id)) continue;
+        const sibMatch = byId.get(sib.id);
+        if (!sibMatch) {
+          console.error(
+            `  [COLLISION/SIBLING MISS] ${sib.id} — sibling could not anchor on ${page.book}/${page.pagePath} (#${sib.anchor.sectionId})`
+          );
+          siblingCollisions += 1;
+          failures += 1;
+        } else {
+          const sibExact =
+            sibMatch.matchQuality === "exact-section" && sibMatch.score >= 0.99;
+          if (!sibExact) {
+            console.error(
+              `  [COLLISION/SIBLING DRIFT] ${sib.id} (${sibMatch.matchQuality}, score=${sibMatch.score}) on ${page.book}/${page.pagePath}`
+            );
+            siblingCollisions += 1;
+            if (strictDrift) failures += 1;
+          }
+        }
+      }
+    }
   }
 
   const modeLabel = localOnly ? "local synced snapshots" : "live upstream Verso pages";
-  if (jsonOut) {
-    fs.writeFileSync(jsonOut, JSON.stringify({ mode: modeLabel, results }, null, 2), "utf8");
+  if (jsonArg.value) {
+    fs.writeFileSync(
+      jsonArg.value,
+      JSON.stringify({ mode: modeLabel, results }, null, 2),
+      "utf8"
+    );
   }
-  if (mdOut) {
-    fs.writeFileSync(mdOut, renderMarkdownReport(results, modeLabel), "utf8");
+  if (mdArg.value) {
+    fs.writeFileSync(mdArg.value, renderMarkdownReport(results, modeLabel), "utf8");
   }
 
   const matched = results.filter((r) => r.status !== "missing").length;
   const degraded = results.filter((r) => r.status === "degraded").length;
+  const sibNote =
+    siblingCollisions > 0 ? `, ${siblingCollisions} sibling collisions` : "";
   console.log(
-    `\nAnchor check summary (${modeLabel}): ${matched}/${results.length} matched (${degraded} drifted, ${results.length - matched} missing).`
+    `\nAnchor check summary (${modeLabel}, ${totalKatexRendered} KaTeX math elements rendered): ${matched}/${results.length} matched (${degraded} drifted, ${results.length - matched} missing${sibNote}).`
   );
   if (failures > 0) {
     process.exit(1);

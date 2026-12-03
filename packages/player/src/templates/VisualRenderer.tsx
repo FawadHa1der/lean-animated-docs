@@ -1,5 +1,5 @@
 import React from "react";
-import type { VisualState } from "@lad/core";
+import type { PersonaId, VisualState } from "@lad/core";
 import {
   CurryHowardView,
   FunctionPipeView,
@@ -24,7 +24,14 @@ import {
   RewriteLensView
 } from "./DeepConceptTemplates.js";
 
-export const VisualRenderer: React.FC<{ visual: VisualState }> = ({ visual }) => {
+export interface VisualRendererProps {
+  visual: VisualState;
+  persona?: PersonaId;
+  onInteract?: () => void;
+  reducedMotion?: boolean;
+}
+
+export const VisualRenderer: React.FC<VisualRendererProps> = ({ visual }) => {
   switch (visual.template) {
     case "typed-boxes":
       return <TypedBoxesView visual={visual} />;
@@ -56,5 +63,63 @@ export const VisualRenderer: React.FC<{ visual: VisualState }> = ({ visual }) =>
       return <RewriteLensView visual={visual} />;
     case "memory-lab":
       return <MemoryLabView visual={visual} />;
+    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
+    case "balance-scale":
+      return (
+        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-balance-scale">
+          <div className="lad-fun-head">
+            <span className="lad-fun-kicker">{visual.title}</span>
+          </div>
+        </div>
+      );
+    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
+    case "vending-machine":
+      return (
+        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-vending-machine">
+          <div className="lad-fun-head">
+            <span className="lad-fun-kicker">{visual.title}</span>
+          </div>
+        </div>
+      );
+    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
+    case "bouncer-gate":
+      return (
+        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-bouncer-gate">
+          <div className="lad-fun-head">
+            <span className="lad-fun-kicker">{visual.title}</span>
+          </div>
+        </div>
+      );
+    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
+    case "kitchen-assembly":
+      return (
+        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-kitchen-assembly">
+          <div className="lad-fun-head">
+            <span className="lad-fun-kicker">{visual.title}</span>
+          </div>
+        </div>
+      );
+    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
+    case "real-world-ledger":
+      return (
+        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-real-world-ledger">
+          <div className="lad-fun-head">
+            <span className="lad-fun-kicker">{visual.title}</span>
+          </div>
+        </div>
+      );
+    // TODO(M2): replace with full illustrated SVG world in AnalogyWorldTemplates.tsx
+    case "scope-curtain":
+      return (
+        <div className="lad-fun-wrap lad-step-anim" data-testid="lad-scope-curtain">
+          <div className="lad-fun-head">
+            <span className="lad-fun-kicker">{visual.title}</span>
+          </div>
+        </div>
+      );
+    default: {
+      const _exhaustive: never = visual;
+      return _exhaustive;
+    }
   }
 };
