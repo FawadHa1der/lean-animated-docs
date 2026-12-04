@@ -145,6 +145,19 @@ function handleQed64Proxy(
     return;
   }
 
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, {
+      allow: "GET, HEAD",
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "cross-origin-resource-policy": "same-origin"
+    });
+    res.end("Method Not Allowed");
+    return;
+  }
+
   // Cross-origin bridge page for Chrome Side Panel / DIP docked rail
   if (parsed.pathname === "/qed64-embed" || parsed.pathname === "/qed64-embed/") {
     const env = parsed.searchParams.get("env") === "mathlib" ? "mathlib" : "init";
