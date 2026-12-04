@@ -8288,15 +8288,15 @@ export const FPIL_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
         "steps": [
           {
             "id": "b1",
-            "caption": "Toggle **`RC = 1 (Unique)`** vs **`RC = 2 (Shared)`**! Watch Lean overwrite `0x7F00` in-place when unique, and safely clone `0x8A20` when `backup` also holds it!",
+            "caption": "Toggle **`1 Owner (Unique)`** vs **`2 Owners (Shared)`**! Watch Lean erase & edit the **Original Page** in place when you're the only owner, and safely make a **Fresh Copy** when `backup` also shares it!",
             "durationMs": 3200,
-            "highlightCode": "def arr := #[10, 20, 30, 40]\n-- If nobody else holds `arr` (RC = 1):\n-- arr.set 1 99 overwrites RAM in-place (0 copies!)\n-- If `backup := arr` is still alive (RC = 2):\n-- Lean clones safely so `backup` stays #[10, 20, 30, 40]!",
+            "highlightCode": "def arr := #[10, 20, 30, 40]\n-- If nobody else holds `arr` (1 owner / RC = 1):\n-- arr.set 1 99 edits the exact same page in place (0 copies!)\n-- If `backup := arr` is still alive (2 owners / RC = 2):\n-- Lean makes a fresh copy so `backup` stays #[10, 20, 30, 40]!",
             "leanCheck": "def arrRc : Array Nat := #[10, 20, 30, 40]\nexample : arrRc.set 1 99 = #[10, 99, 30, 40] := rfl\nexample : arrRc[1] = 20 := rfl",
-            "funTip": "Bonus: Lean even recycles constructor memory the same way (FBIP — Functional But In-Place)!",
+            "funTip": "Bonus: Lean recycles any uniquely owned data structure the same way — pure safety with zero-copy speed!",
             "visual": {
               "template": "memory-lab",
               "mode": "refcount",
-              "title": "PERCEUS REFERENCE-COUNT MEMORY LAB",
+              "title": "NOTEBOOK COPY-OR-ERASE LAB",
               "cells": [
                 "10",
                 "20",
@@ -8306,9 +8306,9 @@ export const FPIL_DENSE_CONCEPTS: readonly ParagraphExplanation[] = [
               "mutateIndex": 1,
               "mutateValue": "99",
               "defaultShared": false,
-              "callout": "Toggle RC = 1 vs RC = 2: Pure immutable semantics with zero-copy in-place speed!"
+              "callout": "Toggle 1 owner vs 2 owners: safe immutable math outside, zero-copy editing inside!"
             },
-            "stepBadge": "1. Interactive RC Lab"
+            "stepBadge": "1. Interactive Copy-or-Erase Lab"
           },
           {
             "id": "b2",
