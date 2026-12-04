@@ -192,7 +192,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             { realLife: "Evaluate args before entering method", inLean: "Strict call-by-value", familiar: "Same as Java / C# / JS" },
             { realLife: "No hidden globals or console.log", inLean: "Pure vs IO α", familiar: "No sneaky `void` mutations" },
             { realLife: "Lambdas stored and passed freely", inLean: "(Nat → Nat) → Nat", familiar: "`Func<int, int>` / callbacks" },
-            { realLife: "Generics parameterized by values", inLean: "NatOrString (b : Bool)", familiar: "Beyond `List<T>` type-only generics" }
+            { realLife: "Generics parameterized by values", inLean: "ConfigVal (isPort : Bool)", familiar: "Beyond `List<T>` type-only generics" }
           ]
         },
         steps: [
@@ -503,7 +503,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "See how each of Lean's four programming pillars maps straight onto its foundation in Dependent Type Theory.",
             durationMs: 3600,
             highlightCode:
-              "def twiceP (f : Nat → Nat) (x : Nat) : Nat := f (f x)\ntheorem twiceP_add3 : twiceP (· + 3) 4 = 10 := rfl",
+              "def twice (f : Nat → Nat) (x : Nat) : Nat := f (f x)\ntheorem twice_add3 : twice (· + 3) 4 = 10 := rfl",
             leanCheck:
               "def twiceP (f : Nat → Nat) (x : Nat) : Nat := f (f x)\ntheorem twiceP_add3 : twiceP (· + 3) 4 = 10 := rfl",
             funTip:
@@ -586,10 +586,10 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "p3",
             stepBadge: "3. Equational Purity Balance",
             caption:
-              "Step through kernel conversion proving `twiceP (· + 3) 4 = 10` — only possible because purity bans side-effectful drift.",
+              "Step through kernel conversion proving `twice (· + 3) 4 = 10` — only possible because purity bans side-effectful drift.",
             durationMs: 3500,
             highlightCode:
-              "example (f : Nat → Nat) (x : Nat) : f x = f x := rfl",
+              "def twice (f : Nat → Nat) (x : Nat) : Nat := f (f x)\nexample : twice (· + 3) 4 = 10 := rfl\nexample (f : Nat → Nat) (x : Nat) : f x = f x := rfl",
             leanCheck:
               "def twiceCheck (f : Nat → Nat) (x : Nat) : Nat := f (f x)\nexample : twiceCheck (· + 3) 4 = 10 := rfl\nexample (f : Nat → Nat) (x : Nat) : f x = f x := rfl",
             visual: {
@@ -991,7 +991,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
           bridge: [
             { realLife: "Transparent to typeclass search", inLean: "abbrev N : Type := Nat", familiar: "Haskell `type N = Natural`" },
             { realLife: "Defeq, but opaque to instance search", inLean: "def NaturalNumber := Nat", familiar: "Midway between `type` & `newtype`" },
-            { realLife: "Distinct nominal wrapper", inLean: "structure NewNat where val : Nat", familiar: "Haskell `newtype`" },
+            { realLife: "Distinct nominal wrapper", inLean: "structure NominalNat where val : Nat", familiar: "Haskell `newtype`" },
             { realLife: "Literal overloading class", inLean: "OfNat α n", familiar: "Haskell `fromInteger` (`Num`)" }
           ]
         },
@@ -1764,7 +1764,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Inspect how Lean's kernel elaborator classifies four recursive definitions into `Nat.rec`, `WellFounded.fix`, or outright rejection.",
             durationMs: 3700,
             highlightCode:
-              "def evenP : Nat → Bool\n  | 0 => true\n  | k + 1 => !evenP k\ntheorem evenP_double (n : Nat) : evenP (n + n) = true := by\n  induction n with | zero => rfl | succ k ih => simp [Nat.succ_add, evenP, ih]",
+              "def even : Nat → Bool\n  | 0 => true\n  | k + 1 => !even k\ntheorem even_double (n : Nat) : even (n + n) = true := by\n  induction n with | zero => rfl | succ k ih => simp [Nat.succ_add, even, ih]",
             leanCheck:
               "def evenP2 : Nat → Bool\n  | 0 => true\n  | k + 1 => !evenP2 k\ntheorem evenP2_double (n : Nat) : evenP2 (n + n) = true := by\n  induction n with\n  | zero => rfl\n  | succ k ih => simp [Nat.succ_add, evenP2, ih]",
             visual: {
@@ -1816,7 +1816,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Verify both structural descent (`k < k + 1`) and well-founded descent (`n - k < n` under `0 < k ∧ k ≤ n`) by proving `divSafe`'s equation lemmas and evaluating `divSafe 15 5 = 3`!",
             durationMs: 3500,
             highlightCode:
-              "def divSafeP (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0 else Nat.succ (divSafeP (n - k) k hk)\ntermination_by n\ndecreasing_by omega\ntheorem divSafeP_base (n k : Nat) (hk : 0 < k) (h : n < k) : divSafeP n k hk = 0 := by\n  rw [divSafeP]; simp [h]\ntheorem divSafeP_step (n k : Nat) (hk : 0 < k) (h : ¬ n < k) :\n    divSafeP n k hk = Nat.succ (divSafeP (n - k) k hk) := by\n  rw [divSafeP]; simp [h]\ntheorem divSafeP_15_5 : divSafeP 15 5 (by decide) = 3 := by\n  simp [divSafeP_step, divSafeP_base]",
+              "def divSafe (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0 else Nat.succ (divSafe (n - k) k hk)\ntermination_by n\ndecreasing_by omega\ntheorem divSafe_base (n k : Nat) (hk : 0 < k) (h : n < k) : divSafe n k hk = 0 := by\n  rw [divSafe]; simp [h]\ntheorem divSafe_step (n k : Nat) (hk : 0 < k) (h : ¬ n < k) :\n    divSafe n k hk = Nat.succ (divSafe (n - k) k hk) := by\n  rw [divSafe]; simp [h]\ntheorem divSafe_15_5 : divSafe 15 5 (by decide) = 3 := by\n  simp [divSafe_step, divSafe_base]",
             leanCheck:
               "def divSafeP3 (n k : Nat) (hk : 0 < k) : Nat :=\n  if n < k then 0\n  else Nat.succ (divSafeP3 (n - k) k hk)\ntermination_by n\ndecreasing_by omega\ntheorem divSafeP3_base (n k : Nat) (hk : 0 < k) (h : n < k) : divSafeP3 n k hk = 0 := by\n  rw [divSafeP3]; simp [h]\ntheorem divSafeP3_step (n k : Nat) (hk : 0 < k) (h : ¬ n < k) :\n    divSafeP3 n k hk = Nat.succ (divSafeP3 (n - k) k hk) := by\n  rw [divSafeP3]; simp [h]\ntheorem divSafeP3_15_5 : divSafeP3 15 5 (by decide) = 3 := by\n  simp [divSafeP3_step, divSafeP3_base]",
             visual: {
@@ -4738,7 +4738,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o1",
             stepBadge: "1. Exponential Call Explosion",
             caption:
-              "Compare the recursive call count of uncached `unzipSlow` (`1 → 2 → 4 → 8`) vs `let`-cached `unzipFast` (`1` call per element)!",
+              "Compare the recursive call count of uncached `unzipSlow` (`1 → 2 → 4 → 8`) vs `let`-cached `unzipScores` (`1` call per element)!",
             durationMs: 3800,
             highlightCode:
               "def unzipScores : List (String × Nat) → List String × List Nat\n  | [] => ([], [])\n  | (name, score) :: rest =>\n    let (names, scores) := unzipScores rest\n    (name :: names, score :: scores)\n#eval unzipScores [(\"Ada\", 95), (\"Grace\", 99), (\"Alan\", 92)]",
@@ -4777,7 +4777,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "n = 4",
                   item: "8 vs 1",
                   status: "fail",
-                  note: "`O(2^n)` explosion vs `O(n)` single cached `let (xs, ys)` binding!"
+                  note: "`O(2^n)` explosion vs `O(n)` single cached `let (names, scores)` binding!"
                 }
               ],
               comparison: {
@@ -4786,7 +4786,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 leftNote: "Calling `unzip(xys).fst` and `unzip(xys).snd` separately triggers an exponential binary tree of duplicate calls.",
                 rightLabel: "let Cached O(n)",
                 rightDepths: [1, 1, 1, 1],
-                rightNote: "`let (xs, ys) := unzipFast xys` evaluates the recursive call **once** and destructures both fields!"
+                rightNote: "`let (names, scores) := unzipScores rest` evaluates the recursive call **once** and destructures both fields!"
               },
               interactiveStep: 3,
               hint: "Click through `n = 1..4` to compare call explosion vs cached sharing!"
@@ -4908,7 +4908,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f1",
             stepBadge: "1. O(2^n) Tree vs O(n) Sharing",
             caption:
-              "Compare how strict evaluation executes unshared `(unzip xys).fst` / `.snd` (`1 → 2 → 4 → 8` calls!) versus `let`-shared `unzipFast` (`1` call per cons cell).",
+              "Compare how strict evaluation executes unshared `(unzip xys).fst` / `.snd` (`1 → 2 → 4 → 8` calls!) versus `let`-shared `unzipShared` (`1` call per cons cell).",
             durationMs: 3800,
             highlightCode:
               "def unzipShared {α β : Type} : List (α × β) → List α × List β\n  | [] => ([], [])\n  | (a, b) :: tail =>\n    let (as, bs) := unzipShared tail\n    (a :: as, b :: bs)\n#guard unzipShared [(10, true), (20, false)] == ([10, 20], [true, false])",
@@ -4947,7 +4947,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "Depth 4",
                   item: "8 vs 1",
                   status: "fail",
-                  note: "`O(2^n)` without sharing vs `O(n)` with single `let (xs, ys)` binding!"
+                  note: "`O(2^n)` without sharing vs `O(n)` with single `let (as, bs)` binding!"
                 }
               ],
               comparison: {
@@ -4956,7 +4956,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 leftNote: "No automatic CSE across recursive calls — every list element doubles total work.",
                 rightLabel: "let Shared O(n)",
                 rightDepths: [1, 1, 1, 1],
-                rightNote: "`let (xs, ys) := unzipFast xys` evaluates once and shares the pair across both cons projections!"
+                rightNote: "`let (as, bs) := unzipShared tail` evaluates once and shares the pair across both cons projections!"
               },
               interactiveStep: 3,
               hint: "Click `Depth 1` through `Depth 4` to see strict sharing in action!"
@@ -5653,7 +5653,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "f3",
             stepBadge: "3. Tracing Multi-Pattern Descent",
             caption:
-              "Step `sameLength [1, 2, 3] [\"a\", \"b\", \"c\"]` across its simultaneous structural descent down to `[] / []`!",
+              "Step `sameLen [1, 2, 3] [\"a\", \"b\", \"c\"]` across its simultaneous structural descent down to `[] / []`!",
             durationMs: 3400,
             highlightCode:
               "def sameLen : List α → List β → Bool\n  | [], [] => true | _ :: xs', _ :: ys' => sameLen xs' ys' | _, _ => false\n#eval sameLen [1, 2, 3] [\"a\", \"b\", \"c\"] -- true",
@@ -5752,7 +5752,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Check how Lean's kernel elaborator evaluates simultaneous matching vs tuple matching across 4 definitions.",
             durationMs: 3600,
             highlightCode:
-              "def sameLengthP (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLengthP xs' ys'\n  | _, _ => false",
+              "def sameLength (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLength xs' ys'\n  | _, _ => false\n#guard_msgs (drop error) in\ndef sameLengthPair (xs : List α) (ys : List β) : Bool :=\n  match (xs, ys) with\n  | ([], []) => true\n  | (_ :: xs', _ :: ys') => sameLengthPair xs' ys'\n  | _ => false",
             leanCheck:
               "def sameLengthP2 (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLengthP2 xs' ys'\n  | _, _ => false\n#guard_msgs (drop error) in\ndef badPairP2 (xs : List α) (ys : List β) : Bool :=\n  match (xs, ys) with\n  | ([], []) => true\n  | (_ :: xs', _ :: ys') => badPairP2 xs' ys'\n  | _ => false",
             visual: {
@@ -5804,7 +5804,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Prove `sameLength xs ys = (xs.length == ys.length)` directly by induction aligned with simultaneous matching!",
             durationMs: 3600,
             highlightCode:
-              "def sameLen (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true | _ :: xs', _ :: ys' => sameLen xs' ys' | _, _ => false\ntheorem sameLen_spec (xs : List α) (ys : List β) :\n    sameLen xs ys = (xs.length == ys.length) := by\n  induction xs generalizing ys with\n  | nil => cases ys <;> rfl\n  | cons _ xs' ih => cases ys with | nil => rfl | cons _ ys' => simpa [sameLen] using ih ys'",
+              "def sameLength (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true | _ :: xs', _ :: ys' => sameLength xs' ys' | _, _ => false\ntheorem sameLength_spec (xs : List α) (ys : List β) :\n    sameLength xs ys = (xs.length == ys.length) := by\n  induction xs generalizing ys with\n  | nil => cases ys <;> rfl\n  | cons _ xs' ih => cases ys with | nil => rfl | cons _ ys' => simpa [sameLength] using ih ys'",
             leanCheck:
               "def sameLenP3 (xs : List α) (ys : List β) : Bool :=\n  match xs, ys with\n  | [], [] => true\n  | _ :: xs', _ :: ys' => sameLenP3 xs' ys'\n  | _, _ => false\ntheorem sameLen_spec_p3 (xs : List α) (ys : List β) :\n    sameLenP3 xs ys = (xs.length == ys.length) := by\n  induction xs generalizing ys with\n  | nil => cases ys <;> rfl\n  | cons _ xs' ih =>\n    cases ys with\n    | nil => rfl\n    | cons _ ys' =>\n      simpa [sameLenP3] using ih ys'",
             visual: {
@@ -5821,9 +5821,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 { label: "x::xs', y::ys'", note: "Reduces to ih ys' (Nat.succ_inj) ✓", fallen: true, highlight: true }
               ],
               customStatus: {
-                pushed: "Every branch of `sameLen` aligns 1-to-1 with `induction xs generalizing ys` + `cases ys`!",
+                pushed: "Every branch of `sameLength` aligns 1-to-1 with `induction xs generalizing ys` + `cases ys`!",
                 brokenBase: "Forgetting `generalizing ys` locks `ys` too early so `ih` can't be applied to `ys'`!",
-                brokenStep: "Without simultaneous matching, `sameLen`'s equation lemmas wouldn't even be accepted!"
+                brokenStep: "Without simultaneous matching, `sameLength`'s equation lemmas wouldn't even be accepted!"
               }
             }
           }
@@ -6313,7 +6313,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             { realLife: "Quiet kitchen (no customer interference)", inLean: "Pure kernel-reducible terms", familiar: "`f x = f x` holds unconditionally" },
             { realLife: "Hatch request notes", inLean: "IO α", familiar: "Effects typed explicitly, never hidden" },
             { realLife: "Counter Worker outside the proof kernel", inLean: "C RTS executes main", familiar: "Side effects happen outside logic" },
-            { realLife: "Proof of pure core behavior", inLean: "theorem pureOrder_ok : ... := rfl", familiar: "Kernel verifies core specs directly" }
+            { realLife: "Proof of pure core behavior", inLean: "theorem pureOrder_ada : ... := rfl", familiar: "Kernel verifies core specs directly" }
           ]
         },
         steps: [
@@ -6324,7 +6324,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Peel the three layers to see why Lean's proof kernel can trust pure kitchen functions completely while still compiling real I/O apps!",
             durationMs: 3700,
             highlightCode:
-              "def pureOrder (name : String) : String := s!\"Espresso for {name}\"\ntheorem pureOrder_ada : pureOrder \"Ada\" = \"Espresso for Ada\" := rfl",
+              "def pureOrder (name : String) : String := s!\"Espresso for {name}\"\ntheorem pureOrder_ada : pureOrder \"Ada\" = \"Espresso for Ada\" := rfl\ndef serveOrder (name : String) : IO Unit := IO.println (pureOrder name)",
             leanCheck:
               "def pureOrderP1 (name : String) : String := s!\"Espresso for {name}\"\ntheorem pureOrder_ada_p1 : pureOrderP1 \"Ada\" = \"Espresso for Ada\" := rfl\ndef serveOrderP1 (name : String) : IO Unit := IO.println (pureOrderP1 name)\n#check (serveOrderP1 : String → IO Unit)",
             funTip:
@@ -7735,9 +7735,9 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
               "Inspect `twice` and `nTimes` as total functions over `IO Unit` — zero `partial` needed because `nTimes` recurses structurally on `Nat`!",
             durationMs: 3400,
             highlightCode:
-              "def nTimesP (action : IO Unit) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do action; nTimesP action n\nexample (a : IO Unit) : nTimesP a 0 = pure () := rfl",
+              "def twice (a : IO Unit) : IO Unit := do a; a\ndef nTimes (action : IO Unit) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do action; nTimes action n\nexample (a : IO Unit) : nTimes a 0 = pure () := rfl",
             leanCheck:
-              "def nTimesP3 (action : IO Unit) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do action; nTimesP3 action n\nexample (a : IO Unit) : nTimesP3 a 0 = pure () := rfl\nexample (a : IO Unit) (n : Nat) : nTimesP3 a (n + 1) = (do a; nTimesP3 a n) := rfl",
+              "def twiceP3 (a : IO Unit) : IO Unit := do a; a\nexample (a : IO Unit) : twiceP3 a = (do a; a) := rfl\ndef nTimesP3 (action : IO Unit) : Nat → IO Unit\n  | 0 => pure ()\n  | n + 1 => do action; nTimesP3 action n\nexample (a : IO Unit) : nTimesP3 a 0 = pure () := rfl\nexample (a : IO Unit) (n : Nat) : nTimesP3 a (n + 1) = (do a; nTimesP3 a n) := rfl",
             visual: {
               template: "vending-machine",
               mode: "curry",
@@ -8578,7 +8578,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 },
                 {
                   id: "cs-3",
-                  label: "EOF (0B)",
+                  label: "Done (0B)",
                   badge: "buf.isEmpty",
                   detail: "Next scoop returns 0 bytes (`buf.isEmpty = true`) → stops cleanly with `pure ()`!"
                 }
@@ -8846,7 +8846,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "100 GB",
                   item: "O(1) stack!",
                   status: "fail",
-                  note: "Non-tail overflows stack; tail-recursive `dump` compiles to a C jump reusing **1 frame**!"
+                  note: "Non-tail overflows stack; tail-recursive `drainLoop` (like FPIL's `dump`) compiles to a C jump reusing **1 frame**!"
                 }
               ],
               comparison: {
@@ -8855,7 +8855,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 leftNote: "Pending work after recursive call grows stack depth linearly with total chunks read.",
                 rightLabel: "Tail-Call O(1)",
                 rightDepths: [1, 1, 1, 1],
-                rightNote: "`dump stream` sits in tail position — compiled into a constant-stack jump loop!"
+                rightNote: "`drainLoop src dst fuel` sits in tail position (just like FPIL's `dump`) — compiled into a constant-stack jump loop!"
               },
               interactiveStep: 3,
               hint: "Step through chunks to compare stack depth!"
@@ -9021,7 +9021,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                   label: "Infinite",
                   item: "Crash vs O(1)",
                   status: "fail",
-                  note: "Only tail-position `dump stream` runs indefinitely on `/dev/random` in constant O(1) stack!"
+                  note: "Only tail-position `pipeStream` (FPIL's `dump`) runs indefinitely on `/dev/random` in constant O(1) stack!"
                 }
               ],
               comparison: {
@@ -9030,7 +9030,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
                 leftNote: "Extra operations after the recursive call retain stack frames until EOF (impossible on infinite streams!).",
                 rightLabel: "Tail-Call dump (1!)",
                 rightDepths: [1, 1, 1, 1],
-                rightNote: "Tail-position `dump stream` compiles to a direct jump reusing **1 stack frame** forever!"
+                rightNote: "Tail-position `pipeStream src dst chunk` compiles to a direct jump reusing **1 stack frame** forever!"
               },
               interactiveStep: 3,
               hint: "Click `Chunk 1` through `Infinite` to inspect TCO stack reuse!"
@@ -9409,7 +9409,7 @@ export const FPIL_DEEP_CH1_2: ParagraphExplanation[] = [
             id: "o1",
             stepBadge: "1. Structural CLI List Traversal",
             caption:
-              "Trace `process` stepping strictly across `[\"-\", \"missing.txt\", \"notes.txt\"]` down to `[]` — every recursive call peels off one element!",
+              "Trace `dispatchArgs` (FPIL's `process` pattern) stepping strictly across `[\"-\", \"missing.txt\", \"notes.txt\"]` down to `[]` — every recursive call peels off one element!",
             durationMs: 3800,
             highlightCode:
               "def dispatchArgs (handle : String → IO Bool) (exitCode : UInt32) : List String → IO UInt32\n  | [] => pure exitCode\n  | \"-\" :: rest => dispatchArgs handle exitCode rest\n  | path :: rest => do\n    if ← handle path then dispatchArgs handle exitCode rest\n    else dispatchArgs handle 1 rest",
