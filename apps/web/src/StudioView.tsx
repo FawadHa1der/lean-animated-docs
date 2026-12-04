@@ -4,10 +4,72 @@ import {
   PERSONAS,
   type BookId,
   type ParagraphExplanation,
-  type PersonaId
+  type PersonaId,
+  type VisualTemplateId
 } from "@lad/core";
 import { ALL_EXPLANATIONS } from "@lad/content";
 import { StagePlayer } from "@lad/player";
+
+type TemplateGroupId = "worlds" | "playful" | "core";
+
+const TEMPLATE_META: Record<
+  VisualTemplateId,
+  { label: string; group: TemplateGroupId }
+> = {
+  // Illustrated Real-Life Worlds (6)
+  "balance-scale": { label: "Balance Scale", group: "worlds" },
+  "vending-machine": { label: "Vending Machine", group: "worlds" },
+  "bouncer-gate": { label: "Bouncer Gate", group: "worlds" },
+  "kitchen-assembly": { label: "Kitchen Assembly", group: "worlds" },
+  "real-world-ledger": { label: "Real-World Ledger", group: "worlds" },
+  "scope-curtain": { label: "Scope Curtain", group: "worlds" },
+  // Playful & Deep Interactive (7)
+  "shape-sorter": { label: "Shape Sorter", group: "playful" },
+  "lock-and-key": { label: "Lock & Key", group: "playful" },
+  "adapter-socket": { label: "Adapter Socket", group: "playful" },
+  "domino-chain": { label: "Domino Chain", group: "playful" },
+  "dependent-dial": { label: "Dependent Dial", group: "playful" },
+  "rewrite-lens": { label: "Rewrite Lens", group: "playful" },
+  "memory-lab": { label: "Memory Lab", group: "playful" },
+  // Core & Advanced (8)
+  "typed-boxes": { label: "Typed Boxes", group: "core" },
+  "function-pipe": { label: "Function Pipe", group: "core" },
+  "proof-board": { label: "Proof Board", group: "core" },
+  "curry-howard": { label: "Curry-Howard Mirror", group: "core" },
+  "mental-bridge": { label: "Mental Model Bridge", group: "core" },
+  "inductive-tree": { label: "Inductive Tree", group: "core" },
+  "monad-railway": { label: "Monad Railway", group: "core" },
+  "universe-tower": { label: "Universe Tower", group: "core" }
+};
+
+const ALL_TEMPLATE_IDS = Object.keys(TEMPLATE_META) as VisualTemplateId[];
+
+const TEMPLATE_GROUPS: ReadonlyArray<{
+  id: TemplateGroupId;
+  label: string;
+  ids: VisualTemplateId[];
+}> = [
+  {
+    id: "worlds",
+    label: "Illustrated Real-Life Worlds",
+    ids: ALL_TEMPLATE_IDS.filter((id) => TEMPLATE_META[id].group === "worlds")
+  },
+  {
+    id: "playful",
+    label: "Playful & Deep Interactive",
+    ids: ALL_TEMPLATE_IDS.filter((id) => TEMPLATE_META[id].group === "playful")
+  },
+  {
+    id: "core",
+    label: "Core & Advanced",
+    ids: ALL_TEMPLATE_IDS.filter((id) => TEMPLATE_META[id].group === "core")
+  }
+];
+
+interface ExplanationSearchIndex {
+  templates: Set<VisualTemplateId>;
+  searchText: string;
+}
 
 export interface StudioViewProps {
   initialId?: string;
@@ -29,6 +91,10 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const [bookFilter, setBookFilter] = useState<"all" | "tpil4" | "fpil">(
     initialBookFilter
   );
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [templateFilter, setTemplateFilter] = useState<"all" | VisualTemplateId>(
+    "all"
+  );
   const [selectedId, setSelectedId] = useState<string>(() => {
     const exact = ALL_EXPLANATIONS.find((e) => e.id === initialId);
     if (exact) return exact.id;
@@ -45,13 +111,83 @@ export const StudioView: React.FC<StudioViewProps> = ({
     null
   );
 
-  const filtered = useMemo(
+  const explanationIndex = useMemo(() => {
+    const map = new Map<string, ExplanationSearchIndex>();
+    for (const exp of ALL_EXPLANATIONS) {
+      const templates = new Set<VisualTemplateId>();
+      const parts: string[] = [
+        exp.id,
+        exp.conceptTag,
+        exp.summary,
+        exp.anchor.book,
+        exp.anchor.pagePath,
+        exp.anchor.sectionId
+      ];
+      for (const variant of Object.values(exp.variants)) {
+        if (!variant || variant.kind !== "scene") continue;
+        parts.push(variant.title, variant.takeaway);
+        if (variant.analogy) {
+          parts.push(variant.analogy.world, variant.analogy.setting);
+        }
+        for (const step of variant.steps) {
+          templates.add(step.visual.template);
+          parts.push(step.visual.template);
+        }
+      }
+      map.set(exp.id, {
+        templates,
+        searchText: parts.join(" ").toLowerCase()
+      });
+    }
+    return map;
+  }, []);
+
+  const bookScoped = useMemo(
     () =>
       ALL_EXPLANATIONS.filter((e) =>
         bookFilter === "all" ? true : e.anchor.book === bookFilter
       ),
     [bookFilter]
   );
+
+  const templateCounts = useMemo(() => {
+    const counts: Partial<Record<VisualTemplateId, number>> = {};
+    for (const exp of bookScoped) {
+      const entry = explanationIndex.get(exp.id);
+      if (!entry) continue;
+      for (const tpl of entry.templates) {
+        counts[tpl] = (counts[tpl] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [bookScoped, explanationIndex]);
+
+  const filtered = useMemo(() => {
+    const tokens = searchQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    return bookScoped.filter((exp) => {
+      const entry = explanationIndex.get(exp.id);
+      if (!entry) return false;
+      if (templateFilter !== "all" && !entry.templates.has(templateFilter)) {
+        return false;
+      }
+      if (tokens.length > 0 && !tokens.every((t) => entry.searchText.includes(t))) {
+        return false;
+      }
+      return true;
+    });
+  }, [bookScoped, explanationIndex, searchQuery, templateFilter]);
+
+  const hasActiveFilter =
+    searchQuery.trim() !== "" || templateFilter !== "all";
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setTemplateFilter("all");
+  };
 
   const baseExplanation =
     ALL_EXPLANATIONS.find((e) => e.id === selectedId) ?? ALL_EXPLANATIONS[0]!;
@@ -101,8 +237,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
           <p>
             Browse all {ALL_EXPLANATIONS.length} anchored chapters &amp; dense
             concepts × 4 learner lenses ({ALL_EXPLANATIONS.length * 4}{" "}
-            interactive animations across 15 visual templates), compare lenses
-            side-by-side, or live-edit scene JSON.
+            interactive animations across {ALL_TEMPLATE_IDS.length} visual
+            templates), compare lenses side-by-side, or live-edit scene JSON.
           </p>
         </div>
 
@@ -139,26 +275,99 @@ export const StudioView: React.FC<StudioViewProps> = ({
       </div>
 
       <div className="studio-grid">
-        <div className="studio-sidebar" role="listbox" aria-label="Animated concepts">
-          {filtered.map((exp) => (
-            <button
-              key={exp.id}
-              type="button"
-              className="studio-item"
-              aria-current={exp.id === baseExplanation.id ? "true" : undefined}
-              onClick={() => selectItem(exp)}
+        <aside
+          className="studio-sidebar"
+          aria-label="Animated concepts filter and list"
+        >
+          <div className="studio-sidebar-controls">
+            <input
+              type="search"
+              className="studio-search-input"
+              data-testid="studio-search-input"
+              aria-label="Search concepts"
+              placeholder="Search concepts…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <select
+              className="studio-template-select"
+              data-testid="studio-template-filter"
+              aria-label="Filter by visual template"
+              value={templateFilter}
+              onChange={(e) =>
+                setTemplateFilter(e.target.value as "all" | VisualTemplateId)
+              }
             >
-              <div className="studio-item-kicker">
-                {exp.anchor.book.toUpperCase()} · {exp.anchor.pagePath.replace(/\/$/, "")}
-              </div>
-              <div className="studio-item-title">
-                {exp.conceptTag.replace(/`/g, "")}
-              </div>
-            </button>
-          ))}
-        </div>
+              <option value="all">
+                All templates ({ALL_TEMPLATE_IDS.length})
+              </option>
+              {TEMPLATE_GROUPS.map((group) => (
+                <optgroup key={group.id} label={group.label}>
+                  {group.ids.map((id) => (
+                    <option key={id} value={id}>
+                      {TEMPLATE_META[id].label} ({templateCounts[id] ?? 0})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <div className="studio-filter-meta">
+              <span>
+                Showing {filtered.length} of {bookScoped.length}
+              </span>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  className="studio-filter-reset"
+                  onClick={resetFilters}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div
+            className="studio-sidebar-list"
+            role="listbox"
+            aria-label="Animated concepts"
+          >
+            {filtered.length > 0 ? (
+              filtered.map((exp) => (
+                <button
+                  key={exp.id}
+                  type="button"
+                  className="studio-item"
+                  aria-current={
+                    exp.id === baseExplanation.id ? "true" : undefined
+                  }
+                  onClick={() => selectItem(exp)}
+                >
+                  <div className="studio-item-kicker">
+                    {exp.anchor.book.toUpperCase()} ·{" "}
+                    {exp.anchor.pagePath.replace(/\/$/, "")}
+                  </div>
+                  <div className="studio-item-title">
+                    {exp.conceptTag.replace(/`/g, "")}
+                  </div>
+                </button>
+              ))
+            ) : (
+              <div className="studio-empty" data-testid="studio-empty-state">
+                <p>No concepts match your filter.</p>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={resetFilters}
+                >
+                  Reset filters
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <div className="attribution-card">
             <span>
               <strong>Anchored paragraph:</strong> “{activeExplanation.anchor.quoteExact}…”

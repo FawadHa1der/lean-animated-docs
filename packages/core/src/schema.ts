@@ -330,8 +330,16 @@ export const DominoChainVisualSchema = z.object({
     .max(6),
   baseProved: z.boolean().default(true),
   stepProved: z.boolean().default(true),
-  interactive: z.boolean().default(true)
+  interactive: z.boolean().default(true),
+  customStatus: z
+    .object({
+      pushed: z.string().optional(),
+      brokenBase: z.string().optional(),
+      brokenStep: z.string().optional()
+    })
+    .optional()
 });
+export type DominoChainVisual = z.infer<typeof DominoChainVisualSchema>;
 
 /* ---------- 13. Dependent Dial (Playable Value-to-Type Morph) ---------- */
 export const DependentDialVisualSchema = z.object({
@@ -399,6 +407,216 @@ export const MemoryLabVisualSchema = z.object({
   callout: z.string().optional()
 });
 
+/* ---------- Analogy Framing (Real-Life World & Micro-Bridge) ---------- */
+export const AnalogyIconSchema = z.enum([
+  "vending",
+  "kitchen",
+  "scanner",
+  "parcel",
+  "scale",
+  "notebook",
+  "dolls",
+  "train",
+  "lock",
+  "socket",
+  "domino",
+  "toybox",
+  "lens",
+  "curtain",
+  "microscope",
+  "quest"
+]);
+export type AnalogyIcon = z.infer<typeof AnalogyIconSchema>;
+
+export const AnalogyBridgeItemSchema = z.object({
+  realLife: z.string().min(1),
+  inLean: z.string().min(1),
+  familiar: z.string().optional()
+});
+export type AnalogyBridgeItem = z.infer<typeof AnalogyBridgeItemSchema>;
+
+export const AnalogyFrameSchema = z.object({
+  world: z.string().min(1),
+  setting: z.string().min(1),
+  icon: AnalogyIconSchema.optional(),
+  bridge: z.array(AnalogyBridgeItemSchema).min(1).max(4).optional()
+});
+export type AnalogyFrame = z.infer<typeof AnalogyFrameSchema>;
+
+/* ---------- 16. Balance Scale (Equality, rfl, calc, simp, Laws) ---------- */
+export const BalanceScaleTiltSchema = z.enum(["left", "right", "balanced"]);
+export type BalanceScaleTilt = z.infer<typeof BalanceScaleTiltSchema>;
+
+export const BalanceScaleVisualSchema = z.object({
+  template: z.literal("balance-scale"),
+  title: z.string().min(1),
+  leftPan: z.object({
+    label: z.string().min(1),
+    expr: z.string().min(1),
+    badge: z.string().optional()
+  }),
+  rightPan: z.object({
+    label: z.string().min(1),
+    expr: z.string().min(1),
+    badge: z.string().optional()
+  }),
+  initialTilt: BalanceScaleTiltSchema.optional(),
+  steps: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        buttonLabel: z.string().min(1),
+        leftExpr: z.string().min(1),
+        rightExpr: z.string().min(1),
+        tilt: BalanceScaleTiltSchema,
+        rule: z.string().min(1),
+        note: z.string().min(1)
+      })
+    )
+    .min(1),
+  stamp: z.string().optional()
+});
+export type BalanceScaleVisual = z.infer<typeof BalanceScaleVisualSchema>;
+
+/* ---------- 17. Vending Machine (Functions, Currying, Dependent Returns) ---------- */
+export const VendingMachineVisualSchema = z.object({
+  template: z.literal("vending-machine"),
+  mode: z.enum(["function", "curry", "dependent"]),
+  title: z.string().min(1),
+  machineLabel: z.string().min(1),
+  slots: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        coinLabel: z.string().min(1),
+        coinType: z.string().optional(),
+        outputLabel: z.string().min(1),
+        outputType: z.string().min(1),
+        chuteShape: z
+          .enum(["box", "capsule", "mini-machine", "ticket", "gem"])
+          .optional(),
+        note: z.string().min(1)
+      })
+    )
+    .min(1),
+  activeSlot: z.number().int().min(0).optional(),
+  hint: z.string().optional()
+});
+export type VendingMachineVisual = z.infer<typeof VendingMachineVisualSchema>;
+
+/* ---------- 18. Bouncer Gate (Subtypes, Bounds, Decidable, ∀ / ¬) ---------- */
+export const BouncerGateVisualSchema = z.object({
+  template: z.literal("bouncer-gate"),
+  title: z.string().min(1),
+  gateRule: z.string().min(1),
+  scannerLabel: z.string().optional(),
+  visitors: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        badge: z.string().min(1),
+        pass: z.boolean(),
+        verdict: z.string().min(1),
+        reason: z.string().min(1)
+      })
+    )
+    .min(1),
+  activeVisitor: z.number().int().min(0).optional()
+});
+export type BouncerGateVisual = z.infer<typeof BouncerGateVisualSchema>;
+
+/* ---------- 19. Kitchen Assembly (do-Recipe, Parallel Belts, Stack vs Bowl) ---------- */
+export const KitchenAssemblyVisualSchema = z.object({
+  template: z.literal("kitchen-assembly"),
+  mode: z.enum(["recipe", "parallel-belts", "stack-vs-bowl"]),
+  title: z.string().min(1),
+  stations: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        item: z.string().min(1),
+        status: z.enum(["ok", "warn", "fail"]),
+        note: z.string().min(1)
+      })
+    )
+    .min(1),
+  comparison: z
+    .object({
+      leftLabel: z.string().min(1),
+      leftDepths: z.array(z.number().min(0)).min(1),
+      leftNote: z.string().min(1),
+      rightLabel: z.string().min(1),
+      rightDepths: z.array(z.number().min(0)).min(1),
+      rightNote: z.string().min(1)
+    })
+    .optional(),
+  interactiveStep: z.number().int().min(0).optional(),
+  hint: z.string().optional()
+});
+export type KitchenAssemblyVisual = z.infer<typeof KitchenAssemblyVisualSchema>;
+
+/* ---------- 20. Real-World Ledger (Notebook RC, Receipt vs Board, Effects, Slices) ---------- */
+export const RealWorldLedgerVisualSchema = z.object({
+  template: z.literal("real-world-ledger"),
+  mode: z.enum(["notebook-rc", "receipt-vs-board", "effect-layers", "slice-window"]),
+  title: z.string().min(1),
+  subtitle: z.string().optional(),
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        detail: z.string().min(1),
+        badge: z.string().optional(),
+        active: z.boolean().optional()
+      })
+    )
+    .min(1),
+  sliceData: z
+    .object({
+      fullText: z.string().min(1),
+      start: z.number().int().min(0),
+      end: z.number().int().min(0),
+      unitLabel: z.string().optional()
+    })
+    .optional(),
+  toggleA: z.string().optional(),
+  toggleB: z.string().optional(),
+  hint: z.string().optional()
+});
+export type RealWorldLedgerVisual = z.infer<typeof RealWorldLedgerVisualSchema>;
+
+/* ---------- 21. Scope Curtain (Sections/Namespaces, Tactic Quest, conv AST Zoom) ---------- */
+export const ScopeCurtainVisualSchema = z.object({
+  template: z.literal("scope-curtain"),
+  mode: z.enum(["curtain", "tactic-quest", "ast-zoom"]),
+  title: z.string().min(1),
+  scenes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        triggerLabel: z.string().min(1),
+        focusedExpr: z.string().optional(),
+        contextItems: z.array(
+          z.object({
+            name: z.string().min(1),
+            value: z.string().min(1),
+            visible: z.boolean(),
+            highlight: z.boolean().optional()
+          })
+        ),
+        goalOrResult: z.string().min(1),
+        note: z.string().min(1)
+      })
+    )
+    .min(1),
+  initialScene: z.number().int().min(0).optional(),
+  hint: z.string().optional()
+});
+export type ScopeCurtainVisual = z.infer<typeof ScopeCurtainVisualSchema>;
+
 export const VisualStateSchema = z.discriminatedUnion("template", [
   TypedBoxesVisualSchema,
   FunctionPipeVisualSchema,
@@ -414,9 +632,17 @@ export const VisualStateSchema = z.discriminatedUnion("template", [
   DominoChainVisualSchema,
   DependentDialVisualSchema,
   RewriteLensVisualSchema,
-  MemoryLabVisualSchema
+  MemoryLabVisualSchema,
+  BalanceScaleVisualSchema,
+  VendingMachineVisualSchema,
+  BouncerGateVisualSchema,
+  KitchenAssemblyVisualSchema,
+  RealWorldLedgerVisualSchema,
+  ScopeCurtainVisualSchema
 ]);
 export type VisualState = z.infer<typeof VisualStateSchema>;
+export const VisualSpecSchema: typeof VisualStateSchema = VisualStateSchema;
+export type VisualSpec = VisualState;
 export type VisualTemplateId = VisualState["template"];
 
 export const SceneStepSchema = z.object({
@@ -426,6 +652,7 @@ export const SceneStepSchema = z.object({
   highlightCode: z.string().optional(),
   leanCheck: z.string().optional(),
   funTip: z.string().optional(),
+  stepBadge: z.string().min(1).optional(),
   visual: VisualStateSchema
 });
 export type SceneStep = z.infer<typeof SceneStepSchema>;
@@ -435,6 +662,7 @@ export const AnimationAssetSchema = z.discriminatedUnion("kind", [
     kind: z.literal("scene"),
     title: z.string().min(1),
     takeaway: z.string().min(1),
+    analogy: AnalogyFrameSchema.optional(),
     steps: z.array(SceneStepSchema).min(2).max(8)
   }),
   z.object({

@@ -17,7 +17,7 @@ flowchart LR
     CRAWL["scripts/sync-books.ts\nAuto-discovers full TOC,\ndownloads local assets,\ncomputes SHA-256 treeHash"]
     SNIP["scripts/build-book-snippets.ts\nResolves prerequisite context,\nverifies all 1,356 book snippets\nagainst Lean 4.36 Core (init)"]
     ANCHOR["scripts/check-anchors.ts\n4-tier anchor resolver\n+ Markdown Drift Report"]
-    LCHK["scripts/check-lean.ts +\nscripts/check-book-snippets.ts\nReal Lean 4 typecheck on\n534 anim + 1,356 book snippets"]
+    LCHK["scripts/check-lean.ts +\nscripts/check-book-snippets.ts\nReal Lean 4 typecheck on\n2,292 anim + 1,356 book snippets"]
     AUTO["GitHub Actions\nupstream-sync.yml\n(Weekly + Manual Dispatch)"]
   end
 
@@ -55,7 +55,7 @@ flowchart LR
 - **COEP-safe local asset mirroring**: Any external `<img>` tags in upstream books (such as the CC BY 4.0 badge in FPIL's Introduction) are downloaded to same-origin `/synced-books/<book>/assets/` so strict `Cross-Origin-Embedder-Policy: require-corp` never breaks images.
 
 ### B. Resilient Paragraph Anchoring & Drift Reporting
-Animations are never mixed into synced HTML; they live cleanly in [`packages/content/`](../packages/content/src/) and attach at runtime via [`resolveAnchors`](../packages/core/src/anchoring.ts) using a **4-tier resilience chain**:
+Animations are never mixed into synced HTML; they live cleanly in [`packages/content/`](../packages/content/src/) and attach at runtime via [`resolveAnchors`](../packages/core/src/anchoring.ts) using a **4-tier resilience chain** (verified post-KaTeX across all **191 anchors**):
 1. **`exact-section`** (`score = 1.0`): Exact normalized substring match inside the target `#sectionId`.
 2. **`fuzzy-section`** (`score ≥ 0.62`): Token Jaccard + Levenshtein match inside `#sectionId` (survives minor typo fixes or punctuation edits automatically!).
 3. **`global-quote`**: Full-page substring match (survives section heading renames!).
@@ -64,7 +64,7 @@ Animations are never mixed into synced HTML; they live cleanly in [`packages/con
 Every PR and weekly cron runs `pnpm check:anchors --markdown drift-report.md`. Any anchor that drops from `exact-section` to `fuzzy-section` or `missing` is highlighted in a structured Markdown Drift Report table.
 
 ### C. Lean 4 Toolchain Upgrades
-- Every animation step carries a Lean-checked `leanCheck` program (**534 embedded Lean 4 snippets** across **260 multi-persona animations**), verified by [`scripts/check-lean.ts`](../scripts/check-lean.ts).
+- Every animation step carries a Lean-checked `leanCheck` program (**2,292 per-step Lean 4 snippets + 764 concatenated concept bundles** across **764 multi-persona animations** / **191 concepts**), verified by [`scripts/check-lean.ts`](../scripts/check-lean.ts).
 - Every runnable book code block (**1,356 verified TPIL4 + FPIL snippets**) is verified by [`scripts/check-book-snippets.ts`](../scripts/check-book-snippets.ts) with real `lean` and a strict zero-external-import check matching QED64's `init`-only runtime.
 - Whenever a new Lean 4 release deprecates or changes a prelude lemma or syntax rule, CI catches it immediately with exact line diagnostics before anything reaches production.
 

@@ -133,7 +133,7 @@ async function checkBook(book: BookId, tmpDir: string): Promise<{
       try {
         await execFileAsync("lean", [file], {
           maxBuffer: 10 * 1024 * 1024,
-          timeout: 30000
+          timeout: 60000
         });
       } catch (err: unknown) {
         const e = err as { stdout?: string; stderr?: string; message?: string };

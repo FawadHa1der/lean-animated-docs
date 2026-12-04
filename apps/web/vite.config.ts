@@ -25,7 +25,7 @@ const SITE_META: Record<"all" | "tpil4" | "fpil", { title: string; description: 
   all: {
     title: "Lean Animated Docs — Theorem Proving & Functional Programming in Lean 4",
     description:
-      "Full verbatim Theorem Proving in Lean 4 (TPIL4) and Functional Programming in Lean (FPIL) with default-on live QED64 Lean 4 side editor and 140 interactive animations.",
+      "Full verbatim Theorem Proving in Lean 4 (TPIL4) and Functional Programming in Lean (FPIL) with default-on live QED64 Lean 4 side editor and multi-persona interactive real-life analogy animations.",
     outDir: "dist"
   },
   tpil4: {
@@ -142,6 +142,19 @@ function handleQed64Proxy(
   const parsed = new URL(rawUrl, "http://127.0.0.1");
   if (!isQed64Path(parsed.pathname)) {
     next();
+    return;
+  }
+
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, {
+      allow: "GET, HEAD",
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "cross-origin-resource-policy": "same-origin"
+    });
+    res.end("Method Not Allowed");
     return;
   }
 
