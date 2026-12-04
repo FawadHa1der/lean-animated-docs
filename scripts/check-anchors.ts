@@ -93,7 +93,7 @@ function loadLocalPageHtml(
   if (!fs.existsSync(pageFile)) return null;
   const page = JSON.parse(fs.readFileSync(pageFile, "utf8")) as SyncedBookPage;
   return {
-    html: `<!doctype html><html><body><main>${page.mainHtml}</main></body></html>`,
+    html: `<main>${page.mainHtml}</main>`,
     url: page.officialUrl
   };
 }
@@ -277,54 +277,25 @@ async function checkAnchors(): Promise<void> {
     failures += duplicateIds.length;
   }
 
-  for (const [key, group] of orderedGroups) {
-    const page = bookPageExactMap.get(key);
-    if (!page) {
-      const ids = group.targetExps.map((e) => e.id).join(", ");
-      console.error(
-        `  FAIL: Page "${group.book}/${group.pagePath}" referenced by [${ids}] is NOT registered in BOOK_PAGES (packages/content/src/books.ts)!`
-      );
-      for (const exp of group.targetExps) {
-        results.push({
-          id: exp.id,
-          book: group.book,
-          pagePath: group.pagePath,
-          sectionId: exp.anchor.sectionId,
-          status: "missing",
-          matchQuality: "page-unregistered",
-          score: 0,
-          snippet: ""
-        });
-        failures += 1;
-      }
-      continue;
-    }
-
-    // Pass ALL explanations for this page into resolveAnchors() so 1-to-1 <p> collisions
-    // with sibling explanations are still detected even under --only filtering.
-    const allPageExplanations = ALL_EXPLANATIONS.filter(
-      (e) =>
-        e.anchor.book === page.book &&
-        e.anchor.pagePath.toLowerCase() === page.pagePath.toLowerCase()
-    );
-
-    let html = "";
-    let sourceUrl = page.officialUrl;
-
-    if (localOnly) {
-      const local = loadLocalPageHtml(page.book, page.pagePath);
-      if (!local) {
+  // Reuse a single JSDOM instance across pages to prevent Node 22 vm.Context realm leaks
+  // across 66+ large Verso HTML pages with KaTeX DOM trees.
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  try {
+    for (const [key, group] of orderedGroups) {
+      const page = bookPageExactMap.get(key);
+      if (!page) {
+        const ids = group.targetExps.map((e) => e.id).join(", ");
         console.error(
-          `  FAIL: Missing local synced snapshot for ${page.book}/${page.pagePath}`
+          `  FAIL: Page "${group.book}/${group.pagePath}" referenced by [${ids}] is NOT registered in BOOK_PAGES (packages/content/src/books.ts)!`
         );
         for (const exp of group.targetExps) {
           results.push({
             id: exp.id,
-            book: page.book,
-            pagePath: page.pagePath,
+            book: group.book,
+            pagePath: group.pagePath,
             sectionId: exp.anchor.sectionId,
             status: "missing",
-            matchQuality: "snapshot-missing",
+            matchQuality: "page-unregistered",
             score: 0,
             snippet: ""
           });
@@ -332,145 +303,189 @@ async function checkAnchors(): Promise<void> {
         }
         continue;
       }
-      html = local.html;
-      sourceUrl = local.url;
-      console.log(
-        `\nChecking [local] ${page.book}/${page.pagePath} (${group.targetExps.length} target / ${allPageExplanations.length} total anchors)...`
+
+      // Pass ALL explanations for this page into resolveAnchors() so 1-to-1 <p> collisions
+      // with sibling explanations are still detected even under --only filtering.
+      const allPageExplanations = ALL_EXPLANATIONS.filter(
+        (e) =>
+          e.anchor.book === page.book &&
+          e.anchor.pagePath.toLowerCase() === page.pagePath.toLowerCase()
       );
-    } else {
-      console.log(
-        `\nChecking ${page.officialUrl} (${group.targetExps.length} target / ${allPageExplanations.length} total anchors)...`
-      );
-      const res = await fetch(page.officialUrl);
-      if (!res.ok) {
-        console.error(`  FAIL: HTTP ${res.status} fetching ${page.officialUrl}`);
-        for (const exp of group.targetExps) {
-          results.push({
-            id: exp.id,
-            book: page.book,
-            pagePath: page.pagePath,
-            sectionId: exp.anchor.sectionId,
-            status: "missing",
-            matchQuality: `http-${res.status}`,
-            score: 0,
-            snippet: ""
-          });
-          failures += 1;
-        }
-        continue;
-      }
-      html = (await res.text()).replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
-    }
 
-    const dom = new JSDOM(html, { url: sourceUrl });
-    totalKatexRendered += renderKatexInDocument(dom.window.document);
+      let bodyHtml = "";
+      let sourceUrl = page.officialUrl;
 
-    const resolved = resolveAnchors(dom.window.document, allPageExplanations, {
-      book: page.book,
-      pagePath: page.pagePath
-    });
-
-    const byExp = new Map<ParagraphExplanation, ResolvedAnchor[]>();
-    for (const r of resolved) {
-      const list = byExp.get(r.explanation);
-      if (list) {
-        list.push(r);
-      } else {
-        byExp.set(r.explanation, [r]);
-      }
-    }
-
-    for (const exp of group.targetExps) {
-      const match = byExp.get(exp)?.shift();
-      if (!match) {
-        console.error(
-          `  [MISS]  ${exp.id} — could not anchor quote in #${exp.anchor.sectionId}`
-        );
-        results.push({
-          id: exp.id,
-          book: page.book,
-          pagePath: page.pagePath,
-          sectionId: exp.anchor.sectionId,
-          status: "missing",
-          matchQuality: "none",
-          score: 0,
-          snippet: ""
-        });
-        failures += 1;
-      } else {
-        const snippet = (match.element.textContent ?? "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 72);
-        const isExact = match.matchQuality === "exact-section" && match.score >= 0.99;
-        const status = isExact ? "ok" : "degraded";
-        if (strictDrift && !isExact) failures += 1;
-        console.log(
-          `  [${isExact ? "OK" : "DRIFT"}] ${exp.id} (${match.matchQuality}, score=${match.score}) -> "${snippet}..."`
-        );
-        results.push({
-          id: exp.id,
-          book: page.book,
-          pagePath: page.pagePath,
-          sectionId: exp.anchor.sectionId,
-          status,
-          matchQuality: match.matchQuality,
-          score: match.score,
-          snippet
-        });
-      }
-    }
-
-    // Collision guard under --only: check if any unfiltered sibling on the same page failed or degraded
-    if (onlyArg.present) {
-      for (const sib of allPageExplanations) {
-        if (targetExpSet.has(sib)) continue;
-        const sibMatch = byExp.get(sib)?.shift();
-        if (!sibMatch) {
+      if (localOnly) {
+        const local = loadLocalPageHtml(page.book, page.pagePath);
+        if (!local) {
           console.error(
-            `  [COLLISION/SIBLING MISS] ${sib.id} — sibling could not anchor on ${page.book}/${page.pagePath} (#${sib.anchor.sectionId})`
+            `  FAIL: Missing local synced snapshot for ${page.book}/${page.pagePath}`
           );
-          results.push({
-            id: sib.id,
-            book: page.book,
-            pagePath: sib.anchor.pagePath,
-            sectionId: sib.anchor.sectionId,
-            status: "missing",
-            matchQuality: "sibling-collision-missing",
-            score: 0,
-            snippet: "",
-            siblingCollision: true
-          });
-          siblingCollisions += 1;
-          failures += 1;
-        } else {
-          const sibExact =
-            sibMatch.matchQuality === "exact-section" && sibMatch.score >= 0.99;
-          if (!sibExact) {
-            const sibSnippet = (sibMatch.element.textContent ?? "")
+          for (const exp of group.targetExps) {
+            results.push({
+              id: exp.id,
+              book: page.book,
+              pagePath: page.pagePath,
+              sectionId: exp.anchor.sectionId,
+              status: "missing",
+              matchQuality: "snapshot-missing",
+              score: 0,
+              snippet: ""
+            });
+            failures += 1;
+          }
+          continue;
+        }
+        bodyHtml = local.html;
+        sourceUrl = local.url;
+        console.log(
+          `\nChecking [local] ${page.book}/${page.pagePath} (${group.targetExps.length} target / ${allPageExplanations.length} total anchors)...`
+        );
+      } else {
+        console.log(
+          `\nChecking ${page.officialUrl} (${group.targetExps.length} target / ${allPageExplanations.length} total anchors)...`
+        );
+        const res = await fetch(page.officialUrl);
+        if (!res.ok) {
+          console.error(`  FAIL: HTTP ${res.status} fetching ${page.officialUrl}`);
+          for (const exp of group.targetExps) {
+            results.push({
+              id: exp.id,
+              book: page.book,
+              pagePath: page.pagePath,
+              sectionId: exp.anchor.sectionId,
+              status: "missing",
+              matchQuality: `http-${res.status}`,
+              score: 0,
+              snippet: ""
+            });
+            failures += 1;
+          }
+          continue;
+        }
+        const rawHtml = (await res.text()).replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+        const bodyMatch = rawHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+        bodyHtml = bodyMatch ? bodyMatch[1]! : rawHtml;
+      }
+
+      dom.reconfigure({ url: sourceUrl });
+      const doc = dom.window.document;
+      doc.body.innerHTML = bodyHtml;
+      try {
+        totalKatexRendered += renderKatexInDocument(doc);
+
+        const resolved = resolveAnchors(doc, allPageExplanations, {
+          book: page.book,
+          pagePath: page.pagePath
+        });
+
+        const byExp = new Map<ParagraphExplanation, ResolvedAnchor[]>();
+        for (const r of resolved) {
+          const list = byExp.get(r.explanation);
+          if (list) {
+            list.push(r);
+          } else {
+            byExp.set(r.explanation, [r]);
+          }
+        }
+
+        for (const exp of group.targetExps) {
+          const match = byExp.get(exp)?.shift();
+          if (!match) {
+            console.error(
+              `  [MISS]  ${exp.id} — could not anchor quote in #${exp.anchor.sectionId}`
+            );
+            results.push({
+              id: exp.id,
+              book: page.book,
+              pagePath: page.pagePath,
+              sectionId: exp.anchor.sectionId,
+              status: "missing",
+              matchQuality: "none",
+              score: 0,
+              snippet: ""
+            });
+            failures += 1;
+          } else {
+            const snippet = (match.element.textContent ?? "")
               .replace(/\s+/g, " ")
               .trim()
               .slice(0, 72);
-            console.error(
-              `  [COLLISION/SIBLING DRIFT] ${sib.id} (${sibMatch.matchQuality}, score=${sibMatch.score}) on ${page.book}/${page.pagePath}`
+            const isExact = match.matchQuality === "exact-section" && match.score >= 0.99;
+            const status = isExact ? "ok" : "degraded";
+            if (strictDrift && !isExact) failures += 1;
+            console.log(
+              `  [${isExact ? "OK" : "DRIFT"}] ${exp.id} (${match.matchQuality}, score=${match.score}) -> "${snippet}..."`
             );
             results.push({
-              id: sib.id,
+              id: exp.id,
               book: page.book,
-              pagePath: sib.anchor.pagePath,
-              sectionId: sib.anchor.sectionId,
-              status: "degraded",
-              matchQuality: `sibling-collision-${sibMatch.matchQuality}`,
-              score: sibMatch.score,
-              snippet: sibSnippet,
-              siblingCollision: true
+              pagePath: page.pagePath,
+              sectionId: exp.anchor.sectionId,
+              status,
+              matchQuality: match.matchQuality,
+              score: match.score,
+              snippet
             });
-            siblingCollisions += 1;
-            if (strictDrift) failures += 1;
           }
         }
+
+        // Collision guard under --only: check if any unfiltered sibling on the same page failed or degraded
+        if (onlyArg.present) {
+          for (const sib of allPageExplanations) {
+            if (targetExpSet.has(sib)) continue;
+            const sibMatch = byExp.get(sib)?.shift();
+            if (!sibMatch) {
+              console.error(
+                `  [COLLISION/SIBLING MISS] ${sib.id} — sibling could not anchor on ${page.book}/${page.pagePath} (#${sib.anchor.sectionId})`
+              );
+              results.push({
+                id: sib.id,
+                book: page.book,
+                pagePath: sib.anchor.pagePath,
+                sectionId: sib.anchor.sectionId,
+                status: "missing",
+                matchQuality: "sibling-collision-missing",
+                score: 0,
+                snippet: "",
+                siblingCollision: true
+              });
+              siblingCollisions += 1;
+              failures += 1;
+            } else {
+              const sibExact =
+                sibMatch.matchQuality === "exact-section" && sibMatch.score >= 0.99;
+              if (!sibExact) {
+                const sibSnippet = (sibMatch.element.textContent ?? "")
+                  .replace(/\s+/g, " ")
+                  .trim()
+                  .slice(0, 72);
+                console.error(
+                  `  [COLLISION/SIBLING DRIFT] ${sib.id} (${sibMatch.matchQuality}, score=${sibMatch.score}) on ${page.book}/${page.pagePath}`
+                );
+                results.push({
+                  id: sib.id,
+                  book: page.book,
+                  pagePath: sib.anchor.pagePath,
+                  sectionId: sib.anchor.sectionId,
+                  status: "degraded",
+                  matchQuality: `sibling-collision-${sibMatch.matchQuality}`,
+                  score: sibMatch.score,
+                  snippet: sibSnippet,
+                  siblingCollision: true
+                });
+                siblingCollisions += 1;
+                if (strictDrift) failures += 1;
+              }
+            }
+          }
+        }
+      } finally {
+        doc.body.innerHTML = "";
       }
     }
+  } finally {
+    dom.window.close();
   }
 
   const modeLabel = localOnly ? "local synced snapshots" : "live upstream Verso pages";
