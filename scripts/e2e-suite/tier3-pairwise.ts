@@ -3116,25 +3116,6 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
             const root = document.querySelector(`[data-testid='${testId}']`);
             const svg = root?.querySelector("svg");
 
-            const parseColorAlpha = (raw: string): number => {
-              if (!raw || raw === "none" || raw === "transparent") return 0;
-              const comma =
-                /rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*([\d.]+))?\s*\)/i.exec(
-                  raw,
-                );
-              if (comma) return comma[1] !== undefined ? Number(comma[1]) : 1;
-              const space =
-                /rgba?\(\s*[\d.]+\s+[\d.]+\s+[\d.]+(?:\s*\/\s*([\d.]+)(%?))?\s*\)/i.exec(
-                  raw,
-                );
-              if (space) {
-                let a = space[1] !== undefined ? Number(space[1]) : 1;
-                if (space[2] === "%") a /= 100;
-                return a;
-              }
-              return 0;
-            };
-
             const svgStyles = svg
               ? Array.from(
                   svg.querySelectorAll("text, path, rect, circle, line"),
@@ -3157,7 +3138,25 @@ export const TIER3_PAIRWISE_TESTS: readonly E2ETestCase[] = [
                     const scs = getComputedStyle(shape);
                     const sRect = shape.getBoundingClientRect();
                     const fillStr = scs.fill;
-                    const fillAlpha = parseColorAlpha(fillStr);
+                    let fillAlpha = 0;
+                    if (fillStr && fillStr !== "none" && fillStr !== "transparent") {
+                      const comma =
+                        /rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*([\d.]+))?\s*\)/i.exec(
+                          fillStr,
+                        );
+                      if (comma) {
+                        fillAlpha = comma[1] !== undefined ? Number(comma[1]) : 1;
+                      } else {
+                        const space =
+                          /rgba?\(\s*[\d.]+\s+[\d.]+\s+[\d.]+(?:\s*\/\s*([\d.]+)(%?))?\s*\)/i.exec(
+                            fillStr,
+                          );
+                        if (space) {
+                          fillAlpha = space[1] !== undefined ? Number(space[1]) : 1;
+                          if (space[2] === "%") fillAlpha /= 100;
+                        }
+                      }
+                    }
                     const fillOp = Number.parseFloat(scs.fillOpacity || "1");
                     const op = Number.parseFloat(scs.opacity || "1");
                     const effAlpha =

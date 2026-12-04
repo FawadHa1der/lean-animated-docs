@@ -989,13 +989,43 @@ a {
 
 /* Unified Verso multi-command code containers (.example & .eval-steps) */
 .verso-prose .example,
-.verso-prose .eval-steps {
+.verso-prose .eval-steps,
+.verso-prose .example-file,
+.verso-prose .shell-commands {
   background: var(--code-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 13px 16px;
   margin: 0.95rem 0;
   overflow-x: auto;
+  max-width: 100%;
+}
+
+.verso-prose .example-file > code.line,
+.verso-prose .shell-commands > code.command,
+.verso-prose .shell-commands > code.output {
+  display: block;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.verso-prose .example-file > code.line:first-of-type {
+  margin-top: 6px;
+}
+
+.verso-prose .shell-commands > code.command::before {
+  content: "$ ";
+  color: var(--ink-muted);
+  user-select: none;
+}
+
+.verso-prose .shell-commands > code.output {
+  margin-top: 6px;
+  color: var(--ink-muted);
 }
 
 .verso-prose pre,
